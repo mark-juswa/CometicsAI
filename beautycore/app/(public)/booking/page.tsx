@@ -6,7 +6,7 @@ import BookingForm from './booking-form';
 export const metadata: Metadata = {
   title: 'Book an Appointment',
   description:
-    "Book a hair, nail, facial, or massage appointment at Andrea's Aesthetic & Wellness Clinic in Daet.",
+    "Book a hair, nail, facial, or massage appointment at Andrea's Aesthetic & Wellness Hub in Daet.",
 };
 
 export default function BookingPage() {

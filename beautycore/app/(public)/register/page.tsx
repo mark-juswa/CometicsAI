@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { UserPlus, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth, roleHome } from '@/context/AuthContext';
+import { AuthPageShell } from '@/components/auth-page-shell';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -45,27 +46,27 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-6 py-12">
+    <AuthPageShell mode="register">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="w-full max-w-md"
+        className="salon-auth-form"
       >
-        <div className="glass rounded-sm p-8">
           <div className="mb-8 text-center">
-            <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-gold/30 bg-gold/10">
-              <UserPlus size={20} className="text-gold" />
+            <div className="salon-auth-form-icon">
+              <UserPlus size={20} aria-hidden="true" />
             </div>
-            <h1 className="mb-2 font-serif text-3xl text-white">Create an account</h1>
-            <p className="text-[13px] text-muted">Join Andrea&apos;s</p>
+            <p className="salon-auth-eyebrow salon-auth-form-eyebrow">ANDREA&apos;S AESTHETIC &amp; WELLNESS HUB</p>
+            <h1>Create an account</h1>
+            <p className="salon-auth-form-intro">Make a little space for you</p>
           </div>
 
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-5 flex items-start gap-2 rounded-sm border border-error/30 bg-error/10 p-3 text-[13px] text-error"
+              className="salon-auth-error"
             >
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
               <span>{error}</span>
@@ -74,7 +75,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <label htmlFor="name" className="mb-1.5 block text-[11px] font-medium text-secondary">
+              <label htmlFor="name">
                 Full Name
               </label>
               <input
@@ -83,13 +84,13 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+                className="salon-auth-input"
                 placeholder="Maria Cruz"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-[11px] font-medium text-secondary">
+              <label htmlFor="email">
                 Email
               </label>
               <input
@@ -98,13 +99,13 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+                className="salon-auth-input"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-[11px] font-medium text-secondary">
+              <label htmlFor="password">
                 Password
               </label>
               <input
@@ -113,13 +114,13 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+                className="salon-auth-input"
                 placeholder="••••••••"
               />
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="mb-1.5 block text-[11px] font-medium text-secondary">
+              <label htmlFor="confirmPassword">
                 Confirm Password
               </label>
               <input
@@ -128,7 +129,7 @@ export default function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+                className="salon-auth-input"
                 placeholder="••••••••"
               />
             </div>
@@ -136,7 +137,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center justify-center gap-2 bg-gold px-6 py-3 text-[11px] font-semibold uppercase tracking-[2px] text-card transition-all hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-50"
+              className="salon-auth-submit"
             >
               {loading ? (
                 <>
@@ -149,14 +150,13 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-[12px] text-muted">
+          <p className="salon-auth-form-footnote">
             Already have an account?{' '}
-            <Link href="/login" className="text-gold hover:underline">
+            <Link href="/login">
               Sign in
             </Link>
           </p>
-        </div>
       </motion.div>
-    </div>
+    </AuthPageShell>
   );
 }

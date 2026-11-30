@@ -1,16 +1,11 @@
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { SalonPublicFrame } from '@/components/salon-public-frame';
+import './salon-public.css';
+import './salon-brand.css';
 
 export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Navbar />
-      <main className="flex-1">{children}</main>
-      <Footer />
-    </div>
-  );
+  return <SalonPublicFrame>{children}</SalonPublicFrame>;
 }

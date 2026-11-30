@@ -152,3 +152,115 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Boutique sign-in and account creation, styled around the existing auth forms. */
+.salon-auth-page {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 28px;
+  background: #f3ebf6;
+  color: #4b1d52;
+}
+.salon-auth-card {
+  display: grid;
+  grid-template-columns: minmax(300px, .86fr) minmax(430px, 1.14fr);
+  width: min(1080px, 100%);
+  min-height: min(680px, calc(100svh - 56px));
+  overflow: hidden;
+  border: 1px solid #e3d3e7;
+  border-radius: 18px;
+  background: #faf8f5;
+  box-shadow: 0 22px 60px rgb(56 28 62 / 14%);
+}
+.salon-auth-showcase { position: relative; display: flex; min-height: 590px; overflow: hidden; background: #4b1d52; color: #fffafc; }
+.salon-auth-showcase > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 48% center; }
+.salon-auth-showcase-shade { position: absolute; inset: 0; background: rgb(53 20 62 / 67%); }
+.salon-auth-showcase-content { position: relative; z-index: 1; display: flex; width: 100%; flex-direction: column; align-items: flex-start; padding: 36px 34px 30px; }
+.salon-auth-brand { display: inline-flex; align-items: center; gap: 10px; color: #fffafc; font: 500 29px/1 var(--font-playfair), Georgia, serif; }
+.salon-auth-flower { color: #d9bd72; font: 26px/1 Georgia, serif; }
+.salon-auth-brand-caption { margin: 8px 0 0 36px; color: #e8d8eb; font-size: 9px; letter-spacing: .2em; }
+.salon-auth-welcome { max-width: 340px; margin-top: auto; padding: 38px 0 32px; }
+.salon-auth-eyebrow { margin: 0 0 13px; color: #b89b5e; font-size: 10px; font-weight: 700; letter-spacing: .17em; line-height: 1.5; }
+.salon-auth-welcome h2 { margin: 0; color: #fffafc; font: 400 clamp(32px, 4vw, 45px)/1.08 var(--font-playfair), Georgia, serif; }
+.salon-auth-welcome > p:last-child { max-width: 290px; margin: 16px 0 0; color: #f0e7f1; font-size: 13px; line-height: 1.7; }
+.salon-auth-switch { display: flex; align-items: center; gap: 8px; padding: 4px; border: 1px solid rgb(255 255 255 / 32%); border-radius: 999px; background: rgb(35 12 40 / 28%); }
+.salon-auth-switch a { min-width: 96px; padding: 9px 14px; border-radius: 999px; color: #fffafc; text-align: center; font-size: 11px; font-weight: 600; transition: background-color .18s ease, color .18s ease; }
+.salon-auth-switch a:hover, .salon-auth-switch a[aria-current="page"] { background: #faf8f5; color: #4b1d52; }
+.salon-auth-panel { position: relative; display: grid; align-items: center; padding: clamp(34px, 6vw, 76px); background: #faf8f5; }
+.salon-auth-exit { position: absolute; top: 22px; right: 26px; display: inline-flex; min-height: 42px; align-items: center; gap: 10px; padding: 4px 15px 4px 5px; border: 1px solid #eadfea; border-radius: 999px; background: #fffdfb; box-shadow: 0 4px 14px rgb(75 29 82 / 5%); color: #4b1d52; font-size: 10px; font-weight: 700; letter-spacing: .045em; text-decoration: none; transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease; }
+.salon-auth-exit-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border: 1px solid #e6d9eb; border-radius: 50%; background: #f3ebf6; color: #6d3476; transition: border-color .2s ease, background-color .2s ease, transform .2s ease; }
+.salon-auth-exit:hover { border-color: #d7c2dc; background: #f8f2f9; box-shadow: 0 7px 18px rgb(75 29 82 / 9%); }
+.salon-auth-exit:hover .salon-auth-exit-icon { transform: translateX(-2px); border-color: #b89b5e; background: #fff; }
+.salon-auth-exit:focus-visible { outline: 3px solid #b89b5e; outline-offset: 3px; }
+.salon-auth-form-content { width: 100%; max-width: 440px; margin-inline: auto; }
+.salon-auth-form { width: 100%; }
+.salon-auth-form .mb-8 { margin-bottom: 27px; }
+.salon-auth-form-icon { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 18px; border: 1px solid #e2d1e8; border-radius: 50%; background: #f3ebf6; color: #7b2887; }
+.salon-auth-form-eyebrow { margin-bottom: 8px; color: #8a6b36; font-size: 9px; }
+.salon-auth-form-content h1 { margin: 0 0 8px; color: #4b1d52; font: 400 clamp(31px, 3vw, 39px)/1.12 var(--font-playfair), Georgia, serif; }
+.salon-auth-form-intro { margin: 0; color: #716575; font-size: 13px; }
+.salon-auth-error { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; padding: 11px 13px; border: 1px solid #e4bfc5; border-radius: 7px; background: #fff2f2; color: #9c3542; font-size: 12px; line-height: 1.5; }
+.salon-auth-form-content form { display: flex; flex-direction: column; gap: 17px; }
+.salon-auth-form-content form > div { min-width: 0; }
+.salon-auth-form-content label { display: block; margin: 0 0 7px; color: #504653; font-size: 11px; font-weight: 600; }
+.salon-auth-form-content .salon-auth-input { display: block; width: 100%; min-height: 47px; margin: 0; padding: 11px 14px; border: 1px solid #e2d8e3; border-radius: 7px; outline: none; background: #fff; color: #392e3c; font: 400 13px/1.4 var(--font-inter), system-ui, sans-serif; transition: border-color .18s ease, box-shadow .18s ease; }
+.salon-auth-form-content .salon-auth-input::placeholder { color: #a49aa6; }
+.salon-auth-form-content .salon-auth-input:focus { border-color: #9b68a3; box-shadow: 0 0 0 3px rgb(155 104 163 / 14%); }
+.salon-auth-form-content .salon-auth-submit { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; margin-top: 5px; border: 1px solid #4b1d52; border-radius: 999px; background: #4b1d52; color: #fff; font: 600 11px/1.2 var(--font-inter), system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: background-color .18s ease, transform .18s ease; }
+.salon-auth-form-content .salon-auth-submit:hover:not(:disabled) { transform: translateY(-1px); background: #63316b; }
+.salon-auth-form-content .salon-auth-submit:disabled { cursor: not-allowed; opacity: .6; }
+.salon-auth-form-content .salon-auth-submit:focus-visible, .salon-auth-switch a:focus-visible, .salon-auth-brand:focus-visible { outline: 3px solid #b89b5e; outline-offset: 3px; }
+.salon-auth-form-footnote { margin: 22px 0 0; color: #716575; text-align: center; font-size: 12px; }
+.salon-auth-form-footnote a { color: #70287b; font-weight: 700; text-decoration: underline; text-decoration-color: #b89b5e; text-underline-offset: 4px; }
+.salon-auth-form-footnote a:hover { color: #4b1d52; }
+.salon-auth-brand { display: block; width: min(230px, 100%); padding: 0; border-radius: 0; background: transparent; }
+.salon-auth-brand img { display: block; width: 100%; height: auto; }
+.salon-auth-staff-access { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px; margin-top: 21px; padding-top: 16px; border-top: 1px solid #eadfea; color: #796d7d; font-size: 10px; }
+.salon-auth-staff-access > span { color: #8a6b36; font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.salon-auth-staff-access > i { width: 3px; height: 3px; border-radius: 50%; background: #b89b5e; }
+.salon-auth-staff-access a { color: #5b3562; font-weight: 600; text-decoration: underline; text-decoration-color: #d8c8dc; text-underline-offset: 4px; transition: color .18s ease, text-decoration-color .18s ease; }
+.salon-auth-staff-access a:hover { color: #7b2887; text-decoration-color: #b89b5e; }
+
+@media (max-width: 760px) {
+  .salon-auth-page { place-items: start center; padding: 14px; }
+  .salon-auth-card { grid-template-columns: minmax(0, 1fr); min-height: 0; margin-block: auto; }
+  .salon-auth-showcase { min-height: 250px; }
+  .salon-auth-showcase-content { min-height: 250px; padding: 24px 25px 18px; }
+  .salon-auth-welcome { max-width: 440px; padding: 25px 0 19px; }
+  .salon-auth-welcome h2 { max-width: 390px; font-size: 31px; }
+  .salon-auth-welcome > p:last-child { margin-top: 8px; font-size: 12px; }
+  .salon-auth-brand { font-size: 25px; }
+  .salon-auth-panel { padding: 76px 24px 34px; }
+  .salon-auth-form .mb-8 { margin-bottom: 21px; }
+}
+@media (max-width: 420px) {
+  .salon-auth-page { padding: 0; background: #faf8f5; }
+  .salon-auth-card { width: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .salon-auth-showcase, .salon-auth-showcase-content { min-height: 225px; }
+  .salon-auth-panel { padding: 70px 20px 32px; }
+}
+
+/* Match the authentication pages to Andrea's pink and violet wordmark. */
+.salon-auth-form-icon { border-color: #ead0e0; background: #f7e7f1; color: #d92e84; }
+.salon-auth-form-eyebrow,
+.salon-auth-staff-access > span { color: #b32b70; }
+.salon-auth-form-content h1 { color: #50215e; }
+.salon-auth-form-content .salon-auth-submit { border-color: #50215e; background: #50215e; }
+.salon-auth-form-content .salon-auth-submit:hover:not(:disabled) { background: #3e174b; }
+.salon-auth-exit-icon { border-color: #ead0e0; background: #f7e7f1; color: #d92e84; }
+.salon-auth-exit:hover { border-color: #e5b7d0; background: #fbf1f7; }
+.salon-auth-staff-access a,
+.salon-auth-form-footnote a { color: #bd2a74; }
+.salon-auth-staff-access a:hover,
+.salon-auth-form-footnote a:hover { color: #8f225d; }
+.salon-auth-eyebrow { color: #f2a9ca; }
+.salon-auth-form-content .salon-auth-submit:focus-visible,
+.salon-auth-switch a:focus-visible,
+.salon-auth-brand:focus-visible,
+.salon-auth-exit:focus-visible { outline-color: #df2e87; }
+.salon-auth-form-footnote a { text-decoration-color: #df2e87; }
+.salon-auth-staff-access > i { background: #df2e87; }

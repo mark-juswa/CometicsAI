@@ -5,7 +5,7 @@ import LoginForm from './login-form';
 
 export const metadata: Metadata = {
   title: 'Sign In',
-  description: "Sign in to your Andrea's Aesthetic & Wellness Clinic account.",
+  description: "Sign in to your Andrea's Aesthetic & Wellness Hub account.",
 };
 
 export default function LoginPage() {

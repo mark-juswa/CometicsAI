@@ -54,6 +54,7 @@ export function useStudioGeneration(feature: FeatureId) {
     generating: draft.phase === 'submitting' || draft.phase === 'generating',
     setFile: (file: File | null) => store.setFile(feature, file),
     select: (id: string) => store.select(feature, id),
+    resetCompletedDraft: () => store.resetCompletedDraft(feature),
     open: (value: boolean) => store.open(feature, value),
     run: () => { setHiddenProgress(false); return store.run(feature); },
     recover: () => { setHiddenProgress(false); return store.recover(feature); } };

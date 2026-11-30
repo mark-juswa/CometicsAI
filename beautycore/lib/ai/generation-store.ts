@@ -140,6 +140,13 @@ export class GenerationStore {
     if (!this.canEdit(feature)) return;
     this.patch(feature, { styleId, result: null, resultOpen: false, jobId: undefined, phase: 'idle', error: '', expires: Date.now() + DRAFT_TTL });
   }
+  resetCompletedDraft(feature: FeatureId) {
+    const draft = this.snapshot.drafts[feature];
+    if (this.closed || draft.phase !== 'completed' || !draft.result || !this.canEdit(feature)) return false;
+    if (draft.preview) URL.revokeObjectURL(draft.preview);
+    this.patch(feature, { ...empty(), jobId: undefined });
+    return true;
+  }
   open(feature: FeatureId, resultOpen: boolean) { this.patch(feature, { resultOpen }, false); }
   setConsultation<T>(key: string, value: T | ((old: T) => T), initial: T) {
     if (this.closed) return;

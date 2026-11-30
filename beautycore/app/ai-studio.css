@@ -82,6 +82,8 @@
 .studio-alert button { display:block; margin-top:8px; border:0; background:none; color:var(--gold-light); font-weight:700; text-decoration:underline; }
 .studio-loading-styles { padding:22px; background:rgba(45,16,84,.36); color:var(--secondary); font-size:13px; }
 .studio-view-result { margin-top:16px; color:var(--gold-light); background:none; border:0; text-decoration:underline; text-underline-offset:4px; font-size:13px; }
+.studio-result-shortcuts { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-top:16px; }
+.studio-result-shortcuts .studio-view-result { min-height:44px; margin-top:0; }
 .studio-footer { display:flex; justify-content:space-between; gap:14px; margin-top:76px; padding:27px 0 38px; border-top:1px solid rgba(176,64,216,.2); color:var(--muted); font-size:11px; }
 .studio-footer span:first-child { color:var(--gold); font-weight:700; letter-spacing:.16em; }
 .studio-processing-backdrop { position:fixed; z-index:40; inset:0; display:grid; place-items:center; padding:20px; background:rgba(8,2,17,.78); backdrop-filter:blur(8px); }
@@ -95,6 +97,7 @@
 .studio-progress-track span { display:block; width:35%; height:100%; background:linear-gradient(90deg,var(--purple),var(--gold)); animation:studio-progress 2.3s ease-in-out infinite alternate; }
 .studio-result-dialog { position:fixed; inset:0; width:min(calc(100% - 32px),1000px); max-height:min(92vh,920px); margin:auto; padding:0; border:1px solid rgba(176,64,216,.5); background:var(--card); color:white; box-shadow:0 35px 100px rgba(0,0,0,.65); overflow:auto; }
 .studio-result-dialog::backdrop { background:rgba(6,1,16,.82); backdrop-filter:blur(8px); }
+.studio-result-dialog.studio-try-on-result { max-height:min(92vh,920px); max-height:min(92dvh,920px); overflow-y:auto; overscroll-behavior-y:contain; }
 .studio-camera-option { margin-top:16px; }
 .studio-camera-option > button { display:inline-flex; align-items:center; gap:8px; }
 .studio-camera-dialog { position:fixed; inset:0; width:min(calc(100% - 24px),640px); max-height:92dvh; margin:auto; padding:24px; overflow:auto; border:1px solid rgba(176,64,216,.5); background:var(--card,#1c0c30); color:#fff; }

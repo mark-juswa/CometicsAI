@@ -8,7 +8,9 @@ import {
   ResultDialog,
   StudioPanel,
   StudioPhoto,
+  StudioResultShortcuts,
   StudioShell,
+  useCreateNewLook,
 } from "@/components/ai-studio";
 import {
   API_BASE_URL,
@@ -30,6 +32,11 @@ export default function MakeupPage() {
   const [uploadError, setUploadError] = useState("");
   const generateError = job.error;
   const inputRef = useRef<HTMLInputElement>(null);
+  const { createNewLook, uploadButtonRef } = useCreateNewLook(
+    job.resetCompletedDraft,
+    () => setUploadError(""),
+  );
+  const restartLook = job.phase === "completed" && !job.locked ? createNewLook : undefined;
 
   async function loadStyles() {
     setStylesLoading(true);
@@ -149,6 +156,7 @@ export default function MakeupPage() {
             />
           ) : (
             <button
+              ref={uploadButtonRef}
               type="button"
               className="studio-upload"
               onClick={() => inputRef.current?.click()}
@@ -300,13 +308,7 @@ export default function MakeupPage() {
       )}
       {job.phase === "unknown" && <button type="button" className="studio-text-button" onClick={() => void job.recover()}>Check existing preview</button>}
       {result && !resultOpen && (
-        <button
-          type="button"
-          className="studio-view-result"
-          onClick={() => job.open(true)}
-        >
-          View your result again
-        </button>
+        <StudioResultShortcuts onView={() => job.open(true)} onCreateNewLook={restartLook} />
       )}
       {generating && job.progressOpen && <GenerationProgress onBrowse={job.hideProgress} feature="makeup" mock={!liveMode} />}
       <ResultDialog
@@ -330,6 +332,7 @@ export default function MakeupPage() {
         }
         onClose={() => job.open(false)}
         onRegenerate={() => void onGenerate()}
+        onCreateNewLook={restartLook}
       />
     </StudioShell>
   );

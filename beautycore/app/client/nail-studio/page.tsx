@@ -8,7 +8,9 @@ import {
   ResultDialog,
   StudioPanel,
   StudioPhoto,
+  StudioResultShortcuts,
   StudioShell,
+  useCreateNewLook,
 } from "@/components/ai-studio";
 import {
   API_BASE_URL,
@@ -36,6 +38,11 @@ export default function NailsPage() {
   const [uploadError, setError] = useState("");
   const error = uploadError || job.error;
   const input = useRef<HTMLInputElement>(null);
+  const { createNewLook, uploadButtonRef } = useCreateNewLook(
+    job.resetCompletedDraft,
+    () => setError(""),
+  );
+  const restartLook = job.phase === "completed" && !job.locked ? createNewLook : undefined;
 
   useEffect(() => {
     let active = true;
@@ -127,6 +134,7 @@ export default function NailsPage() {
             <StudioPhoto src={preview} alt="Uploaded hand photo" />
           ) : (
             <button
+              ref={uploadButtonRef}
               type="button"
               className="studio-upload"
               onClick={() => input.current?.click()}
@@ -254,13 +262,7 @@ export default function NailsPage() {
       )}
       {job.phase === "unknown" && <button type="button" className="studio-text-button" onClick={() => void job.recover()}>Check existing preview</button>}
       {result && !resultOpen && (
-        <button
-          type="button"
-          className="studio-view-result"
-          onClick={() => job.open(true)}
-        >
-          View your result again
-        </button>
+        <StudioResultShortcuts onView={() => job.open(true)} onCreateNewLook={restartLook} />
       )}
       {working && job.progressOpen && <GenerationProgress onBrowse={job.hideProgress} feature="nails" />}
       <ResultDialog
@@ -286,6 +288,7 @@ export default function NailsPage() {
         }
         onClose={() => job.open(false)}
         onRegenerate={() => void generate()}
+        onCreateNewLook={restartLook}
       />
     </StudioShell>
   );

@@ -1,5 +1,7 @@
 # Current state
 
+Client Hair, Nail, and Makeup Studios now show Create New Look on finished previews and beside the result shortcut. The action clears only the current browser draft and returns focus to the upload button. The existing Client Portal scroll container provides bottom padding, and the result dialog scrolls within the viewport. No live generation was run to verify the change.
+
 30 November 2026 admin service list and promo-load isolation: Pricing & Promotions now loads the `salon_services` catalogue independently from saved promotions. If the promo endpoint fails because migration `0015_salon_promotions.sql` is missing or the DB is unreachable, service rows still render and a separate promo-specific error explains the migration check. `git diff --check` passes; local type/build tools are not installed, so hosted build verification is pending.
 
 30 November 2026 promo deployment type fix: `promotion-input.ts` now builds applicable service IDs with an explicit string-checked loop, avoiding TypeScript's `unknown[]` inference at the promo validator. AI resources and app behavior are unchanged. `git diff --check` passes; local `tsc`/Next executables are not installed in this checkout, so Render must confirm the production build after push.

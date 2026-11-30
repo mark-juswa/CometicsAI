@@ -83,9 +83,35 @@ export function GenerationProgress({ feature, mock = false, onBrowse }: { featur
   </div>;
 }
 
-export function ResultDialog({ feature, result, open, original, originalAlt, generatedAlt, title, note, onClose, onRegenerate }: {
+export function useCreateNewLook(resetDraft: () => boolean, clearUploadError: () => void) {
+  const uploadButtonRef = useRef<HTMLButtonElement>(null);
+
+  function createNewLook() {
+    if (!resetDraft()) return;
+    clearUploadError();
+    // Wait for the dialog to be removed and the upload button to return.
+    requestAnimationFrame(() => uploadButtonRef.current?.focus());
+  }
+
+  return { createNewLook, uploadButtonRef };
+}
+
+export function StudioResultShortcuts({ onView, onCreateNewLook }: {
+  onView: () => void; onCreateNewLook?: () => void;
+}) {
+  return (
+    <div className="studio-result-shortcuts">
+      <button type="button" className="studio-view-result" onClick={onView}>View your result again</button>
+      {onCreateNewLook && (
+        <button type="button" className="studio-primary-button" onClick={onCreateNewLook}>Create New Look</button>
+      )}
+    </div>
+  );
+}
+
+export function ResultDialog({ feature, result, open, original, originalAlt, generatedAlt, title, note, onClose, onRegenerate, onCreateNewLook }: {
   feature: FeatureId; result: GenerateResponse | null; original: string; originalAlt: string; generatedAlt: string;
-  open: boolean; title: string; note?: string; onClose: () => void; onRegenerate: () => void;
+  open: boolean; title: string; note?: string; onClose: () => void; onRegenerate: () => void; onCreateNewLook?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -97,14 +123,21 @@ export function ResultDialog({ feature, result, open, original, originalAlt, gen
   if (!result) return null;
   const extension = result.image.content_type === "image/jpeg" ? "jpg" : "png";
   const filename = `andreas-${result.style.id}.${extension}`;
-  return <dialog ref={ref} className="studio-result-dialog" aria-labelledby="studio-result-title" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current?.close(); }}>
+  return <dialog ref={ref} className="studio-result-dialog studio-try-on-result" aria-labelledby="studio-result-title" onClose={onClose} onClick={(event) => { if (event.target === ref.current) ref.current?.close(); }}>
     <div className="studio-result-content">
       <div className="studio-result-header"><div><p className="studio-eyebrow">YOUR NEW LOOK IS READY</p><h2 id="studio-result-title">{title}</h2><p>{result.style.name} · {result.status === "completed" ? "AI preview" : "Development preview"}</p></div><button type="button" className="studio-icon-button" aria-label="Close result" onClick={() => ref.current?.close()}>×</button></div>
       <div className="studio-result-grid"><div className="studio-result-image"><span>01 / ORIGINAL IMAGE</span><StudioPhoto src={original} alt={originalAlt} /></div><div className="studio-result-image studio-result-generated"><span>02 / GENERATED IMAGE</span><StudioPhoto src={result.image.data_url} alt={generatedAlt} /></div></div>
       {note && <p className="studio-result-note">{note}</p>}
       {result.status === "completed" && <LookInformation feature={feature} styleId={result.style.id} fallbackDescription={result.style.description} />}
       <SavedLookActions feature={feature} result={result} />
-      <div className="studio-result-actions"><button type="button" className="studio-secondary-button" onClick={() => ref.current?.close()}>Close</button><button type="button" className="studio-secondary-button" onClick={() => { ref.current?.close(); onRegenerate(); }}>Regenerate</button><a className="studio-primary-button" href={result.image.data_url} download={filename}>Download image <span aria-hidden="true">↗</span></a></div>
+      <div className="studio-result-actions">
+        <button type="button" className="studio-secondary-button" onClick={() => ref.current?.close()}>Close</button>
+        <button type="button" className="studio-secondary-button" onClick={() => { ref.current?.close(); onRegenerate(); }}>Regenerate</button>
+        <a className="studio-primary-button" href={result.image.data_url} download={filename}>Download image <span aria-hidden="true">↗</span></a>
+        {onCreateNewLook && (
+          <button type="button" className="studio-primary-button" onClick={onCreateNewLook}>Create New Look</button>
+        )}
+      </div>
     </div>
   </dialog>;
 }

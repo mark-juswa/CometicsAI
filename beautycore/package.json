@@ -7,6 +7,7 @@
     "test:camera": "node --experimental-test-module-mocks --import tsx --test tests/camera-methodology.test.mjs",
     "test:recovery": "node --experimental-test-module-mocks --import tsx --test tests/generation-store.test.ts tests/generation-navigation.test.tsx tests/generation-auth.test.mjs",
     "dev": "node scripts/start-portal.mjs --dev",
+    "prebuild": "tsx scripts/apply-salon-promotions.ts --render-build",
     "build": "next build",
     "start": "node scripts/start-portal.mjs",
     "lint": "next lint",

@@ -6,7 +6,13 @@ import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
 
 try {
-  if (!process.argv.includes("--apply") || !process.env.DATABASE_URL) {
+  const explicitApply = process.argv.includes("--apply");
+  const renderBuild = process.argv.includes("--render-build");
+  if (renderBuild && process.env.RENDER !== "true") {
+    console.log("Skipping salon promotions migration outside Render build.");
+    process.exit(0);
+  }
+  if ((!explicitApply && !renderBuild) || !process.env.DATABASE_URL) {
     throw new Error("Explicit apply and database configuration required.");
   }
   const sql = neon(process.env.DATABASE_URL);

@@ -475,6 +475,11 @@
 .dashboard-theme .consultation-workspace .cc-message.cc-user small {
   color: #faf8f5;
 }
+.dashboard-theme .consultation-workspace .cc-message.cc-assistant {
+  border-color: transparent;
+  background-color: transparent;
+  color: #4b1d52;
+}
 .dashboard-theme .consultation-workspace .cc-attach-button {
   border-color: var(--portal-line);
   background-color: #eee4f1;

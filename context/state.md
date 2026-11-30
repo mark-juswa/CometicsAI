@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 consultation assistant-message styling: DONE locally. Removed the ivory box background and border from consultant replies so they sit on the lavender workspace; the user’s plum bubble is unchanged. CSS-only; no palette tokens or AI resources/logic changed. `git diff --check` passes; no build/tests run.
+
 30 November 2026 consultation restart action: DONE locally. Added a visible `Create a new look` button to the recommendation view. It starts a fresh consultation after active or uncertain preview generation settles; it does not cancel or duplicate backend generation requests. No model, dataset, LoRA, image-generation resource, API, or generation logic changed. `git diff --check` passes; build/tests not run.
 
 30 November 2026 client AI studio and consultation fit: DONE locally. Hair, Nail, and Makeup Studio views now omit their redundant standalone header inside the shared Client Portal layout and use its available content width; panels collapse to one column at narrower widths. Client content scrolls inside the right pane with bottom padding, while the consultation workspace no longer locks to viewport height. Added consultation Back/Exit controls, with Back retaining session state and scrolling to the prior conversation area; the fixed sidebar footer keeps bottom padding. No palette, backend, generation behavior, models, datasets, LoRA adapters, or image-generation resources changed. `git diff --check` passes; no build/tests run.

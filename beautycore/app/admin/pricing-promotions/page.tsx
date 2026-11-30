@@ -1,13 +1,18 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BadgePercent, CalendarDays, Check, Clock3, Pencil, Plus, Search, Scissors, Tag, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui';
-import { businessRequest } from '@/lib/business/client';
+import { businessRequest, PortalRequestError } from '@/lib/business/client';
 import type { SalonPromotion, PromotionService } from '@/lib/promotions';
 
 type Service = PromotionService & { durationMinutes?: number };
 type Category = 'All services' | 'Hair Design' | 'Nail Studio' | 'Face & Skin' | 'Spa & Wellness';
+type OfferStatus = NonNullable<SalonPromotion['status']>;
+type OfferScope = 'all' | 'storewide' | 'selected';
+const offerStatuses: Record<OfferStatus, string> = {
+  active: 'Active', upcoming: 'Upcoming', inactive: 'Paused', expired: 'Expired',
+};
 type PromoForm = {
   id: string;
   title: string;
@@ -47,41 +52,56 @@ export default function PricingPromotionsPage() {
   const [category, setCategory] = useState<Category>('All services');
   const [promoCategory, setPromoCategory] = useState<Category>('All services');
   const [search, setSearch] = useState('');
+  const [offerSearch, setOfferSearch] = useState('');
+  const [offerStatus, setOfferStatus] = useState<OfferStatus | 'all'>('all');
+  const [offerScope, setOfferScope] = useState<OfferScope>('all');
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [form, setForm] = useState<PromoForm>(emptyForm);
   const [loading, setLoading] = useState(true);
+  const [promosLoading, setPromosLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [promoLoadError, setPromoLoadError] = useState('');
   const [notice, setNotice] = useState('');
+  const offerRequestId = useRef(0);
 
-  const load = useCallback(async () => {
-    setError('');
+  const loadPromotions = useCallback(async () => {
+    const requestId = ++offerRequestId.current;
+    setPromosLoading(true);
     setPromoLoadError('');
     try {
-      const [serviceResult, promoResult] = await Promise.allSettled([
-        businessRequest('/api/services'),
-        businessRequest('/api/admin/promotions'),
-      ]);
-      if (serviceResult.status === 'fulfilled') {
-        const rows = serviceResult.value.services ?? [];
-        setServices(rows);
-        setPrices(Object.fromEntries(rows.map((service: Service) => [service.id, service.price])));
-      } else {
-        setError(serviceResult.reason instanceof Error ? serviceResult.reason.message : 'The service catalogue could not be loaded.');
-      }
-      if (promoResult.status === 'fulfilled') {
-        setPromotions(promoResult.value.promotions ?? []);
-      } else {
-        setPromoLoadError('Promotions could not be loaded. Check that migration 0015_salon_promotions.sql is applied and the database is reachable. Service prices can still be managed.');
-      }
+      const data = await businessRequest('/api/admin/promotions');
+      if (requestId === offerRequestId.current) setPromotions(data.promotions ?? []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The pricing page could not be loaded.');
+      if (requestId !== offerRequestId.current) return;
+      let message = 'Offers could not be loaded. Try again in a moment.';
+      if (cause instanceof PortalRequestError) {
+        if (cause.status === 403) message = 'Your admin session may have expired. Sign in again to manage offers.';
+        if (cause.status === 503) message = 'The offers database could not be read. If retrying fails, check that the salon promotions migration (0015) is applied to this deployment.';
+      }
+      setPromoLoadError(message);
+    } finally {
+      if (requestId === offerRequestId.current) setPromosLoading(false);
+    }
+  }, []);
+
+  const loadServices = useCallback(async () => {
+    setError('');
+    try {
+      const data = await businessRequest('/api/services');
+      const rows: Service[] = data.services ?? [];
+      setServices(rows);
+      setPrices(Object.fromEntries(rows.map((service) => [service.id, service.price])));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The service catalogue could not be loaded.');
     } finally {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void loadServices();
+    void loadPromotions();
+  }, [loadServices, loadPromotions]);
 
   const filteredServices = useMemo(() => services.filter((service) =>
     (category === 'All services' || serviceCategory(service) === category) &&
@@ -92,6 +112,20 @@ export default function PricingPromotionsPage() {
   );
   const activePromotions = promotions.filter((promotion) => promotion.status === 'active').length;
   const upcomingPromotions = promotions.filter((promotion) => promotion.status === 'upcoming').length;
+  const offerQuery = offerSearch.trim().toLowerCase();
+  const hasOfferFilters = Boolean(offerQuery || offerStatus !== 'all' || offerScope !== 'all');
+  const filteredOffers = promotions.filter((promotion) => {
+    if (offerStatus !== 'all' && promotion.status !== offerStatus) return false;
+    if (offerScope !== 'all' && promotion.storewide !== (offerScope === 'storewide')) return false;
+    const serviceNames = promotion.eligibleServices.map((service) => service.name).join(' ');
+    return `${promotion.title} ${promotion.description} ${serviceNames}`.toLowerCase().includes(offerQuery);
+  });
+
+  function clearOfferFilters() {
+    setOfferSearch('');
+    setOfferStatus('all');
+    setOfferScope('all');
+  }
 
   function changeForm<K extends keyof PromoForm>(key: K, value: PromoForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -115,7 +149,7 @@ export default function PricingPromotionsPage() {
         body: JSON.stringify({ price: prices[serviceId] }),
       });
       setNotice('Service price saved. Booking and service menus now use the updated amount.');
-      await load();
+      await Promise.all([loadServices(), loadPromotions()]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Price could not be saved.');
     } finally { setSaving(false); }
@@ -135,9 +169,11 @@ export default function PricingPromotionsPage() {
       await businessRequest(form.id ? `/api/admin/promotions/${form.id}` : '/api/admin/promotions', {
         method: form.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
-      setNotice(form.id ? 'Offer updated.' : 'Offer created. It will appear when its start time arrives.');
+      setNotice(form.id ? 'Offer updated.' : 'Offer created. It appears to clients while enabled and within its scheduled dates.');
       setForm(emptyForm());
-      await load();
+      clearOfferFilters();
+      await loadPromotions();
+      document.getElementById('saved-offers')?.scrollIntoView({ block: 'start' });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Offer could not be saved.');
     } finally { setSaving(false); }
@@ -155,7 +191,7 @@ export default function PricingPromotionsPage() {
         method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
       });
       setNotice(`Offer ${promotion.active ? 'paused' : 'activated'}.`);
-      await load();
+      await loadPromotions();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Offer could not be updated.'); }
     finally { setSaving(false); }
   }
@@ -183,20 +219,100 @@ export default function PricingPromotionsPage() {
     <div className="promo-admin-page">
       <header className="promo-admin-page-header">
         <div><p className="promo-admin-eyebrow">SALON MENU & CLIENT OFFERS</p><h1>Pricing & promotions</h1><p>Update treatment prices or prepare a limited-time offer. Your changes appear across the booking experience.</p></div>
-        <a className="promo-admin-primary promo-admin-header-action" href="#promo-editor"><Plus size={15} /> Create an offer</a>
+        <div className="promo-admin-header-actions">
+          <a className="promo-admin-secondary promo-admin-header-action" href="#service-prices">Service prices</a>
+          <a className="promo-admin-primary promo-admin-header-action" href="#promo-editor"><Plus size={15} /> Create an offer</a>
+        </div>
       </header>
       {error && <p className="promo-admin-alert" role="alert">{error}</p>}
-      {promoLoadError && <p className="promo-admin-alert" role="alert">{promoLoadError}</p>}
       {notice && <p className="promo-admin-notice" role="status"><Check size={15} />{notice}</p>}
 
       <div className="promo-admin-overview" aria-label="Pricing and promotion summary">
         <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Scissors size={17} /></span><div><small>Service menu</small><strong>{loading ? '…' : services.length}</strong><span>treatments available</span></div></Card>
-        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Tag size={17} /></span><div><small>Active offers</small><strong>{loading ? '…' : activePromotions}</strong><span>visible to clients now</span></div></Card>
-        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Clock3 size={17} /></span><div><small>Coming soon</small><strong>{loading ? '…' : upcomingPromotions}</strong><span>scheduled to begin</span></div></Card>
+        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Tag size={17} /></span><div><small>Active offers</small><strong>{promosLoading ? '…' : promoLoadError ? 'Unavailable' : activePromotions}</strong><span>visible to clients now</span></div></Card>
+        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Clock3 size={17} /></span><div><small>Coming soon</small><strong>{promosLoading ? '…' : promoLoadError ? 'Unavailable' : upcomingPromotions}</strong><span>scheduled to begin</span></div></Card>
       </div>
 
+      <section id="saved-offers" className="promo-admin-list-section" aria-labelledby="promo-list-title" aria-busy={promosLoading}>
+        <div className="promo-admin-heading">
+          <div>
+            <h2 id="promo-list-title">Saved offers</h2>
+            <p>Active offers appear under Seasonal rituals &amp; offers on the homepage and under Active offers in the client dashboard.</p>
+          </div>
+          {!promosLoading && !promoLoadError && (
+            <span className="promo-admin-count" role="status">{filteredOffers.length} of {promotions.length} shown</span>
+          )}
+        </div>
+        {promoLoadError ? (
+          <div className="promo-admin-alert promo-admin-offer-error">
+            <p role="alert">{promoLoadError}</p>
+            <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => void loadPromotions()}>Retry loading offers</button>
+          </div>
+        ) : (
+          <>
+            <div className="promo-admin-filters promo-admin-offer-filters" role="group" aria-label="Filter saved offers">
+              <label className="promo-admin-filter-label">
+                Search offers
+                <span className="promo-admin-search">
+                  <Search size={16} aria-hidden="true" />
+                  <input type="search" value={offerSearch} onChange={(event) => setOfferSearch(event.target.value)} placeholder="Offer title or treatment" />
+                </span>
+              </label>
+              <label className="promo-admin-filter-label">
+                Status
+                <select value={offerStatus} onChange={(event) => setOfferStatus(event.target.value as OfferStatus | 'all')}>
+                  <option value="all">All statuses</option>
+                  {Object.entries(offerStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="promo-admin-filter-label">
+                Applies to
+                <select value={offerScope} onChange={(event) => setOfferScope(event.target.value as OfferScope)}>
+                  <option value="all">All offers</option>
+                  <option value="storewide">Storewide</option>
+                  <option value="selected">Selected treatments</option>
+                </select>
+              </label>
+              {hasOfferFilters && <button type="button" className="promo-admin-secondary" onClick={clearOfferFilters}>Clear filters</button>}
+            </div>
+            {promosLoading ? (
+              <Card className="promo-admin-empty">Loading offers…</Card>
+            ) : promotions.length === 0 ? (
+              <Card className="promo-admin-empty">No saved offers yet. <a href="#promo-editor">Create an offer</a> to get started.</Card>
+            ) : filteredOffers.length === 0 ? (
+              <Card className="promo-admin-empty">No offers match these filters.</Card>
+            ) : (
+              <div className="promo-admin-promo-list">
+                {filteredOffers.map((promotion) => (
+                  <Card className="promo-admin-promo" key={promotion.id}>
+                    <div className="promo-admin-promo-top">
+                      <div>
+                        {promotion.status && <span className={`promo-admin-status promo-admin-status-${promotion.status}`}>{offerStatuses[promotion.status]}</span>}
+                        <h3>{promotion.title}</h3>
+                      </div>
+                      <strong>{promotion.discountType === 'percent' ? `${promotion.discountValue}% off` : `₱${promotion.discountValue} off`}</strong>
+                    </div>
+                    {promotion.description && <p>{promotion.description}</p>}
+                    <small>
+                      {promotion.storewide ? 'All active treatments' : promotion.eligibleServices.map((service) => service.name).join(', ') || 'No active treatments'}
+                      <br />{dateLabel(promotion.startsAt)} – {dateLabel(promotion.expiresAt)}
+                    </small>
+                    <div className="promo-admin-promo-actions">
+                      <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => editPromotion(promotion)}><Pencil size={13} /> Edit</button>
+                      {promotion.status !== 'expired' && <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => void togglePromotion(promotion)}>{promotion.active ? 'Pause offer' : 'Activate offer'}</button>}
+                      <button type="button" className="promo-admin-delete" disabled={saving} onClick={() => void deletePromotion(promotion)}><Trash2 size={13} /> Delete</button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section id="service-prices" aria-labelledby="service-prices-title">
       <Card className="promo-admin-card">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">01 · SERVICE MENU</p><h2>Update treatment prices</h2><p>Saved prices update the booking catalogue and public service menu.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} total</span></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="service-prices-title">Update treatment prices</h2><p>Saved prices update the booking catalogue and public service menu.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} total</span></div>
         <div className="promo-admin-filters">
           <label className="promo-admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
           <label className="promo-admin-filter-label" htmlFor="service-category">Category
@@ -212,10 +328,11 @@ export default function PricingPromotionsPage() {
         </div>
         <p className="promo-admin-footnote">Prices support a peso amount, “Mula ₱…” starting price, Libre, or Konsultasyon.</p>
       </Card>
+      </section>
 
       <section id="promo-editor" aria-labelledby="promo-editor-title">
       <Card className="promo-admin-card promo-admin-editor">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">02 · CLIENT OFFERS</p><h2 id="promo-editor-title">{form.id ? 'Edit an offer' : 'Create a time-limited offer'}</h2><p>Set the deal, choose where it applies, and add the dates. Clients see it while it is active.</p></div><span className="promo-admin-heading-icon"><BadgePercent size={21} /></span></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">CLIENT OFFERS</p><h2 id="promo-editor-title">{form.id ? 'Edit an offer' : 'Create a time-limited offer'}</h2><p>Set the deal, choose where it applies, and add the dates. Clients see it while it is active.</p></div><span className="promo-admin-heading-icon"><BadgePercent size={21} /></span></div>
         <form onSubmit={(event) => void savePromotion(event)} className="promo-admin-form">
           <div className="promo-admin-form-section"><div className="promo-admin-subheading"><span>1</span><div><strong>Offer details</strong><small>Give the offer a clear name and discount.</small></div></div>
           <div className="promo-admin-form-grid">
@@ -247,17 +364,6 @@ export default function PricingPromotionsPage() {
       </Card>
       </section>
 
-      <section className="promo-admin-list-section" aria-labelledby="promo-list-title">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">03 · OFFER MANAGEMENT</p><h2 id="promo-list-title">Saved offers</h2><p>Review each offer, change its status, or remove it.</p></div><span className="promo-admin-count">{promotions.length} saved</span></div>
-        {promotions.length === 0 && !loading ? <Card className="promo-admin-empty">No offers yet. Create one above when you are ready.</Card> : <div className="promo-admin-promo-list">{promotions.map((promotion) => (
-          <Card className="promo-admin-promo" key={promotion.id}>
-            <div className="promo-admin-promo-top"><div><span className={`promo-admin-status promo-admin-status-${promotion.status}`}>{promotion.status}</span><h3>{promotion.title}</h3></div><strong>{promotion.discountType === 'percent' ? `${promotion.discountValue}% off` : `₱${promotion.discountValue} off`}</strong></div>
-            {promotion.description && <p>{promotion.description}</p>}
-            <small>{promotion.storewide ? 'All active treatments' : promotion.eligibleServices.map((service) => service.name).join(', ') || 'No services selected'}<br />{dateLabel(promotion.startsAt)} – {dateLabel(promotion.expiresAt)}</small>
-            <div className="promo-admin-promo-actions"><button type="button" className="promo-admin-secondary" onClick={() => editPromotion(promotion)}><Pencil size={13} /> Edit</button>{promotion.status !== 'expired' && <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => void togglePromotion(promotion)}>{promotion.active ? 'Pause offer' : 'Activate offer'}</button>}<button type="button" className="promo-admin-delete" disabled={saving} onClick={() => void deletePromotion(promotion)}><Trash2 size={13} /> Delete</button></div>
-          </Card>
-        ))}</div>}
-      </section>
     </div>
   );
 }

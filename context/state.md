@@ -1,5 +1,9 @@
 # Current state
 
+The homepage showcases offers above the service menu and the client dashboard displays offers below its welcome panel. Both use the existing active promotions endpoint, refresh while visible, remove expired offers while open, and show sample savings and Philippine expiry times. The live Render offers endpoint returned HTTP 503 during a read-only check. The deployment database and migration status were not inspected or changed.
+
+Admin Saved offers now appears before the price table with text search, status and scope filters, and a separate retry state for unavailable offer data. The public homepage links from its hero to the active-offer showcase. Promotion validation accepts active service IDs from the existing text-ID catalogue. Promo migration 0015 remains an explicit deployment step.
+
 Client Hair, Nail, and Makeup Studios now show Create New Look on finished previews and beside the result shortcut. The action clears only the current browser draft and returns focus to the upload button. The existing Client Portal scroll container provides bottom padding, and the result dialog scrolls within the viewport. No live generation was run to verify the change.
 
 30 November 2026 admin service list and promo-load isolation: Pricing & Promotions now loads the `salon_services` catalogue independently from saved promotions. If the promo endpoint fails because migration `0015_salon_promotions.sql` is missing or the DB is unreachable, service rows still render and a separate promo-specific error explains the migration check. `git diff --check` passes; local type/build tools are not installed, so hosted build verification is pending.

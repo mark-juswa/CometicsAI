@@ -1,7 +1,5 @@
 import { databaseSql } from "@/db";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 export async function readPromotionInput(request: Request) {
   const body = await request.json();
   const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -30,9 +28,8 @@ export async function readPromotionInput(request: Request) {
     throw new Error("Choose at least one treatment, or mark this offer as storewide.");
   if (storewide && serviceIds.length > 0)
     throw new Error("Storewide offers apply to all active services; clear the service selection.");
-  if (serviceIds.some((value) => !UUID.test(value)))
-    throw new Error("One or more selected services are invalid.");
   if (serviceIds.length) {
+    // Catalogue IDs are text. Only IDs belonging to active services are accepted.
     const rows = await databaseSql.query("SELECT id FROM salon_services WHERE active AND id=ANY($1::text[])", [serviceIds]);
     if (rows.length !== serviceIds.length) throw new Error("One or more selected services are no longer available.");
   }

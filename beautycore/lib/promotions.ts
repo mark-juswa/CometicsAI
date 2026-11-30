@@ -41,3 +41,21 @@ export function promotionPrice(price: string, promotion: Pick<SalonPromotion, "d
 export function formatPromotionPeso(amount: number) {
   return `₱${Math.round(amount).toLocaleString("en-PH")}`;
 }
+
+export function promotionPriceExamples(promotion: SalonPromotion, limit: number) {
+  return promotion.eligibleServices.flatMap((service) => {
+    const price = promotionPrice(service.price, promotion);
+    if (!price || price.savings === 0) return [];
+    return [{ service, ...price, from: /^mula\b/i.test(service.price) }];
+  }).slice(0, limit);
+}
+
+const promotionDateFormat = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Manila",
+});
+
+export function formatPromotionExpiry(expiresAt: string) {
+  return `${promotionDateFormat.format(new Date(expiresAt))} PHT`;
+}

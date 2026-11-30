@@ -7,7 +7,8 @@ import { FlowerMark } from "@/components/salon-public-frame";
 import { ShopPhotoGallery } from "@/components/shop-photo-gallery";
 import { useAuth } from "@/context/AuthContext";
 import { serviceGroups } from "@/lib/services";
-import { formatPromotionPeso, promotionDiscountLabel, promotionPrice, type SalonPromotion } from "@/lib/promotions";
+import { formatPromotionExpiry, formatPromotionPeso, promotionDiscountLabel, promotionPriceExamples } from "@/lib/promotions";
+import { useActivePromotions } from "@/lib/use-active-promotions";
 
 const serviceCardStyles = [
   { id: "hair-design", number: "01", category: "A GOOD HAIR DAY, EVERY DAY", title: "Hair Design", image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=85", alt: "Illustrative hair styling scene", shape: "arch" },
@@ -36,7 +37,7 @@ function BenefitIcon({ name }: { name: (typeof benefits)[number]["icon"] }) {
 export default function Home() {
   const { user } = useAuth();
   const [trialEnabled, setTrialEnabled] = useState(false);
-  const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
+  const promotions = useActivePromotions();
   const consultationHref = !user && trialEnabled ? "/try-consultation" : "/client/ai-consultation";
   const serviceCards = serviceCardStyles.map((card) => ({
     ...card,
@@ -52,15 +53,6 @@ export default function Home() {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/promotions/active", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((data) => { if (active) setPromotions(data.promotions ?? []); })
-      .catch(() => { if (active) setPromotions([]); });
-    return () => { active = false; };
-  }, []);
-
   return (
     <>
       <section className="salon-hero" aria-labelledby="salon-hero-title">
@@ -72,6 +64,7 @@ export default function Home() {
             <div className="salon-hero-actions">
               <Link className="salon-button salon-button-bright" href="/booking">Book your me-time <span aria-hidden="true">→</span></Link>
               <Link className="salon-text-link" href="/services">Discover our services <span aria-hidden="true">→</span></Link>
+              {promotions.length > 0 && <a className="salon-text-link" href="#salon-promotions">View current offers <span aria-hidden="true">↓</span></a>}
             </div>
             <p className="salon-hero-note"><span aria-hidden="true" /> A personal touch. A beautiful difference.</p>
           </div>
@@ -88,6 +81,43 @@ export default function Home() {
       <section className="salon-benefits" aria-label="The Andrea’s difference">
         {benefits.map((benefit) => <div className="salon-benefit" key={benefit.title}><span className="salon-benefit-icon"><BenefitIcon name={benefit.icon} /></span><span><strong>{benefit.title}</strong><small>{benefit.copy}</small></span></div>)}
       </section>
+
+      {promotions.length > 0 && (
+        <section id="salon-promotions" className="salon-promotions salon-section" aria-labelledby="salon-promotions-title">
+          <div className="salon-promo-heading">
+            <FlowerMark />
+            <h2 id="salon-promotions-title">Seasonal rituals <em>&amp; offers.</em></h2>
+          </div>
+          <div className="salon-promo-grid">
+            {promotions.map((promotion) => {
+              const examples = promotionPriceExamples(promotion, 2);
+              return (
+                <article className="salon-promo-card" key={promotion.id}>
+                  <div className="salon-promo-topline">
+                    <h3>{promotion.title}</h3>
+                    <strong>{promotionDiscountLabel(promotion)}</strong>
+                  </div>
+                  {promotion.description && <p>{promotion.description}</p>}
+                  <div className="salon-promo-services">
+                    <strong>Included treatments</strong>
+                    <span>{promotion.storewide ? "All active treatments" : promotion.eligibleServices.map((service) => service.name).join(" · ")}</span>
+                  </div>
+                  {examples.map(({ service, base, final, from }) => (
+                    <p className="salon-promo-price" key={service.id}>
+                      <span>{service.name}</span>
+                      <span><s>{formatPromotionPeso(base)}</s> <strong>{from && "From "}{formatPromotionPeso(final)}</strong></span>
+                    </p>
+                  ))}
+                  <div className="salon-promo-footer">
+                    <span>Until <time dateTime={promotion.expiresAt}>{formatPromotionExpiry(promotion.expiresAt)}</time></span>
+                    <Link href={`/booking?promo=${encodeURIComponent(promotion.id)}`}>Book with this offer <ArrowRight size={14} aria-hidden="true" /></Link>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="salon-services salon-section" aria-labelledby="salon-services-title">
         <div className="salon-section-heading">
@@ -123,17 +153,6 @@ export default function Home() {
           <Link href="/visit#directions">Come find us <span aria-hidden="true">→</span></Link>
         </div>
       </section>
-
-      {promotions.length > 0 && <section className="salon-promotions salon-section" aria-labelledby="salon-promotions-title">
-        <div className="salon-promo-heading"><div><p className="salon-eyebrow salon-eyebrow-gold">A LITTLE EXTRA FOR YOU</p><h2 id="salon-promotions-title">Seasonal rituals <em>&amp; offers.</em></h2></div><p>Thoughtful treats for your next visit, available for a limited time.</p></div>
-        <div className="salon-promo-grid">{promotions.map((promotion) => <article className="salon-promo-card" key={promotion.id}>
-          <div className="salon-promo-topline"><span>ANDREA&apos;S SEASONAL EDIT</span><strong>{promotionDiscountLabel(promotion)}</strong></div>
-          <h3>{promotion.title}</h3>{promotion.description && <p>{promotion.description}</p>}
-          <div className="salon-promo-services"><strong>Included rituals</strong><span>{promotion.storewide ? "All active treatments" : promotion.eligibleServices.map((service) => service.name).join(" · ")}</span></div>
-          {!promotion.storewide && promotion.eligibleServices.slice(0, 2).map((service) => { const price = promotionPrice(service.price, promotion); return price && <p className="salon-promo-price" key={service.id}><span>{service.name}</span><span><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong></span></p>; })}
-          <div className="salon-promo-footer"><span>Until {new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" }).format(new Date(promotion.expiresAt))}</span><Link href={`/booking?promo=${encodeURIComponent(promotion.id)}`}>Book with this offer <ArrowRight size={14} /></Link></div>
-        </article>)}</div>
-      </section>}
 
       <section className="salon-ai-feature" aria-labelledby="salon-ai-title">
   <FlowerMark className="salon-ai-flower" />

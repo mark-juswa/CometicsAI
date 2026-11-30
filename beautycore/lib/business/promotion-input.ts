@@ -10,9 +10,14 @@ export async function readPromotionInput(request: Request) {
   const discountValue = Number(body?.discountValue);
   const storewide = body?.storewide === true;
   const active = body?.active !== false;
-  const serviceIds: string[] = Array.isArray(body?.serviceIds)
-    ? [...new Set(body.serviceIds.filter((value: unknown): value is string => typeof value === "string" && value.length <= 100))]
-    : [];
+  const serviceIds: string[] = [];
+  if (Array.isArray(body?.serviceIds)) {
+    const uniqueServiceIds = new Set<string>();
+    for (const value of body.serviceIds as unknown[]) {
+      if (typeof value === "string" && value.length <= 100) uniqueServiceIds.add(value);
+    }
+    serviceIds.push(...uniqueServiceIds);
+  }
   const startsAt = typeof body?.startsAt === "string" ? Date.parse(body.startsAt) : NaN;
   const expiresAt = typeof body?.expiresAt === "string" ? Date.parse(body.expiresAt) : NaN;
   if (!title || title.length > 120 || description.length > 600)

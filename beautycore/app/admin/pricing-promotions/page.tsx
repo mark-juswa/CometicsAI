@@ -1,0 +1,231 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BadgePercent, Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Card, PageHeader } from '@/components/ui';
+import { businessRequest } from '@/lib/business/client';
+import type { SalonPromotion, PromotionService } from '@/lib/promotions';
+
+type Service = PromotionService & { durationMinutes?: number };
+type Category = 'All services' | 'Hair Design' | 'Nail Studio' | 'Face & Skin' | 'Spa & Wellness';
+type PromoForm = {
+  id: string;
+  title: string;
+  description: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: string;
+  storewide: boolean;
+  serviceIds: string[];
+  startsAt: string;
+  expiresAt: string;
+  active: boolean;
+};
+const categories: Category[] = ['All services', 'Hair Design', 'Nail Studio', 'Face & Skin', 'Spa & Wellness'];
+function serviceCategory(service: Service): Exclude<Category, 'All services'> {
+  if (service.groupId === 'hair-design') return 'Hair Design';
+  if (service.groupId === 'nail-studio') return 'Nail Studio';
+  if (service.groupId === 'face-laser' || service.groupId === 'makeup') return 'Face & Skin';
+  return 'Spa & Wellness';
+}
+function localDateInput(value: Date) {
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function emptyForm(): PromoForm {
+  const now = Date.now();
+  return {
+    id: '', title: '', description: '', discountType: 'percent', discountValue: '',
+    storewide: false, serviceIds: [], startsAt: localDateInput(new Date(now + 5 * 60000)),
+    expiresAt: localDateInput(new Date(now + 7 * 86400000)), active: true,
+  };
+}
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+export default function PricingPromotionsPage() {
+  const [services, setServices] = useState<Service[]>([]);
+  const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
+  const [category, setCategory] = useState<Category>('All services');
+  const [promoCategory, setPromoCategory] = useState<Category>('All services');
+  const [search, setSearch] = useState('');
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<PromoForm>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const [serviceData, promoData] = await Promise.all([
+        businessRequest('/api/services'),
+        businessRequest('/api/admin/promotions'),
+      ]);
+      const rows = serviceData.services ?? [];
+      setServices(rows);
+      setPrices(Object.fromEntries(rows.map((service: Service) => [service.id, service.price])));
+      setPromotions(promoData.promotions ?? []);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Pricing and promotions could not be loaded.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const filteredServices = useMemo(() => services.filter((service) =>
+    (category === 'All services' || serviceCategory(service) === category) &&
+    `${service.name} ${service.groupLabel}`.toLowerCase().includes(search.toLowerCase()),
+  ), [category, search, services]);
+  const selectableServices = services.filter((service) =>
+    promoCategory === 'All services' || serviceCategory(service) === promoCategory,
+  );
+
+  function changeForm<K extends keyof PromoForm>(key: K, value: PromoForm[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+  function editPromotion(promotion: SalonPromotion) {
+    setForm({
+      id: promotion.id, title: promotion.title, description: promotion.description,
+      discountType: promotion.discountType, discountValue: String(promotion.discountValue),
+      storewide: promotion.storewide, serviceIds: promotion.storewide ? [] : promotion.eligibleServices.map((service) => service.id),
+      startsAt: localDateInput(new Date(promotion.startsAt)), expiresAt: localDateInput(new Date(promotion.expiresAt)), active: promotion.active,
+    });
+    setNotice('');
+    setError('');
+    document.getElementById('promo-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  async function savePrice(serviceId: string) {
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await businessRequest(`/api/admin/services/${encodeURIComponent(serviceId)}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ price: prices[serviceId] }),
+      });
+      setNotice('Service price saved. Booking and service menus now use the updated amount.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Price could not be saved.');
+    } finally { setSaving(false); }
+  }
+  async function savePromotion(event: React.FormEvent) {
+    event.preventDefault(); setSaving(true); setError(''); setNotice('');
+    try {
+      const startsAt = Date.parse(form.startsAt);
+      const expiresAt = Date.parse(form.expiresAt);
+      if (!Number.isFinite(startsAt) || !Number.isFinite(expiresAt) || expiresAt <= startsAt) throw new Error('Choose a valid start and expiry time.');
+      const payload = {
+        title: form.title, description: form.description, discountType: form.discountType,
+        discountValue: Number(form.discountValue), storewide: form.storewide,
+        serviceIds: form.storewide ? [] : form.serviceIds,
+        startsAt: new Date(startsAt).toISOString(), expiresAt: new Date(expiresAt).toISOString(), active: form.active,
+      };
+      await businessRequest(form.id ? `/api/admin/promotions/${form.id}` : '/api/admin/promotions', {
+        method: form.id ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      setNotice(form.id ? 'Offer updated.' : 'Offer created. It will appear when its start time arrives.');
+      setForm(emptyForm());
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Offer could not be saved.');
+    } finally { setSaving(false); }
+  }
+  async function togglePromotion(promotion: SalonPromotion) {
+    const payload = {
+      title: promotion.title, description: promotion.description, discountType: promotion.discountType,
+      discountValue: promotion.discountValue, storewide: promotion.storewide,
+      serviceIds: promotion.storewide ? [] : promotion.eligibleServices.map((service) => service.id),
+      startsAt: promotion.startsAt, expiresAt: promotion.expiresAt, active: !promotion.active,
+    };
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await businessRequest(`/api/admin/promotions/${promotion.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+      });
+      setNotice(`Offer ${promotion.active ? 'paused' : 'activated'}.`);
+      await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Offer could not be updated.'); }
+    finally { setSaving(false); }
+  }
+  async function deletePromotion(promotion: SalonPromotion) {
+    if (!window.confirm(`Delete “${promotion.title}”? This removes the offer from the homepage and client portal.`)) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await businessRequest(`/api/admin/promotions/${promotion.id}`, { method: 'DELETE' });
+      setPromotions((current) => current.filter((item) => item.id !== promotion.id));
+      if (form.id === promotion.id) setForm(emptyForm());
+      setNotice('Offer deleted.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Offer could not be deleted.'); }
+    finally { setSaving(false); }
+  }
+  function toggleService(serviceId: string) {
+    setForm((current) => ({
+      ...current,
+      serviceIds: current.serviceIds.includes(serviceId)
+        ? current.serviceIds.filter((id) => id !== serviceId)
+        : [...current.serviceIds, serviceId],
+    }));
+  }
+
+  return (
+    <div className="promo-admin-page">
+      <PageHeader title="Pricing & Promotions" subtitle="Keep the service menu current and share thoughtful, time-limited offers." />
+      {error && <p className="promo-admin-alert" role="alert">{error}</p>}
+      {notice && <p className="promo-admin-notice" role="status"><Check size={15} />{notice}</p>}
+
+      <Card className="promo-admin-card">
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">THE CURRENT SALON MENU</p><h2>Service prices</h2><p>Changes update the live booking catalogue and public treatment menu.</p></div><span>{services.length} services</span></div>
+        <div className="promo-admin-filters">
+          <label className="promo-admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a treatment" aria-label="Search services" /></label>
+          <label className="sr-only" htmlFor="service-category">Filter service category</label>
+          <select id="service-category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+        </div>
+        <div className="promo-admin-table-scroll">
+          <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th></tr></thead>
+            <tbody>{loading ? <tr><td colSpan={4}>Loading the service catalogue…</td></tr> : filteredServices.length ? filteredServices.map((service) => (
+              <tr key={service.id}><td><strong>{service.name}</strong></td><td>{service.groupLabel}</td><td><input aria-label={`Price for ${service.name}`} value={prices[service.id] ?? service.price} onChange={(event) => setPrices((current) => ({ ...current, [service.id]: event.target.value }))} maxLength={60} /></td><td><button type="button" className="promo-admin-small-button" disabled={saving || prices[service.id] === service.price} onClick={() => void savePrice(service.id)}>Save price</button></td></tr>
+            )) : <tr><td colSpan={4}>No treatments match this search.</td></tr>}</tbody>
+          </table>
+        </div>
+        <p className="promo-admin-footnote">Prices support a peso amount, “Mula ₱…” starting price, Libre, or Konsultasyon.</p>
+      </Card>
+
+      <section id="promo-editor" aria-labelledby="promo-editor-title">
+      <Card className="promo-admin-card promo-admin-editor">
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">A LITTLE SOMETHING EXTRA</p><h2 id="promo-editor-title">{form.id ? 'Edit an offer' : 'Create a time-limited offer'}</h2><p>Offers appear on the homepage and client dashboard only while active and within their dates.</p></div><BadgePercent size={25} /></div>
+        <form onSubmit={(event) => void savePromotion(event)} className="promo-admin-form">
+          <div className="promo-admin-form-grid">
+            <label>Promo title<input required maxLength={120} value={form.title} onChange={(event) => changeForm('title', event.target.value)} placeholder="A little glow for the season" /></label>
+            <label>Discount type<select value={form.discountType} onChange={(event) => changeForm('discountType', event.target.value as PromoForm['discountType'])}><option value="percent">Percentage off</option><option value="fixed">Fixed peso amount off</option></select></label>
+            <label>Discount value<input required type="number" min="0.01" max={form.discountType === 'percent' ? 100 : 10000000} step="0.01" value={form.discountValue} onChange={(event) => changeForm('discountValue', event.target.value)} placeholder={form.discountType === 'percent' ? '15' : '200'} /></label>
+            <label className="promo-admin-wide">Description<textarea maxLength={600} rows={3} value={form.description} onChange={(event) => changeForm('description', event.target.value)} placeholder="A little treat for your next visit…" /></label>
+            <label>Starts at<input required type="datetime-local" value={form.startsAt} onChange={(event) => changeForm('startsAt', event.target.value)} /></label>
+            <label>Expires at<input required type="datetime-local" value={form.expiresAt} onChange={(event) => changeForm('expiresAt', event.target.value)} /></label>
+          </div>
+          <label className="promo-admin-check"><input type="checkbox" checked={form.storewide} onChange={(event) => setForm((current) => ({ ...current, storewide: event.target.checked, serviceIds: [] }))} /><span><strong>Storewide offer</strong><small>Apply to every active treatment. Otherwise, choose specific services below.</small></span></label>
+          {!form.storewide && <div className="promo-admin-service-picker">
+            <div className="promo-admin-picker-heading"><strong>Applicable services</strong><span>{form.serviceIds.length} selected</span></div>
+            <label className="sr-only" htmlFor="promo-service-category">Filter applicable services</label>
+            <select id="promo-service-category" value={promoCategory} onChange={(event) => setPromoCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+            <div className="promo-admin-service-list">{selectableServices.map((service) => <label key={service.id}><input type="checkbox" checked={form.serviceIds.includes(service.id)} onChange={() => toggleService(service.id)} /><span>{service.name}<small>{service.groupLabel} · {service.price}</small></span></label>)}</div>
+          </div>}
+          <label className="promo-admin-check"><input type="checkbox" checked={form.active} onChange={(event) => changeForm('active', event.target.checked)} /><span><strong>Offer active</strong><small>Dates still control when clients can see or use it.</small></span></label>
+          <div className="promo-admin-form-actions"><button type="submit" className="promo-admin-primary" disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save offer' : <><Plus size={15} /> Create offer</>}</button>{form.id && <button type="button" className="promo-admin-secondary" onClick={() => setForm(emptyForm())}><X size={14} /> Cancel editing</button>}</div>
+        </form>
+      </Card>
+      </section>
+
+      <section className="promo-admin-list-section" aria-labelledby="promo-list-title">
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">LIVE AND UPCOMING</p><h2 id="promo-list-title">Offers</h2></div><span>{promotions.length} saved</span></div>
+        {promotions.length === 0 && !loading ? <Card className="promo-admin-empty">No offers yet. Create one above when you are ready.</Card> : <div className="promo-admin-promo-list">{promotions.map((promotion) => (
+          <Card className="promo-admin-promo" key={promotion.id}>
+            <div className="promo-admin-promo-top"><div><span className={`promo-admin-status promo-admin-status-${promotion.status}`}>{promotion.status}</span><h3>{promotion.title}</h3></div><strong>{promotion.discountType === 'percent' ? `${promotion.discountValue}% off` : `₱${promotion.discountValue} off`}</strong></div>
+            {promotion.description && <p>{promotion.description}</p>}
+            <small>{promotion.storewide ? 'All active treatments' : promotion.eligibleServices.map((service) => service.name).join(', ')} · Expires {dateLabel(promotion.expiresAt)}</small>
+            <div className="promo-admin-promo-actions"><button type="button" className="promo-admin-secondary" onClick={() => editPromotion(promotion)}><Pencil size={13} /> Edit</button>{promotion.status !== 'expired' && <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => void togglePromotion(promotion)}>{promotion.active ? 'Pause offer' : 'Activate offer'}</button>}<button type="button" className="promo-admin-delete" disabled={saving} onClick={() => void deletePromotion(promotion)}><Trash2 size={13} /> Delete</button></div>
+          </Card>
+        ))}</div>}
+      </section>
+    </div>
+  );
+}

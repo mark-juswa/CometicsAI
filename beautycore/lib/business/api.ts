@@ -211,6 +211,7 @@ export function bookingApi(
         'notes',
         'lookId',
         'clientId',
+        'promoId',
       ];
       if (Object.keys(body).some((k) => !allowed.includes(k))) fail('Unexpected booking field.');
       const service = (await deps.store.serviceCatalog()).find(s => body.serviceId ? s.id === body.serviceId : s.name === body.serviceName && s.serviceType === body.serviceType) as unknown as (typeof allServices[number] & {id:string}) | undefined;
@@ -237,6 +238,27 @@ export function bookingApi(
         actor.role === 'admin' && body.totalPrice !== undefined
           ? price(body.totalPrice)
           : parsePrice(service.price);
+      let finalAmount = amount;
+      let bookingNotes = notes(body.notes);
+      if (body.promoId !== undefined) {
+        const promoId = id(body.promoId);
+        const promotion = await deps.store.activePromotionForService(promoId, service.id);
+        if (!promotion) fail('That offer has expired or does not apply to this treatment.', 409);
+        const baseAmount = parsePrice(service.price);
+        if (baseAmount === null) fail('This service needs a confirmed price before an offer can be applied.');
+        const value = Number(promotion.discountValue);
+        const discount = promotion.discountType === 'percent'
+          ? Math.round(baseAmount * value / 100)
+          : Math.round(value);
+        finalAmount = Math.max(0, baseAmount - discount);
+        const discountLabel = promotion.discountType === 'percent'
+          ? `${value}% off`
+          : `₱${discount} off`;
+        bookingNotes = [bookingNotes, `Applied promotion: ${promotion.title} (${discountLabel}; reference ${promoId}).`]
+          .filter(Boolean)
+          .join('\n')
+          .slice(0, 1000);
+      }
       const appointment = await deps.store.createAppointment({
         actorId: actor.id,
         serviceId: service.id,
@@ -246,8 +268,8 @@ export function bookingApi(
         serviceType: service.serviceType,
         date,
         durationMinutes: serviceDurationMinutes(service.name, service.serviceType),
-        price: amount,
-        notes: notes(body.notes),
+        price: finalAmount,
+        notes: bookingNotes,
         lookId,
       });
       if (appointment?.outcome === 'unqualified') fail('This stylist is not assigned to the selected service.', 400);

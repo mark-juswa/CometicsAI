@@ -27,6 +27,7 @@ import {
   parsePrice,
   type ServiceGroup,
 } from "@/lib/services";
+import { formatPromotionPeso, promotionDiscountLabel, promotionPrice, type SalonPromotion } from "@/lib/promotions";
 
 export default function BookingForm() {
   const router = useRouter();
@@ -34,6 +35,8 @@ export default function BookingForm() {
   const { user, loading: authLoading } = useAuth();
 
   const lookId = searchParams.get("look");
+  const promoId = searchParams.get("promo");
+  const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
   const [look, setLook] = useState<SavedLook | null>(null);
   const [lookLoading, setLookLoading] = useState(!!lookId);
   const [lookError, setLookError] = useState("");
@@ -55,8 +58,27 @@ export default function BookingForm() {
       });
     return () => c.abort();
   }, []);
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/promotions/active', { cache: 'no-store' }).then((response) => response.ok ? response.json() : Promise.reject())
+      .then((data) => { if (mounted) setPromotions(data.promotions ?? []); }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+  const appliedPromo = promotions.find((promotion) => promotion.id === promoId);
+  const eligibleServiceIds = appliedPromo?.storewide ? null : new Set(appliedPromo?.eligibleServices.map((service) => service.id) ?? []);
   const [group, setGroup] = useState<ServiceGroup>(firstGroup);
   const [serviceName, setServiceName] = useState("");
+  useEffect(() => {
+    if (!appliedPromo || catalog.length === 0) return;
+    const eligible = catalog.filter((service) => service.id && (appliedPromo.storewide || eligibleServiceIds?.has(service.id)));
+    if (eligible.length === 0) return;
+    const selected = eligible.find((service) => service.name === serviceName) ?? eligible.find((service) => service.groupId === group.id) ?? eligible[0];
+    const selectedGroup = serviceGroups.find((item) => item.id === selected.groupId);
+    if (selectedGroup && (selected.name !== serviceName || selectedGroup.id !== group.id)) {
+      setGroup(selectedGroup);
+      setServiceName(selected.name);
+    }
+  }, [appliedPromo, catalog, serviceName, group.id]);
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [stylistId, setStylistId] = useState("");
@@ -209,9 +231,12 @@ export default function BookingForm() {
     setError("");
 
     if (!user) {
-      router.push(
-        `/login?redirect=${encodeURIComponent("/booking" + (lookId ? "?look=" + encodeURIComponent(lookId) : ""))}`,
-      );
+      const bookingQuery = new URLSearchParams();
+      if (lookId) bookingQuery.set("look", lookId);
+      if (promoId) bookingQuery.set("promo", promoId);
+      const bookingSearch = bookingQuery.toString();
+      const bookingPath = `/booking${bookingSearch ? `?${bookingSearch}` : ""}`;
+      router.push(`/login?redirect=${encodeURIComponent(bookingPath)}`);
       return;
     }
 
@@ -247,6 +272,10 @@ export default function BookingForm() {
     }
 
     const selectedService = catalog.find((s) => s.name === serviceName);
+    if (appliedPromo && (!selectedService?.id || (!appliedPromo.storewide && !eligibleServiceIds?.has(selectedService.id)))) {
+      setError("This offer is no longer available for the selected service. Choose an eligible treatment or remove the offer.");
+      return;
+    }
     const totalPrice = selectedService
       ? parsePrice(selectedService.price)
       : null;
@@ -265,6 +294,7 @@ export default function BookingForm() {
           appointmentDate: appointmentDate.toISOString(),
           stylistId: stylistId || undefined,
           totalPrice,
+          promoId: appliedPromo?.id,
           notes: notes.trim() || undefined,
         }),
       });
@@ -288,7 +318,7 @@ export default function BookingForm() {
   };
 
   const serviceOptions = catalog
-    .filter((s) => s.groupId === group.id)
+    .filter((s) => s.groupId === group.id && (!promoId || !appliedPromo || appliedPromo.storewide || (!!s.id && eligibleServiceIds?.has(s.id))))
     .map((s) => ({ value: s.name, label: `${s.name} — ${s.price}` }));
 
   if (authLoading) {
@@ -385,6 +415,9 @@ export default function BookingForm() {
               </p>
             </section>
           )}
+          {promoId && <section className="business-panel mb-5" role="status">
+            {appliedPromo ? <><p className="salon-eyebrow salon-eyebrow-gold">PROMOTION APPLIED · {promotionDiscountLabel(appliedPromo)}</p><h2>{appliedPromo.title}</h2><p>{appliedPromo.storewide ? 'Available on all active treatments.' : `Eligible treatments: ${appliedPromo.eligibleServices.map((service) => service.name).join(', ')}`}</p></> : <p>This promotion is no longer active. You can continue booking at the current service price.</p>}
+          </section>}
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -408,6 +441,7 @@ export default function BookingForm() {
                   <button
                     key={g.id}
                     type="button"
+                    disabled={!!appliedPromo && !appliedPromo.storewide && !catalog.some((service) => service.groupId === g.id && !!service.id && eligibleServiceIds?.has(service.id))}
 
                     onClick={() => {
                       setGroup(g);
@@ -418,7 +452,7 @@ export default function BookingForm() {
                     className={`rounded-sm border px-4 py-2.5 text-left text-[13px] transition-colors ${
                       group.id === g.id
                         ? "border-gold/40 bg-gold/10 text-white"
-                        : "border-purple-light/15 text-muted hover:border-purple-light/40"
+                        : "border-purple-light/15 text-muted hover:border-purple-light/40 disabled:cursor-not-allowed disabled:opacity-40"
                     }`}
                   >
                     {g.label}
@@ -464,7 +498,7 @@ export default function BookingForm() {
 
             {serviceName && (
               <p className="mb-5 text-sm text-secondary">
-                {catalog.find((s) => s.name === serviceName)?.price}
+                {(() => { const service = catalog.find((s) => s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
               </p>
             )}
             {/* Aesthetician selection */}

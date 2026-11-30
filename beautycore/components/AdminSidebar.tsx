@@ -8,6 +8,7 @@ import {
   Wallet,
   ShieldCheck,
   Scissors,
+  BadgePercent,
 } from 'lucide-react';
 import Sidebar, { type SidebarLink } from './Sidebar';
 
@@ -18,6 +19,7 @@ const links: SidebarLink[] = [
   { href: '/admin/stylists', label: 'Aestheticians', icon: Scissors },
   { href: '/admin/inventory', label: 'Inventory', icon: Package },
   { href: '/admin/finance', label: 'Finance', icon: Wallet },
+  { href: '/admin/pricing-promotions', label: 'Pricing & Promos', icon: BadgePercent },
   { href: '/admin/security', label: 'Security', icon: ShieldCheck },
 ];
 

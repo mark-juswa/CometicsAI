@@ -7,6 +7,7 @@ import { serviceGroups } from '@/lib/services';
 
 export default function ServicesPage() {
   const [active, setActive] = useState(serviceGroups[0]?.id ?? '');
+  const [livePrices, setLivePrices] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const syncActive = () => {
@@ -17,6 +18,18 @@ export default function ServicesPage() {
     syncActive();
     window.addEventListener('hashchange', syncActive);
     return () => window.removeEventListener('hashchange', syncActive);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch('/api/services', { cache: 'no-store' }).then((response) => response.ok ? response.json() : Promise.reject())
+      .then((data) => {
+        if (!mounted) return;
+        const prices: Record<string, string> = {};
+        for (const service of data.services ?? []) prices[`${service.groupId}:${service.name.toLowerCase()}`] = service.price;
+        setLivePrices(prices);
+      }).catch(() => {});
+    return () => { mounted = false; };
   }, []);
 
   return (
@@ -49,12 +62,13 @@ export default function ServicesPage() {
                   {category.items.map((treatment, treatmentIndex) => {
                     const duration = treatment.name.match(/\((\d+)\s*min\)/i)?.[1] ?? treatment.durationMinutes;
                     const title = treatment.name.replace(/\s*\(\d+\s*min\)/i, '');
+                    const livePrice = livePrices[`${group.id}:${title.toLowerCase()}`] ?? livePrices[`${group.id}:${treatment.name.toLowerCase()}`] ?? treatment.price;
                     return (
                       <article className="salon-treatment-card" key={`${treatment.name}-${treatmentIndex}`}>
                         <div className="salon-treatment-topline"><span>{group.label}</span><span>{duration} min</span></div>
                         <h3>{title}</h3>
                         <p>{group.sub}. Your specialist can confirm details for your needs when booking.</p>
-                        <div className="salon-treatment-bottom"><strong>{treatment.price}</strong><Link href={`/booking?service=${encodeURIComponent(group.id)}`}>Book Treatment <ArrowRight size={14} aria-hidden="true" /></Link></div>
+                        <div className="salon-treatment-bottom"><strong>{livePrice}</strong><Link href={`/booking?service=${encodeURIComponent(group.id)}`}>Book Treatment <ArrowRight size={14} aria-hidden="true" /></Link></div>
                       </article>
                     );
                   })}

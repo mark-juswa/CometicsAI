@@ -35,6 +35,7 @@ import {
   formatPeso,
 } from "@/components/ui";
 import type { AppointmentStatus } from "@/db/schema";
+import { formatPromotionPeso, promotionDiscountLabel, promotionPrice, type SalonPromotion } from "@/lib/promotions";
 
 interface AppointmentRow extends ServiceRecord {
   look?: AppointmentLook | null;
@@ -79,6 +80,7 @@ export default function ClientDashboard() {
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
 
   const load = () => {
     businessRequest("/api/appointments")
@@ -90,6 +92,14 @@ export default function ClientDashboard() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/promotions/active", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((data) => { if (active) setPromotions(data.promotions ?? []); })
+      .catch(() => { if (active) setPromotions([]); });
+    return () => { active = false; };
+  }, []);
   useAppointmentRefresh(load);
 
   const now = Date.now();
@@ -146,6 +156,14 @@ export default function ClientDashboard() {
           {error}
         </p>
       )}
+      {promotions.length > 0 && <section className="client-promo-section" aria-labelledby="client-promo-title">
+        <div className="client-promo-heading"><div><p>ANDREA&apos;S SEASONAL EDIT</p><h2 id="client-promo-title">Active offers <em>&amp; little extras.</em></h2></div><span>{promotions.length} current offer{promotions.length === 1 ? "" : "s"}</span></div>
+        <div className="client-promo-grid">{promotions.map((promotion) => <article className="client-promo-card" key={promotion.id}>
+          <div className="client-promo-top"><span>Limited-time offer</span><strong>{promotionDiscountLabel(promotion)}</strong></div><h3>{promotion.title}</h3>{promotion.description && <p>{promotion.description}</p>}
+          <ul>{promotion.eligibleServices.slice(0, 3).map((service) => { const price = promotionPrice(service.price, promotion); return <li key={service.id}><span>{service.name}</span>{price ? <span><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong></span> : <span>Offer available</span>}</li>; })}</ul>
+          <div className="client-promo-footer"><span>Valid until {new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" }).format(new Date(promotion.expiresAt))}</span><Link href={`/booking?promo=${encodeURIComponent(promotion.id)}`}>Book with Promo <ArrowRight size={14} /></Link></div>
+        </article>)}</div>
+      </section>}
       <PortalMetrics
         items={[
           {

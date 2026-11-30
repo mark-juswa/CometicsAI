@@ -382,6 +382,31 @@ export const aiGuestTrials = pgTable('ai_guest_trials', {
 ]);
 
 export const salonServices = pgTable('salon_services', { id:text('id').primaryKey(),name:text('name').notNull(),serviceType:text('service_type').notNull(),groupId:text('group_id').notNull(),groupLabel:text('group_label').notNull(),price:text('price').notNull(),active:boolean('active').notNull().default(true) });
+export const salonPromotions = pgTable('salon_promotions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: varchar('title', { length: 120 }).notNull(),
+  description: varchar('description', { length: 600 }).notNull().default(''),
+  discountType: text('discount_type').notNull(),
+  discountValue: numeric('discount_value', { precision: 10, scale: 2, mode: 'number' }).notNull(),
+  storewide: boolean('storewide').notNull().default(false),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  active: boolean('active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check('salon_promotions_discount_type_check', sql`${t.discountType} IN ('percent','fixed')`),
+  check('salon_promotions_discount_value_check', sql`${t.discountValue} > 0 AND ${t.discountValue} <= 10000000 AND (${t.discountType}<>'percent' OR ${t.discountValue}<=100)`),
+  check('salon_promotions_window_check', sql`${t.expiresAt} > ${t.startsAt}`),
+  index('salon_promotions_active_expiry_idx').on(t.active, t.expiresAt),
+]);
+export const salonPromotionServices = pgTable('salon_promotion_services', {
+  promotionId: uuid('promotion_id').notNull().references(() => salonPromotions.id, { onDelete: 'cascade' }),
+  serviceId: text('service_id').notNull().references(() => salonServices.id, { onDelete: 'restrict' }),
+}, (t) => [
+  primaryKey({ name: 'salon_promotion_services_pkey', columns: [t.promotionId, t.serviceId] }),
+  index('salon_promotion_services_service_idx').on(t.serviceId),
+]);
 export const presetServices = pgTable('preset_services',{feature:text('feature').notNull(),styleId:text('style_id').notNull(),serviceId:text('service_id').notNull().references(()=>salonServices.id)},t=>[primaryKey({columns:[t.feature,t.styleId]})]);
 export const appointmentServices = pgTable('appointment_services',{appointmentId:uuid('appointment_id').primaryKey().references(()=>appointments.id,{onDelete:'cascade'}),serviceId:text('service_id').notNull().references(()=>salonServices.id)});
 

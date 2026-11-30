@@ -24,7 +24,8 @@
     "db:apply:booking-context": "tsx scripts/apply-booking-context.ts --apply",
     "worker:no-shows": "node scripts/no-show-worker.mjs",
     "db:apply:service-lifecycle": "tsx scripts/apply-service-lifecycle.ts --apply",
-    "db:apply:inventory": "tsx scripts/apply-inventory.ts --apply"
+    "db:apply:inventory": "tsx scripts/apply-inventory.ts --apply",
+    "db:apply:salon-promotions": "tsx scripts/apply-salon-promotions.ts --apply"
   },
   "dependencies": {
     "@google/genai": "^1.31.0",

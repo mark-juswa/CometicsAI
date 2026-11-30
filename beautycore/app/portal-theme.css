@@ -331,15 +331,24 @@
 
 /* Keep the chat consultation on its existing layout while recoloring surfaces. */
 .dashboard-theme .consultation-workspace {
-  --cc-deep: #faf8f5;
-  --cc-card: #faf8f5;
-  --cc-surface: #f3ebf6;
+  --cc-deep: #f3ebf6;
+  --cc-card: #f3ebf6;
+  --cc-surface: #eee4f1;
   --cc-gold: #b89b5e;
   --cc-gold-light: #846b38;
   --cc-line: rgb(75 29 82 / 18%);
   --cc-muted: #716575;
   --cc-secondary: #594c5d;
   color: #39263d;
+}
+.dashboard-theme .consultation-workspace .cc-workspace {
+  background-color: #efe4f2;
+}
+.dashboard-theme .consultation-workspace .cc-header {
+  background-color: #f3ebf6;
+}
+.dashboard-theme .consultation-workspace .cc-body {
+  background-color: #efe4f2;
 }
 .dashboard-theme .consultation-workspace .cc-workspace,
 .dashboard-theme .consultation-workspace .cc-emblem,

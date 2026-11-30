@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 AI Consultation light-purple balance: CSS-only adjustment within the existing client portal theme. The consultation frame/body now use soft light lavender with a lighter lavender header; ivory controls remain differentiated for contrast. No layout, text, model, dataset, LoRA, API, or image-generation changes. `git diff --check` passes; no build run.
+
 30 November 2026 dashboard palette correction: CSS-only. Unified Client, Admin, and Aesthetician portal tokens with the homepage's ivory, lavender, aubergine, and champagne palette; replaced gradient surfaces in client AI Studio and AI Consultation with solid palette colors and corrected contrast. No JSX/layout, API/auth/database, AI behavior, models, datasets, LoRA adapters, or image-generation resources changed. `git diff --check` passes. Build remains unverified because the checkout has no installed Next.js executable.
 
 30 November 2026 dashboard deploy compile fix: import restored for the existing Admin Stock Alerts `AlertTriangle` icon. `git diff --check` passes. Local production build could not run because this checkout has no installed Next.js executable (`next` not recognized); no package/dependency files changed. Fix is published as a source update; Render build needs its normal retry.

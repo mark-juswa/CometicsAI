@@ -205,6 +205,17 @@
 .salon-auth-form-intro { margin: 0; color: #716575; font-size: 13px; }
 .salon-auth-error { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 18px; padding: 11px 13px; border: 1px solid #e4bfc5; border-radius: 7px; background: #fff2f2; color: #9c3542; font-size: 12px; line-height: 1.5; }
 .salon-auth-form-content form { display: flex; flex-direction: column; gap: 17px; }
+.salon-auth-page--register { place-items: start center; }
+.salon-auth-page--register .salon-auth-card { margin-block: auto; }
+.salon-register-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.salon-register-wide { grid-column: 1 / -1; }
+.salon-register-consent { padding: 14px; border: 1px solid #ddc9e2; border-radius: 8px; background: #f3ebf6; }
+.salon-auth-form-content .salon-register-consent label { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: #4b1d52; font-size: 12px; line-height: 1.5; cursor: pointer; }
+.salon-register-consent input { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; accent-color: #4b1d52; }
+.salon-register-consent p { margin: 8px 0 0 26px; color: #716575; font-size: 11px; }
+.salon-register-complete { text-align: center; }
+.salon-register-sms-note { margin: 22px 0; padding: 14px; border: 1px solid #b89b5e; border-radius: 8px; background: #f3ebf6; color: #4b1d52; font-size: 13px; line-height: 1.6; }
+.salon-register-complete .salon-auth-submit { width: 100%; text-decoration: none; }
 .salon-auth-form-content form > div { min-width: 0; }
 .salon-auth-form-content label { display: block; margin: 0 0 7px; color: #504653; font-size: 11px; font-weight: 600; }
 .salon-auth-form-content .salon-auth-input { display: block; width: 100%; min-height: 47px; margin: 0; padding: 11px 14px; border: 1px solid #e2d8e3; border-radius: 7px; outline: none; background: #fff; color: #392e3c; font: 400 13px/1.4 var(--font-inter), system-ui, sans-serif; transition: border-color .18s ease, box-shadow .18s ease; }
@@ -242,6 +253,10 @@
   .salon-auth-card { width: 100%; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
   .salon-auth-showcase, .salon-auth-showcase-content { min-height: 225px; }
   .salon-auth-panel { padding: 70px 20px 32px; }
+}
+@media (max-width: 480px) {
+  .salon-register-grid { grid-template-columns: minmax(0, 1fr); }
+  .salon-register-wide { grid-column: auto; }
 }
 
 /* Match the authentication pages to Andrea's pink and violet wordmark. */

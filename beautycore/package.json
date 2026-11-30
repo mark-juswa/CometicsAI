@@ -7,7 +7,7 @@
     "test:camera": "node --experimental-test-module-mocks --import tsx --test tests/camera-methodology.test.mjs",
     "test:recovery": "node --experimental-test-module-mocks --import tsx --test tests/generation-store.test.ts tests/generation-navigation.test.tsx tests/generation-auth.test.mjs",
     "dev": "node scripts/start-portal.mjs --dev",
-    "prebuild": "tsx scripts/apply-salon-promotions.ts --render-build",
+    "prebuild": "tsx scripts/apply-salon-promotions.ts --render-build && tsx scripts/apply-client-registration.ts --render-build",
     "build": "next build",
     "start": "node scripts/start-portal.mjs",
     "lint": "next lint",
@@ -26,7 +26,8 @@
     "worker:no-shows": "node scripts/no-show-worker.mjs",
     "db:apply:service-lifecycle": "tsx scripts/apply-service-lifecycle.ts --apply",
     "db:apply:inventory": "tsx scripts/apply-inventory.ts --apply",
-    "db:apply:salon-promotions": "tsx scripts/apply-salon-promotions.ts --apply"
+    "db:apply:salon-promotions": "tsx scripts/apply-salon-promotions.ts --apply",
+    "db:apply:client-registration": "tsx scripts/apply-client-registration.ts --apply"
   },
   "dependencies": {
     "@google/genai": "^1.31.0",

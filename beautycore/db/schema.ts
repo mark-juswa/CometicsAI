@@ -55,6 +55,10 @@ export const clientProfiles = pgTable('client_profiles', {
   userId: uuid('user_id')
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
+  birthday: date('birthday', { mode: 'string' }),
+  address: varchar('address', { length: 500 }),
+  smsPromoConsent: boolean('sms_promo_consent').notNull().default(false),
+  smsPromoConsentAt: timestamp('sms_promo_consent_at', { withTimezone: true }),
   hairPreferences: text('hair_preferences'),
   nailPreferences: text('nail_preferences'),
   styleHistory: jsonb('style_history').$type<

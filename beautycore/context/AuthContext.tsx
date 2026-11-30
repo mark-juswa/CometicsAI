@@ -27,7 +27,16 @@ interface AuthContextValue {
   /** True while the initial session check is in flight. */
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthUser>;
-  register: (name: string, email: string, password: string) => Promise<AuthUser>;
+  register: (details: {
+    name: string;
+    birthday: string;
+    address: string;
+    phone: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    smsPromoConsent: boolean;
+  }) => Promise<{ user: AuthUser; smsStatus: 'queued' | 'unavailable' | 'failed' }>;
   logout: () => Promise<void>;
   /** Re-reads the session from the server (e.g. after a profile update). */
   refresh: () => Promise<void>;
@@ -102,18 +111,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (name: string, email: string, password: string): Promise<AuthUser> => {
+    async (details: Parameters<AuthContextValue['register']>[0]) => {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify(details),
       });
       const data = await readAuthResponse(res, 'Unable to create your account.');
       const registered = authUserFromResponse(data.user);
       sessionVersion.current++;
       sessionResolved.current = true;
       setUser(registered);
-      return registered;
+      const smsStatus: 'queued' | 'unavailable' | 'failed' = data.smsStatus === 'queued' || data.smsStatus === 'failed'
+        ? data.smsStatus : 'unavailable';
+      return { user: registered, smsStatus };
     },
     []
   );

@@ -1,0 +1,9 @@
+# Client registration and welcome SMS
+
+New client sign-ups require a name, birthday, address, Philippine mobile number, email, and matching passwords. Mobile numbers are stored as `+639XXXXXXXXX`. Existing accounts remain usable; their previously empty birthday and address fields can be filled in on the Client Profile page.
+
+Migration `beautycore/db/migrations/0016_client_registration_sms.sql` adds four columns to `client_profiles` without replacing existing rows. It runs automatically before a Render build, after the salon promotions migration. To apply it explicitly in another environment, set that environment's `DATABASE_URL` and run `npm run db:apply:client-registration` from `beautycore`.
+
+Set `SEMAPHORE_API_KEY` in the server environment to enable transactional welcome texts through the [Semaphore messages API](https://www.semaphore.co/docs). `SEMAPHORE_SENDER_NAME` is optional and should be a sender name approved in your Semaphore account. These values must not be exposed in client-side variables or committed. When no key is configured, or the provider rejects the message, account creation still succeeds and the confirmation screen says that no text was sent. A provider response of `Pending` means the request was accepted for delivery, not that the phone received it.
+
+The promotional SMS checkbox is off by default. `client_profiles.sms_promo_consent` holds the current preference, and `sms_promo_consent_at` holds the latest active opt-in time; opting out clears that timestamp. Changing a mobile number clears SMS consent so the client must opt in again. The Admin promotions feature currently displays offers on the website; it does not send marketing SMS. Any future marketing sender must select only client profiles with `sms_promo_consent = true` and a valid mobile number.

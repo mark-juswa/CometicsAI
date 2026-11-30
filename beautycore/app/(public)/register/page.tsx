@@ -2,26 +2,40 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { UserPlus, AlertCircle, Loader2 } from 'lucide-react';
+import { UserPlus, AlertCircle, Loader2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth, roleHome } from '@/context/AuthContext';
 import { AuthPageShell } from '@/components/auth-page-shell';
+import { normalizePhilippineMobile, validBirthday } from '@/lib/client-registration';
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { register } = useAuth();
 
   const [name, setName] = useState('');
+  const [birthday, setBirthday] = useState('');
+  const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [smsPromoConsent, setSmsPromoConsent] = useState(false);
+  const [complete, setComplete] = useState<{ name: string; phone: string; smsStatus: 'queued' | 'unavailable' | 'failed'; destination: string } | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    if (!validBirthday(birthday)) {
+      setError('Enter a valid birthday that is not in the future.');
+      return;
+    }
+    const mobile = normalizePhilippineMobile(phone);
+    if (!mobile) {
+      setError('Enter a Philippine mobile number such as 0917 123 4567 or +63 917 123 4567.');
+      return;
+    }
 
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -34,10 +48,13 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const user = await register(name.trim(), email.trim(), password);
+      const result = await register({ name: name.trim(), birthday, address: address.trim(), phone: mobile, email: email.trim(), password, confirmPassword, smsPromoConsent });
       const continuation = new URLSearchParams(window.location.search).get('continue');
-      router.push(user.role === 'client' && continuation === 'consultation'
-        ? '/client/ai-consultation' : roleHome[user.role]);
+      setPassword('');
+      setConfirmPassword('');
+      setComplete({ name: name.trim(), phone: mobile, smsStatus: result.smsStatus,
+        destination: result.user.role === 'client' && continuation === 'consultation'
+          ? '/client/ai-consultation' : roleHome[result.user.role] });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create your account.');
     } finally {
@@ -47,6 +64,22 @@ export default function RegisterPage() {
 
   return (
     <AuthPageShell mode="register">
+      {complete ? (
+        <div className="salon-auth-form salon-register-complete" role="status">
+          <div className="salon-auth-form-icon"><CheckCircle2 size={22} aria-hidden="true" /></div>
+          <p className="salon-auth-eyebrow salon-auth-form-eyebrow">WELCOME TO ANDREA&apos;S</p>
+          <h1>Your account is ready, {complete.name.split(/\s+/)[0]}.</h1>
+          <p className="salon-auth-form-intro">Your client account is active.</p>
+          <p className="salon-register-sms-note">
+            {complete.smsStatus === 'queued'
+              ? `A welcome text was submitted for delivery to ${complete.phone}.`
+              : complete.smsStatus === 'unavailable'
+                ? 'Text confirmation is not available yet. Your account is ready to use.'
+                : 'We could not send the welcome text right now. Your account is ready to use.'}
+          </p>
+          <Link className="salon-auth-submit" href={complete.destination}>Continue to your account <ArrowRight size={15} aria-hidden="true" /></Link>
+        </div>
+      ) : (
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -73,8 +106,9 @@ export default function RegisterPage() {
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div>
+          <form onSubmit={handleSubmit}>
+            <div className="salon-register-grid">
+            <div className="salon-register-wide">
               <label htmlFor="name">
                 Full Name
               </label>
@@ -84,14 +118,29 @@ export default function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
+                maxLength={255}
+                autoComplete="name"
                 className="salon-auth-input"
                 placeholder="Maria Cruz"
               />
             </div>
 
             <div>
+              <label htmlFor="birthday">Birthday</label>
+              <input id="birthday" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} required className="salon-auth-input" />
+            </div>
+            <div>
+              <label htmlFor="phone">Philippine mobile number</label>
+              <input id="phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required maxLength={40} className="salon-auth-input" placeholder="0917 123 4567" />
+            </div>
+            <div className="salon-register-wide">
+              <label htmlFor="address">Address</label>
+              <input id="address" type="text" autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={500} className="salon-auth-input" placeholder="Street, barangay, city or municipality" />
+            </div>
+
+            <div className="salon-register-wide">
               <label htmlFor="email">
-                Email
+                Email Address
               </label>
               <input
                 id="email"
@@ -99,6 +148,8 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                maxLength={255}
+                autoComplete="email"
                 className="salon-auth-input"
                 placeholder="you@example.com"
               />
@@ -114,6 +165,7 @@ export default function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="new-password"
                 className="salon-auth-input"
                 placeholder="••••••••"
               />
@@ -129,9 +181,19 @@ export default function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
+                autoComplete="new-password"
                 className="salon-auth-input"
                 placeholder="••••••••"
               />
+            </div>
+            </div>
+
+            <div className="salon-register-consent">
+              <label htmlFor="smsPromoConsent">
+                <input id="smsPromoConsent" type="checkbox" checked={smsPromoConsent} onChange={(e) => setSmsPromoConsent(e.target.checked)} />
+                <span>I consent to receive exclusive salon promos, seasonal offers, and appointment updates via SMS/text message.</span>
+              </label>
+              <p>Optional. You can change this anytime in your Profile.</p>
             </div>
 
             <button
@@ -157,6 +219,7 @@ export default function RegisterPage() {
             </Link>
           </p>
       </motion.div>
+      )}
     </AuthPageShell>
   );
 }

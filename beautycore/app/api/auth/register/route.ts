@@ -1,24 +1,37 @@
 import { NextResponse } from 'next/server';
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { db } from '@/db';
-import { users, clientProfiles, userRoleEnum, type UserRole } from '@/db/schema';
+import { db, databaseSql } from '@/db';
+import { users, userRoleEnum, type UserRole } from '@/db/schema';
 import { hashPassword, createSession } from '@/lib/auth';
+import { normalizePhilippineMobile, validBirthday } from '@/lib/client-registration';
+import { sendWelcomeSms } from '@/lib/sms';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const name = String(body.name ?? '').trim();
-    const email = String(body.email ?? '').toLowerCase().trim();
-    const password = String(body.password ?? '');
-    const requestedRole = body.role as UserRole | undefined;
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const email = typeof body?.email === 'string' ? body.email.toLowerCase().trim() : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
+    const confirmPassword = typeof body?.confirmPassword === 'string' ? body.confirmPassword : '';
+    const birthday = typeof body?.birthday === 'string' ? body.birthday.trim() : '';
+    const address = typeof body?.address === 'string' ? body.address.trim() : '';
+    const phone = typeof body?.phone === 'string' ? normalizePhilippineMobile(body.phone) : null;
+    const smsPromoConsent = body?.smsPromoConsent === true;
+    const requestedRole = body?.role as UserRole | undefined;
 
     // ─── Validation ─────────────────────────────────────────────────────────
-    if (!name || !email || !password) {
+    if (!name || !email || !password || !birthday || !address || !phone) {
       return NextResponse.json(
-        { error: 'Name, email, and password are required.' },
+        { error: 'Full name, birthday, address, Philippine mobile number, email, and password are required.' },
         { status: 400 }
       );
     }
+
+    if (name.length > 255 || address.length > 500 || !validBirthday(birthday))
+      return NextResponse.json({ error: 'Check your name, birthday, and address.' }, { status: 400 });
+    if (body.smsPromoConsent != null && typeof body.smsPromoConsent !== 'boolean')
+      return NextResponse.json({ error: 'Invalid SMS preference.' }, { status: 400 });
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
@@ -33,6 +46,8 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (password !== confirmPassword)
+      return NextResponse.json({ error: 'Passwords do not match.' }, { status: 400 });
 
     // Self-registration is client-only. Admin and stylist accounts are created
     // by an admin, so an attacker can't POST their way to a privileged role.
@@ -57,35 +72,46 @@ export async function POST(req: Request) {
     // ─── Create ─────────────────────────────────────────────────────────────
     const passwordHash = await hashPassword(password);
 
-    const [user] = await db
-      .insert(users)
-      .values({ name, email, passwordHash, role })
-      .returning();
-
-    // Every client gets a profile row so the profile page has somewhere to write.
-    await db.insert(clientProfiles).values({ userId: user.id });
+    const userId = randomUUID();
+    // Both records commit together, so a missing migration cannot leave an
+    // account without its required client profile.
+    await databaseSql.transaction([
+      databaseSql.query(
+        "INSERT INTO users (id, name, email, password_hash, role, phone) VALUES ($1, $2, $3, $4, 'client', $5)",
+        [userId, name, email, passwordHash, phone],
+      ),
+      databaseSql.query(
+        'INSERT INTO client_profiles (user_id, birthday, address, sms_promo_consent, sms_promo_consent_at) VALUES ($1, $2::date, $3, $4, $5::timestamptz)',
+        [userId, birthday, address, smsPromoConsent, smsPromoConsent ? new Date().toISOString() : null],
+      ),
+    ]);
 
     await createSession({
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
+      userId,
+      email,
+      name,
+      role,
     });
+
+    const smsStatus = await sendWelcomeSms(phone, name);
 
     return NextResponse.json(
       {
         user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          avatar: user.avatar,
+          id: userId,
+          name,
+          email,
+          role,
+          avatar: null,
         },
+        smsStatus,
       },
       { status: 201 }
     );
   } catch (error) {
-    console.error('[auth/register]', error);
+    console.error('[auth/register]', { code: (error as { code?: string })?.code ?? 'unexpected' });
+    if ((error as { code?: string })?.code === '23505')
+      return NextResponse.json({ error: 'An account with that email already exists.' }, { status: 409 });
     return NextResponse.json(
       { error: 'Something went wrong creating your account.' },
       { status: 500 }

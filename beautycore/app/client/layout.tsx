@@ -12,7 +12,7 @@ export default function ClientLayout({
 }) {
   return (
     <ProtectedRoute role="client">
-      <div className="min-h-screen">
+      <div className="dashboard-theme dashboard-theme-client min-h-screen">
         <ClientSidebar />
         <BookingNotifications />
         <div className="pt-16 lg:pl-60">

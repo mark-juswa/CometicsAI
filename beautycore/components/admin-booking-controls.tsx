@@ -77,7 +77,7 @@ export function AdminBookingControls({
   return (
     <div className="space-y-4">
       <label className="block text-xs text-secondary">
-        Assigned stylist
+        Assigned aesthetician
         <select
           disabled={lockedAssignment || disabled || busy}
           value={stylist}

@@ -111,7 +111,7 @@ export default function StylistProfilePage() {
             Keep your contact details current and review your work at a glance.
           </p>
         </div>
-        <span className="portal-pill">Stylist account</span>
+        <span className="portal-pill">Aesthetician account</span>
       </header>
 
       {error && (

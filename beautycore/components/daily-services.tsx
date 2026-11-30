@@ -75,7 +75,7 @@ export function DailyServices() {
   }, [from, to, stylist, status, page]);
   return (
     <section className="business-panel" aria-labelledby="daily-services-title">
-      <h2 id="daily-services-title">Daily Services by Stylist</h2>
+      <h2 id="daily-services-title">Daily Services by Aesthetician</h2>
       <p className="mb-4 text-sm text-secondary">
         Scheduled service dates in Philippine time (Asia/Manila). Amounts are recorded
         completed-service values, not payments received.
@@ -105,7 +105,7 @@ export function DailyServices() {
           />
         </label>
         <label>
-          Stylist
+          Aesthetician
           <select
             value={stylist}
             onChange={(e) => {
@@ -113,7 +113,7 @@ export function DailyServices() {
               setPage(1);
             }}
           >
-            <option value="">All stylists</option>
+            <option value="">All aestheticians</option>
             <option value="unassigned">Unassigned</option>
             {stylists.map((s) => (
               <option key={s.id} value={s.id}>
@@ -158,12 +158,12 @@ export function DailyServices() {
             ) : (
               <div className="business-table-wrap">
                 <table className="business-table">
-                  <caption className="sr-only">Daily service totals by stylist</caption>
+                  <caption className="sr-only">Daily service totals by aesthetician</caption>
                   <thead>
                     <tr>
                       {[
                         'Service date',
-                        'Stylist',
+                        'Aesthetician',
                         'Completed',
                         'Pending',
                         'Confirmed',
@@ -205,7 +205,7 @@ export function DailyServices() {
                       {[
                         'Service date',
                         'Time',
-                        'Stylist',
+                        'Aesthetician',
                         'Client',
                         'Service',
                         'Status',

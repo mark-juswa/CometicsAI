@@ -19,5 +19,5 @@ const links: SidebarLink[] = [
 ];
 
 export default function StylistSidebar() {
-  return <Sidebar links={links} portalLabel="Stylist Portal" />;
+  return <Sidebar links={links} portalLabel="Aesthetician Portal" />;
 }

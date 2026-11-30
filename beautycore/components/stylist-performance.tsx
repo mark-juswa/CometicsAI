@@ -50,7 +50,7 @@ export function StylistPerformance() {
   );
   return (
     <section className="business-panel" aria-labelledby="stylist-performance-title">
-      <h2 id="stylist-performance-title">Stylist Performance</h2>
+      <h2 id="stylist-performance-title">Aesthetician Performance</h2>
       <p className="text-sm text-secondary">
         Completed appointments by scheduled service date in Philippine time. Ratings come from
         reviews of those appointments. Amounts are recorded service values, not payments or net
@@ -66,7 +66,7 @@ export function StylistPerformance() {
           <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
         </label>
         <label>
-          Sort stylists by
+          Sort aestheticians by
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="completed">Completed services</option>
             <option value="rating">Average client rating</option>
@@ -76,11 +76,11 @@ export function StylistPerformance() {
       <p className="my-2 text-sm text-secondary">
         {sort === 'completed'
           ? 'Highest completed count first; ties use name.'
-          : 'Highest average first; ties use review count, completed count, then name. Unrated stylists appear last. Compare review counts before drawing conclusions.'}
+          : 'Highest average first; ties use review count, completed count, then name. Unrated aestheticians appear last. Compare review counts before drawing conclusions.'}
       </p>
       {error && <p role="alert">{error}</p>}
       {loading ? (
-        <p role="status">Loading stylist performance…</p>
+        <p role="status">Loading aesthetician performance…</p>
       ) : (
         !error && (
           <div className="overflow-x-auto">
@@ -88,7 +88,7 @@ export function StylistPerformance() {
               <thead>
                 <tr>
                   {[
-                    'Stylist',
+                    'Aesthetician',
                     'Completed',
                     'Average rating',
                     'Reviews',
@@ -118,7 +118,7 @@ export function StylistPerformance() {
                 ))}
               </tbody>
             </table>
-            {!sorted.length && <p>No stylists found.</p>}
+            {!sorted.length && <p>No aestheticians found.</p>}
           </div>
         )
       )}

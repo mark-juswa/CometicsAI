@@ -84,7 +84,7 @@ export function AdminAppointmentDialog({
   if (row.stylistId && !choices.some((stylist) => stylist.id === row.stylistId))
     choices.unshift({
       id: row.stylistId,
-      name: row.stylist?.name ?? "Current assigned stylist",
+      name: row.stylist?.name ?? "Current assigned aesthetician",
       disabled: false,
     });
   async function change(fields: Record<string, unknown>, success: string) {
@@ -217,7 +217,7 @@ export function AdminAppointmentDialog({
           <div>
             <p className="mb-2 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-muted">
               <Scissors size={12} />
-              Assigned stylist
+              Assigned aesthetician
             </p>
             <p className="text-sm">{row.stylist?.name ?? "Not assigned"}</p>
           </div>
@@ -330,12 +330,12 @@ export function AdminAppointmentDialog({
                 </h3>
                 <p className="mb-4 text-xs leading-relaxed text-muted">
                   {row.status === "completed"
-                    ? "The stylist assignment is preserved for completed services. You can correct the recorded amount."
+                    ? "The aesthetician assignment is preserved for completed services. You can correct the recorded amount."
                     : "Qualified staff are listed below. Availability and schedule conflicts are checked when you save."}
                 </p>
                 {!directoryReady && active && (
                   <p className="mb-3 text-xs text-warning">
-                    Staff assignments are temporarily locked while the stylist
+                    Staff assignments are temporarily locked while the aesthetician
                     directory is unavailable. Price corrections remain
                     available.
                   </p>
@@ -365,7 +365,7 @@ export function AdminAppointmentDialog({
                     </summary>
                     <p className="my-3 text-xs leading-relaxed text-muted">
                       Choose a future time in the Philippines. The assigned
-                      stylist's working hours and the full service duration will
+                      aesthetician's working hours and the full service duration will
                       be checked.
                     </p>
                     <form onSubmit={reschedule}>
@@ -405,7 +405,7 @@ export function AdminAppointmentDialog({
                   <h3 className="mb-2 font-serif text-lg">Manage visit</h3>
                   {!row.stylistId && (
                     <p className="mb-4 text-xs text-warning">
-                      Assign an available stylist before confirming or
+                      Assign an available aesthetician before confirming or
                       completing this service.
                     </p>
                   )}
@@ -460,7 +460,7 @@ export function AdminAppointmentDialog({
             )}
             {row.status === "completed" && (
               <p className="rounded-lg border border-success/20 bg-success/5 p-4 text-xs text-success">
-                This service is complete. Its status, schedule, and stylist
+                This service is complete. Its status, schedule, and aesthetician
                 attribution are preserved.
               </p>
             )}

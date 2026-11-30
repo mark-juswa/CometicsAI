@@ -57,7 +57,7 @@ const quickActions = [
   {
     href: "/booking",
     icon: CalendarDays,
-    title: "Book",
+    title: "Book a New Ritual",
     body: "Reserve your next appointment",
   },
   {
@@ -235,7 +235,7 @@ export default function ClientDashboard() {
               <p>
                 {formatDate(a.appointmentDate)} at{" "}
                 {formatTime(a.appointmentDate)} ·{" "}
-                {a.stylist?.name ?? "Unassigned stylist"} · Recorded amount:{" "}
+                {a.stylist?.name ?? "Unassigned aesthetician"} · Recorded amount:{" "}
                 {a.totalPrice === null
                   ? "Price to be confirmed"
                   : formatPeso(a.totalPrice)}
@@ -307,7 +307,7 @@ export default function ClientDashboard() {
                         {formatTime(a.appointmentDate)}
                       </span>
                       <span>
-                        with {a.stylist?.name ?? "Unassigned stylist"}
+                        with {a.stylist?.name ?? "Unassigned aesthetician"}
                       </span>
                     </p>
                     <AppointmentLookPreview look={a.look} />

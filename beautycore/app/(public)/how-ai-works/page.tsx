@@ -17,7 +17,7 @@ const inference = [
   ['Choose your photo', 'Upload a JPG or PNG, select an existing image, or use your camera. Capturing a photo does not start generation.'],
   ['Choose a supported look', 'Your selected style determines the editing instruction and the appropriate trained adapter or nail rendering configuration.'],
   ['Create the preview', 'For generated styles, the cloud GPU progressively constructs an edited image guided by your photo, the style instruction and the trained adapter. It does not simply paste a hairstyle picture onto your face.'],
-  ['Review and decide', 'The app returns a preview for comparison. You can save a look or discuss it with a stylist. The result is a visual aid, not a guarantee of the same outcome in a salon.'],
+  ['Review and decide', 'The app returns a preview for comparison. You can save a look or discuss it with an aesthetician. The result is a visual aid, not a guarantee of the same outcome in a salon.'],
 ];
 function Steps({ items }: { items: string[][] }) {
   return <ol className="grid gap-4 sm:grid-cols-2">

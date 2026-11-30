@@ -143,7 +143,7 @@ export function PaymentHistory() {
             <thead>
               <tr>
                 <th>Client / service</th>
-                <th>Stylist</th>
+                <th>Aesthetician</th>
                 <th>Received</th>
                 <th>Service price</th>
                 <th>Payment received</th>

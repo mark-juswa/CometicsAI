@@ -88,7 +88,7 @@ export default function AdminAppointmentsPage() {
       .catch(() => {
         if (active)
           setDirectoryError(
-            "The stylist directory could not be loaded. Assignment changes are temporarily unavailable.",
+            "The aesthetician directory could not be loaded. Assignment changes are temporarily unavailable.",
           );
       });
     return () => {
@@ -209,7 +209,7 @@ export default function AdminAppointmentsPage() {
             <Search size={16} />
             <input
               aria-label="Search appointments"
-              placeholder="Search client, service, or stylist"
+              placeholder="Search client, service, or aesthetician"
               value={filters.query}
               onChange={(event) => update({ query: event.target.value })}
             />
@@ -275,13 +275,13 @@ export default function AdminAppointmentsPage() {
               </select>
             </label>
             <label>
-              Stylist
+              Aesthetician
               <select
-                aria-label="Filter by stylist"
+                aria-label="Filter by aesthetician"
                 value={filters.stylist}
                 onChange={(event) => update({ stylist: event.target.value })}
               >
-                <option value="all">All stylists</option>
+                <option value="all">All aestheticians</option>
                 <option value="unassigned">Unassigned</option>
                 {stylists.map((stylist) => (
                   <option key={stylist.id} value={stylist.id}>
@@ -351,7 +351,7 @@ export default function AdminAppointmentsPage() {
                 <tr>
                   <th>Visit</th>
                   <th>Client</th>
-                  <th>Service & stylist</th>
+                  <th>Service &amp; aesthetician</th>
                   <th>Recorded amount</th>
                   <th>Status</th>
                   <th>

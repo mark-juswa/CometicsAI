@@ -240,7 +240,7 @@ export default function AdminSecurityPage() {
                             >
                               {(u.role === 'stylist' ? ['stylist'] : ['client', 'admin'] as UserRole[]).map((r) => (
                                 <option key={r} value={r}>
-                                  {r}
+                                  {r === 'stylist' ? 'Aesthetician' : r}
                                 </option>
                               ))}
                             </select>

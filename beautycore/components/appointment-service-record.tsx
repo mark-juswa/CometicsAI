@@ -85,7 +85,7 @@ export function AppointmentReviewForm({
       className="business-panel service-workflow-form"
       aria-label="Review completed appointment"
     >
-      <h3>Rate your stylist</h3>
+      <h3>Rate your aesthetician</h3>
       <p className="text-sm text-secondary">
         One review per completed appointment. Check your review before submitting.
       </p>

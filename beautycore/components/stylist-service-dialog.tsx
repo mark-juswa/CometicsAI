@@ -104,7 +104,7 @@ export function StylistServiceDialog({
           </div>
           <button
             type="button"
-            aria-label="Close stylist service history"
+            aria-label="Close aesthetician service history"
             onClick={onClose}
             className="portal-button"
           >
@@ -113,14 +113,14 @@ export function StylistServiceDialog({
         </header>
         <div className="p-5 sm:p-6">
           <p className="portal-help mb-5">
-            Services completed by this stylist, with client, date, recorded
+            Services completed by this aesthetician, with client, date, recorded
             amount and rating. All dates use Philippine time.
           </p>
           <div className="mb-5 flex flex-wrap items-end gap-3">
             <label className="text-xs text-secondary">
               Services from
               <input
-                aria-label="Stylist services from"
+                aria-label="Aesthetician services from"
                 type="date"
                 value={from}
                 onChange={(event) => {
@@ -132,7 +132,7 @@ export function StylistServiceDialog({
             <label className="text-xs text-secondary">
               Services through
               <input
-                aria-label="Stylist services through"
+                aria-label="Aesthetician services through"
                 type="date"
                 value={to}
                 onChange={(event) => {
@@ -152,7 +152,7 @@ export function StylistServiceDialog({
               All dates
             </button>
             <button
-              aria-label="Refresh stylist service history"
+              aria-label="Refresh aesthetician service history"
               className="portal-button"
               onClick={() => setRevision((value) => value + 1)}
             >

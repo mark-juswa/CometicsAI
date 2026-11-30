@@ -99,7 +99,7 @@ export default function BookingForm() {
         const data = await r.json();
         if (!r.ok)
           throw new Error(
-            data.error || "Could not check stylist availability.",
+            data.error || "Could not check aesthetician availability.",
           );
         if (!controller.signal.aborted) {
           const available = data.stylists || [];
@@ -315,7 +315,7 @@ export default function BookingForm() {
           </h2>
           {bookingStatus !== "confirmed" && (
             <p className="mb-3 text-sm text-secondary">
-              Your booking is pending a stylist assignment and schedule
+              Your booking is pending an aesthetician assignment and schedule
               confirmation.
             </p>
           )}
@@ -380,7 +380,7 @@ export default function BookingForm() {
                 />
               </div>
               <p>
-                This preview will be available to your assigned stylist. Choose
+                This preview will be available to your assigned aesthetician. Choose
                 the salon service below.
               </p>
             </section>
@@ -467,14 +467,14 @@ export default function BookingForm() {
                 {catalog.find((s) => s.name === serviceName)?.price}
               </p>
             )}
-            {/* Stylist */}
+            {/* Aesthetician selection */}
             <div className="mb-5">
               <label
                 htmlFor="stylist"
                 className="mb-2 block text-[11px] font-medium text-secondary"
               >
                 <User size={13} className="mr-1 inline" />
-                Preferred Stylist (optional)
+                Preferred Aesthetician (optional)
               </label>
               <select
                 id="stylist"
@@ -487,11 +487,11 @@ export default function BookingForm() {
               >
                 <option value="">No preference</option>
                 {stylistsLoading && (
-                  <option disabled>Checking qualified stylists…</option>
+                  <option disabled>Checking qualified aestheticians…</option>
                 )}
                 {!stylistsLoading && serviceName && stylists.length === 0 && (
                   <option disabled>
-                    No qualified stylists available at this time
+                    No qualified aestheticians available at this time
                   </option>
                 )}
                 {stylists.map((s) => (
@@ -501,7 +501,7 @@ export default function BookingForm() {
                 ))}
               </select>
               <p className="mt-2 text-xs text-muted">
-                An available stylist confirms your booking automatically.
+                An available aesthetician confirms your booking automatically.
                 Choosing no preference sends a pending request for salon
                 assignment.
               </p>
@@ -597,7 +597,7 @@ export default function BookingForm() {
                 {slotsLoading && <p role="status">Checking available times…</p>}
                 <p className="mt-2 text-xs text-muted">
                   Every appointment reserves 1 hour and 30 minutes. Choose a
-                  stylist and date to see their available times.
+                  aesthetician and date to see their available times.
                 </p>
                 {slotsError && (
                   <p role="alert" className="mt-2 text-xs text-error">
@@ -617,8 +617,8 @@ export default function BookingForm() {
                   !slotsError &&
                   !slots.some((slot) => slot.available) && (
                     <p role="status" className="mt-2 text-xs text-warning">
-                      No available times for this date and stylist. Choose
-                      another date or stylist.
+                      No available times for this date and aesthetician. Choose
+                      another date or aesthetician.
                     </p>
                   )}
               </div>

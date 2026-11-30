@@ -108,7 +108,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
               {user?.name ?? 'Loading…'}
             </p>
             <p className="truncate text-[10px] capitalize text-muted">
-              {user?.role}
+              {user?.role === 'stylist' ? 'Aesthetician' : user?.role}
             </p>
           </div>
         </div>

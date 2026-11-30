@@ -266,7 +266,7 @@ export default function ClientProfilePage() {
           <h2 className="portal-section-title mb-5">Style Preferences</h2>
           <p className="mb-5 text-[12px] leading-relaxed text-muted">
             Keep a note of the looks you enjoy and any preferences you want to
-            discuss with your stylist.
+            discuss with your aesthetician.
           </p>
 
           <div className="mb-4">

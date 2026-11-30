@@ -138,7 +138,7 @@ export default function AdminStylistsPage() {
     {
       label: "Active accounts",
       value: String(rows.filter((row) => row.isActive).length),
-      note: `${rows.length} stylists in the roster`,
+      note: `${rows.length} aestheticians in the roster`,
       icon: Users,
       accent: "text-purple-glow",
     },
@@ -146,7 +146,7 @@ export default function AdminStylistsPage() {
   return (
     <>
       <PageHeader
-        title="Stylists"
+        title="Aestheticians"
         subtitle="A clear view of your team, their service earnings, and work availability."
         action={
           <button
@@ -158,7 +158,7 @@ export default function AdminStylistsPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-semibold text-deep hover:bg-gold-hover"
           >
             <Plus size={16} />
-            Add stylist
+            Add aesthetician
           </button>
         }
       />
@@ -181,7 +181,7 @@ export default function AdminStylistsPage() {
             </h2>
           </div>
           <RevenuePeriodControls
-            label="Stylist earnings"
+            label="Aesthetician earnings"
             period={period}
             date={date}
             onPeriod={setPeriod}
@@ -243,13 +243,13 @@ export default function AdminStylistsPage() {
         </div>
         <div className="mb-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_180px]">
           <label className="relative text-xs text-muted">
-            <span className="sr-only">Search stylists</span>
+            <span className="sr-only">Search aestheticians</span>
             <Search
               size={14}
               className="pointer-events-none absolute left-3 top-[18px] text-muted"
             />
             <input
-              aria-label="Search stylists"
+              aria-label="Search aestheticians"
               type="search"
               placeholder="Search name, email, or specialty"
               value={search}
@@ -258,9 +258,9 @@ export default function AdminStylistsPage() {
             />
           </label>
           <label className="text-xs text-muted">
-            <span className="sr-only">Filter stylist status</span>
+            <span className="sr-only">Filter aesthetician status</span>
             <select
-              aria-label="Filter stylist status"
+              aria-label="Filter aesthetician status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
             >
@@ -271,9 +271,9 @@ export default function AdminStylistsPage() {
             </select>
           </label>
           <label className="text-xs text-muted">
-            <span className="sr-only">Sort stylists</span>
+            <span className="sr-only">Sort aestheticians</span>
             <select
-              aria-label="Sort stylists"
+              aria-label="Sort aestheticians"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
@@ -299,13 +299,13 @@ export default function AdminStylistsPage() {
             icon={Users}
             title={
               rows.length
-                ? "No stylists match these filters"
-                : "No stylists yet"
+                ? "No aestheticians match these filters"
+                : "No aestheticians yet"
             }
             body={
               rows.length
                 ? "Try another name, specialty, or status."
-                : "Add a stylist to start managing your team and their earnings."
+                : "Add an aesthetician to start managing your team and their earnings."
             }
           />
         ) : (
@@ -313,7 +313,7 @@ export default function AdminStylistsPage() {
             <table className="w-full min-w-[900px] text-left">
               <thead>
                 <tr>
-                  <th>Stylist</th>
+                  <th>Aesthetician</th>
                   <th>Specialties</th>
                   <th>Work status</th>
                   <th className={period === "day" ? "text-gold" : ""}>
@@ -441,7 +441,7 @@ export default function AdminStylistsPage() {
         )}
         <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-purple-light/15 pt-4 text-[11px] text-muted">
           <p>
-            {filtered.length} of {rows.length} stylists · Completed-service
+            {filtered.length} of {rows.length} aestheticians · Completed-service
             revenue · Philippine time
           </p>
           <p>Payroll and commission are not configured.</p>

@@ -5,6 +5,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import './globals.css';
 import './ai-studio.css';
 import './consultation.css';
+import './portal-theme.css';
 
 const inter = Inter({
   subsets: ['latin'],

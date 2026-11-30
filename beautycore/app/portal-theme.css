@@ -1,0 +1,166 @@
+/* Color-only brand layer for the authenticated portals.
+   The client consultation stays structurally untouched; these rules change
+   only color, background color, and border color. */
+.dashboard-theme {
+  --portal-plum: #4b1d52;
+  --portal-plum-deep: #35113b;
+  --portal-lavender: #f3ebf6;
+  --portal-ivory: #faf8f5;
+  --portal-champagne: #b89b5e;
+  --portal-gold-light: #d4bc8b;
+  --portal-ink: #39263d;
+  --portal-muted: #716575;
+  --portal-line: rgb(184 155 94 / 30%);
+  background-color: var(--portal-lavender);
+  color: var(--portal-ink);
+}
+
+.dashboard-theme main,
+.dashboard-theme .management-shell,
+.dashboard-theme .portal-workspace {
+  background-color: transparent;
+  color: var(--portal-ink);
+}
+
+.dashboard-theme h1,
+.dashboard-theme h2,
+.dashboard-theme h3,
+.dashboard-theme h4,
+.dashboard-theme .font-serif {
+  color: var(--portal-plum);
+}
+
+.dashboard-theme .text-white,
+.dashboard-theme .text-primary { color: var(--portal-plum) !important; }
+.dashboard-theme .text-secondary { color: #594c5d !important; }
+.dashboard-theme .text-muted { color: var(--portal-muted) !important; }
+.dashboard-theme .text-gold,
+.dashboard-theme .text-gold-light { color: #846b38 !important; }
+.dashboard-theme .text-purple-glow,
+.dashboard-theme .text-info { color: #76507f !important; }
+.dashboard-theme .text-success { color: #52735d !important; }
+.dashboard-theme .text-warning { color: #8b6b2d !important; }
+.dashboard-theme .text-error { color: #9a4555 !important; }
+
+.dashboard-theme .bg-deep,
+.dashboard-theme .bg-card,
+.dashboard-theme .bg-surface,
+.dashboard-theme .bg-surface\/40 { background-color: var(--portal-ivory) !important; }
+.dashboard-theme .bg-purple,
+.dashboard-theme .bg-gold { background-color: var(--portal-plum) !important; }
+.dashboard-theme [class*="bg-deep/"],
+.dashboard-theme [class*="bg-card/"],
+.dashboard-theme [class*="bg-surface/"],
+.dashboard-theme [class*="bg-purple/"],
+.dashboard-theme [class*="bg-purple-light/"] { background-color: #efe4f1 !important; }
+.dashboard-theme [class*="bg-gold/"] { background-color: #f5eedf !important; }
+.dashboard-theme [class*="bg-success/"] { background-color: #e8f0e8 !important; }
+.dashboard-theme [class*="bg-warning/"] { background-color: #f5eedf !important; }
+.dashboard-theme [class*="bg-error/"] { background-color: #f8e9eb !important; }
+.dashboard-theme [class*="bg-info/"] { background-color: #eee6f0 !important; }
+
+.dashboard-theme [class*="border-purple-light/"],
+.dashboard-theme [class*="border-white/"],
+.dashboard-theme [class*="border-gold/"],
+.dashboard-theme [class*="border-purple-glow/"] { border-color: var(--portal-line) !important; }
+.dashboard-theme .border-gold { border-color: var(--portal-champagne) !important; }
+.dashboard-theme [class*="border-success/"] { border-color: rgb(82 115 93 / 28%) !important; }
+.dashboard-theme [class*="border-warning/"] { border-color: rgb(184 155 94 / 35%) !important; }
+.dashboard-theme [class*="border-error/"] { border-color: rgb(154 69 85 / 25%) !important; }
+.dashboard-theme [class*="border-info/"] { border-color: rgb(118 80 127 / 28%) !important; }
+
+.dashboard-theme a { color: #5b3165; }
+.dashboard-theme button { color: var(--portal-plum); }
+.dashboard-theme a.bg-gold,
+.dashboard-theme button.bg-gold,
+.dashboard-theme a.bg-purple,
+.dashboard-theme button.bg-purple,
+.dashboard-theme .portal-primary { color: #fff !important; }
+.dashboard-theme [class*="hover:bg-gold-hover"]:hover,
+.dashboard-theme [class*="hover:bg-purple"]:hover { background-color: #63316b !important; }
+.dashboard-theme [class*="hover:text-white"]:hover { color: var(--portal-plum) !important; }
+.dashboard-theme input,
+.dashboard-theme select,
+.dashboard-theme textarea {
+  border-color: #dfd1df;
+  background-color: #fffdfa;
+  color: var(--portal-ink);
+}
+.dashboard-theme input::placeholder,
+.dashboard-theme textarea::placeholder { color: #95879a; }
+.dashboard-theme input:focus,
+.dashboard-theme select:focus,
+.dashboard-theme textarea:focus { border-color: #9b74a1; }
+.dashboard-theme .portal-workspace input,
+.dashboard-theme .portal-workspace select,
+.dashboard-theme .portal-workspace textarea { color-scheme: light; }
+.dashboard-theme table { color: var(--portal-ink); }
+.dashboard-theme th { color: #736578; }
+.dashboard-theme tr { border-color: #e7dce7; }
+.dashboard-theme tbody tr:hover { background-color: #f3ebf6; }
+.dashboard-theme [class*="bg-black/"] { background-color: rgb(53 17 59 / 55%) !important; }
+
+.dashboard-theme .portal-workspace > .portal-hero {
+  border-color: var(--portal-line);
+  background-color: #eadcf0;
+  color: var(--portal-plum);
+}
+.dashboard-theme .portal-workspace > .portal-hero p { color: #67576c; }
+.dashboard-theme .portal-workspace > .portal-hero .portal-eyebrow { color: #846b38; }
+.dashboard-theme .portal-metric,
+.dashboard-theme .portal-panel,
+.dashboard-theme .portal-panel-heading,
+.dashboard-theme .business-panel,
+.dashboard-theme .portal-workspace .lookbook-card,
+.dashboard-theme .portal-workspace .history-card,
+.dashboard-theme .portal-workspace .history-conversation li,
+.dashboard-theme .portal-workspace .history-assets figure,
+.dashboard-theme .portal-workspace .history-assets article,
+.dashboard-theme .portal-workspace .service-category-nav,
+.dashboard-theme .portal-workspace .profile-columns > div {
+  border-color: var(--portal-line);
+  background-color: var(--portal-ivory);
+  color: var(--portal-ink);
+}
+.dashboard-theme .portal-hero,
+.dashboard-theme .portal-metric,
+.dashboard-theme .portal-panel,
+.dashboard-theme .portal-panel-heading,
+.dashboard-theme .business-panel,
+.dashboard-theme .portal-workspace .lookbook-card,
+.dashboard-theme .portal-workspace .history-card,
+.dashboard-theme .portal-workspace .history-conversation li,
+.dashboard-theme .portal-workspace .history-assets figure,
+.dashboard-theme .portal-workspace .history-assets article,
+.dashboard-theme .portal-workspace .service-category-nav,
+.dashboard-theme .portal-workspace .profile-columns > div {
+  background-image: none;
+}
+.dashboard-theme .portal-panel-heading { background-color: #f3ebf6; }
+.dashboard-theme .portal-workspace .lookbook-feature { background-color: var(--portal-plum-deep); background-image: none; color: #f4df9e; }
+.dashboard-theme .portal-workspace .history-card h2 { color: var(--portal-plum); }
+.dashboard-theme .portal-workspace .service-category-nav button { color: #67576c; }
+.dashboard-theme .portal-workspace .service-category-nav button[aria-pressed="true"] { background-color: #eee4f1; color: var(--portal-plum); }
+.dashboard-theme .portal-workspace .finance-navigation button { border-color: var(--portal-line); background-color: var(--portal-ivory); color: #67576c; }
+.dashboard-theme .portal-workspace .finance-navigation button[aria-pressed="true"] { background-color: #eee4f1; color: var(--portal-plum); }
+
+.dashboard-theme aside.fixed,
+.dashboard-theme .sticky.top-0.z-40 {
+  border-color: rgb(212 188 139 / 32%) !important;
+  background-color: var(--portal-plum-deep) !important;
+  color: #fffafc;
+}
+.dashboard-theme aside .text-white,
+.dashboard-theme .sticky.top-0.z-40 .text-white { color: #fffafc !important; }
+.dashboard-theme aside .text-muted { color: #dfd1e3 !important; }
+.dashboard-theme aside .text-gold { color: var(--portal-gold-light) !important; }
+.dashboard-theme aside [class*="bg-purple/25"] { background-color: #61356b !important; }
+.dashboard-theme aside [class*="bg-surface/"] { background-color: rgb(255 255 255 / 9%) !important; }
+.dashboard-theme aside [class*="border-purple-light/"] { border-color: rgb(212 188 139 / 28%) !important; }
+.dashboard-theme aside button:hover { color: #fffafc !important; }
+
+/* Dashboard editorial headings; AI Consultation keeps its existing type and layout. */
+.dashboard-theme .portal-workspace > .portal-hero h1,
+.dashboard-theme .management-shell > h1,
+.dashboard-theme .management-shell > div > h1 { color: var(--portal-plum); }
+

@@ -8,10 +8,10 @@ import { motion } from 'framer-motion';
 import {
   CalendarDays,
   Users,
-  AlertTriangle,
   ArrowRight,
   Package,
   Clock,
+  Wallet,
 } from 'lucide-react';
 import {
   PageHeader,
@@ -21,6 +21,7 @@ import {
   EmptyState,
   formatDate,
   formatTime,
+  formatPeso,
 } from '@/components/ui';
 import AnimatedCounter from '@/components/AnimatedCounter';
 import type { AppointmentStatus, ProductStatus } from '@/db/schema';
@@ -81,20 +82,31 @@ export default function AdminDashboard() {
       icon: CalendarDays,
       note: `${stats?.totalClients ?? 0} clients`,
       accent: 'text-info',
+      currency: false,
     },
     {
-      label: 'Active Stylists',
+      label: 'Client Accounts',
+      value: stats?.totalClients ?? 0,
+      icon: Users,
+      note: 'Registered clients',
+      accent: 'text-purple-glow',
+      currency: false,
+    },
+    {
+      label: 'Active Aestheticians',
       value: stats?.activeStylists ?? 0,
       icon: Users,
       note: 'On the team',
       accent: 'text-success',
+      currency: false,
     },
     {
-      label: 'Low Stock Items',
-      value: stats?.lowStockCount ?? 0,
-      icon: AlertTriangle,
-      note: 'At or below threshold',
-      accent: (stats?.lowStockCount ?? 0) > 0 ? 'text-error' : 'text-muted',
+      label: 'Revenue This Month',
+      value: stats?.monthRevenue ?? 0,
+      icon: Wallet,
+      note: 'Completed appointments',
+      accent: 'text-gold',
+      currency: true,
     },
   ];
 
@@ -115,9 +127,9 @@ export default function AdminDashboard() {
 
       <RevenueOverview />
       {/* Metrics */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading
-          ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-32 w-full" />)
+          ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full" />)
           : metrics.map((m, i) => (
               <motion.div
                 key={m.label}
@@ -133,7 +145,7 @@ export default function AdminDashboard() {
                     <m.icon size={16} className={m.accent} />
                   </div>
                   <p className={`mb-1.5 font-serif text-3xl ${m.accent}`}>
-                    <AnimatedCounter value={m.value} />
+                    {m.currency ? formatPeso(m.value) : <AnimatedCounter value={m.value} />}
                   </p>
                   <p className="text-[11px] text-muted">{m.note}</p>
                 </Card>
@@ -168,7 +180,7 @@ export default function AdminDashboard() {
               <table className="w-full min-w-[560px]">
                 <thead>
                   <tr className="border-b border-purple-light/15">
-                    {['Client', 'Service', 'Stylist', 'When', 'Status'].map((h) => (
+                    {['Client', 'Service', 'Aesthetician', 'When', 'Status'].map((h) => (
                       <th
                         key={h}
                         className="pb-3 text-left text-[10px] font-semibold uppercase tracking-[1.5px] text-muted"

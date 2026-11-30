@@ -214,14 +214,14 @@ export function ClientHistory({ clientId }: { clientId: string }) {
         </h2>
         <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="text-xs text-secondary">
-            Search service or stylist
+            Search service or aesthetician
             <input
               value={q}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Service or stylist"
+              placeholder="Service or aesthetician"
             />
           </label>
           <label className="text-xs text-secondary">
@@ -291,7 +291,7 @@ export function ClientHistory({ clientId }: { clientId: string }) {
                       <p className="mt-2 text-sm text-muted">
                         {formatDate(row.appointmentDate)} ·{" "}
                         {formatTime(row.appointmentDate)} ·{" "}
-                        {row.stylistName || "Unassigned stylist"}
+                        {row.stylistName || "Unassigned aesthetician"}
                       </p>
                     </div>
                     <StatusBadge status={row.status} />

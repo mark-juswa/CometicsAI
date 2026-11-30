@@ -52,7 +52,7 @@ export default function SavedLooksPage() {
   async function remove(look: SavedLook) {
     if (
       !confirm(
-        "Remove from My Saved Looks? Existing appointments will keep this reference for your stylist.",
+        "Remove from My Saved Looks? Existing appointments will keep this reference for your aesthetician.",
       )
     )
       return;

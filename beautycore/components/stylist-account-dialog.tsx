@@ -63,8 +63,8 @@ export function StylistAccountDialog({
       });
       onSaved(
         stylist
-          ? "Stylist details saved."
-          : "Stylist account created. They can set working hours and availability in their dashboard.",
+          ? "Aesthetician details saved."
+          : "Aesthetician account created. They can set working hours and availability in their dashboard.",
       );
     } catch (cause) {
       setError(
@@ -92,7 +92,7 @@ export function StylistAccountDialog({
             Team management
           </p>
           <h2 id="stylist-dialog-title" className="font-serif text-2xl">
-            {stylist ? "Edit stylist" : "Add a stylist"}
+            {stylist ? "Edit aesthetician" : "Add an aesthetician"}
           </h2>
           <p className="mt-2 text-xs text-muted">
             {stylist
@@ -102,7 +102,7 @@ export function StylistAccountDialog({
         </div>
         <button
           type="button"
-          aria-label="Close stylist form"
+          aria-label="Close aesthetician form"
           disabled={busy}
           onClick={onClose}
           className="rounded-lg p-2 text-muted hover:bg-surface"
@@ -156,7 +156,7 @@ export function StylistAccountDialog({
                 }
               />
               <span className="mt-2 block text-[11px] text-muted">
-                At least 8 characters. Share it directly with the stylist.
+                At least 8 characters. Share it directly with the aesthetician.
               </span>
             </label>
           )}
@@ -228,7 +228,7 @@ export function StylistAccountDialog({
                 ? "Saving…"
                 : stylist
                   ? "Save changes"
-                  : "Create stylist account"}
+                  : "Create aesthetician account"}
             </button>
           </div>
         </fieldset>

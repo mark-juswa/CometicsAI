@@ -42,7 +42,7 @@ const sections = [
     title: "Team performance",
     icon: Users,
     description:
-      "Compare completed services and recorded revenue attributed to each stylist over a selected date range.",
+      "Compare completed services and recorded revenue attributed to each aesthetician over a selected date range.",
   },
 ] as const;
 export default function AdminFinancePage() {
@@ -61,7 +61,7 @@ export default function AdminFinancePage() {
           </p>
         </div>
         <Link href="/admin/stylists" className="portal-button">
-          Stylist earnings
+          Aesthetician earnings
           <ArrowUpRight size={15} />
         </Link>
       </header>

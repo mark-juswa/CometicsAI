@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 client, aesthetician, and admin portal polish: DONE locally. Added a palette-only portal theme layer, branded the three portal shells, updated visible Stylist terminology to Aesthetician, and refreshed the admin KPI presentation using existing `/api/admin/stats` data. Existing routes, auth/RBAC, API bindings, dashboard state/actions, AI Consultation JSX, prompts, and behavior remain unchanged. AI Consultation inherits color/background/border rules only. No AI/model/data/image-generation resources or backend files were changed. `git diff --check` passes; no build or tests were run.
+
 30 November 2026 services page hero layout correction: DONE locally. The services-page intro now spans the viewport with a centered content rail, preventing the headline and copy from collapsing into a narrow column. CSS-only; API/auth/AI code and model, dataset, LoRA, and image-generation resources are unchanged. No build or deployment performed.
 
 30 November 2026 salon website UI integration: DONE locally. BeautyCore public pages now use Andrea's salon branding, shop-photo gallery, updated contact details, and separate client/staff/admin sign-in entry links. The homepage keeps the live service menu and existing AI availability check; booking form, API routes, auth submission handler, AI services, model assets, and datasets were not changed. UI files and photos are staged for publication on main. Build and deployment were not run.

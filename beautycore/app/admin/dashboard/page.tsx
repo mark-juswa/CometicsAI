@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import {
   CalendarDays,
   Users,
+  AlertTriangle,
   ArrowRight,
   Package,
   Clock,

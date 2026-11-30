@@ -10,7 +10,7 @@ export async function readPromotionInput(request: Request) {
   const discountValue = Number(body?.discountValue);
   const storewide = body?.storewide === true;
   const active = body?.active !== false;
-  const serviceIds = Array.isArray(body?.serviceIds)
+  const serviceIds: string[] = Array.isArray(body?.serviceIds)
     ? [...new Set(body.serviceIds.filter((value: unknown): value is string => typeof value === "string" && value.length <= 100))]
     : [];
   const startsAt = typeof body?.startsAt === "string" ? Date.parse(body.startsAt) : NaN;

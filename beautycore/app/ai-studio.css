@@ -296,7 +296,7 @@
 
 /* Client studio pages live inside the portal shell; the sidebar and booking bar
    are provided by the client layout, so this inner view stays fluid. */
-.dashboard-theme .studio-page-portal { width:100%; max-width:100%; min-height:0; }
+.dashboard-theme .studio-page-portal { width:100%; max-width:100%; min-height:0; border:1px solid var(--portal-line); border-radius:22px; }
 .dashboard-theme .studio-page-portal .studio-header { display:none; }
 .dashboard-theme .studio-page-portal .studio-main { width:100%; max-width:none; margin:0; padding:0; }
 .dashboard-theme .studio-page-portal .studio-hero { min-height:0; padding:28px 0 26px; }

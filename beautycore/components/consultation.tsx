@@ -17,6 +17,7 @@ import {
   ChevronRight,
   ImagePlus,
   LockKeyhole,
+  Plus,
   Paperclip,
   Scissors,
   Sparkles,
@@ -1570,6 +1571,7 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
                                 : "Start a fresh consultation."
                             }
                           >
+                            <Plus size={14} aria-hidden="true" />
                             Create a new look
                           </button>
                         )}

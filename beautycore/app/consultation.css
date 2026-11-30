@@ -803,6 +803,21 @@
 }
 .consultation-workspace .cc-new-look {
   flex: none;
+  min-height: 42px;
+  gap: 8px;
+  padding: 10px 16px;
+  border-color: #4b1d52;
+  border-radius: 999px;
+  background: #4b1d52;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(75, 29, 82, 0.12);
+}
+.consultation-workspace .cc-new-look:hover:not(:disabled) {
+  border-color: #642b6c;
+  background: #642b6c;
+  box-shadow: 0 5px 14px rgba(75, 29, 82, 0.18);
 }
 .consultation-workspace .cc-look-list {
   display: grid;

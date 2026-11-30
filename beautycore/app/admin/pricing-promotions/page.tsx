@@ -52,21 +52,31 @@ export default function PricingPromotionsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [promoLoadError, setPromoLoadError] = useState('');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
     setError('');
+    setPromoLoadError('');
     try {
-      const [serviceData, promoData] = await Promise.all([
+      const [serviceResult, promoResult] = await Promise.allSettled([
         businessRequest('/api/services'),
         businessRequest('/api/admin/promotions'),
       ]);
-      const rows = serviceData.services ?? [];
-      setServices(rows);
-      setPrices(Object.fromEntries(rows.map((service: Service) => [service.id, service.price])));
-      setPromotions(promoData.promotions ?? []);
+      if (serviceResult.status === 'fulfilled') {
+        const rows = serviceResult.value.services ?? [];
+        setServices(rows);
+        setPrices(Object.fromEntries(rows.map((service: Service) => [service.id, service.price])));
+      } else {
+        setError(serviceResult.reason instanceof Error ? serviceResult.reason.message : 'The service catalogue could not be loaded.');
+      }
+      if (promoResult.status === 'fulfilled') {
+        setPromotions(promoResult.value.promotions ?? []);
+      } else {
+        setPromoLoadError('Promotions could not be loaded. Check that migration 0015_salon_promotions.sql is applied and the database is reachable. Service prices can still be managed.');
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Pricing and promotions could not be loaded.');
+      setError(cause instanceof Error ? cause.message : 'The pricing page could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -171,6 +181,7 @@ export default function PricingPromotionsPage() {
     <div className="promo-admin-page">
       <PageHeader title="Pricing & Promotions" subtitle="Keep the service menu current and share thoughtful, time-limited offers." />
       {error && <p className="promo-admin-alert" role="alert">{error}</p>}
+      {promoLoadError && <p className="promo-admin-alert" role="alert">{promoLoadError}</p>}
       {notice && <p className="promo-admin-notice" role="status"><Check size={15} />{notice}</p>}
 
       <Card className="promo-admin-card">

@@ -269,6 +269,47 @@
 .dashboard-theme .studio-camera-dialog::backdrop { background-color: rgb(53 17 59 / 55%); }
 .dashboard-theme .studio-processing-emblem,
 .dashboard-theme .studio-result-note { border-color: var(--portal-line); }
+.dashboard-theme .studio-page-hairstyle,
+.dashboard-theme .studio-page-nails,
+.dashboard-theme .studio-page-makeup {
+  --deep: #e8d7ed;
+  --card: #f3ebf6;
+  --surface: #e3d1e8;
+  background-color: #e8d7ed;
+}
+.dashboard-theme .studio-page-hairstyle .studio-nav,
+.dashboard-theme .studio-page-nails .studio-nav,
+.dashboard-theme .studio-page-makeup .studio-nav { background-color: #eee4f1; }
+.dashboard-theme .studio-page-hairstyle .studio-panel,
+.dashboard-theme .studio-page-nails .studio-panel,
+.dashboard-theme .studio-page-makeup .studio-panel { background-color: #efe4f2; }
+.dashboard-theme .studio-page-hairstyle .studio-photo,
+.dashboard-theme .studio-page-hairstyle .studio-upload,
+.dashboard-theme .studio-page-hairstyle .studio-style-card,
+.dashboard-theme .studio-page-hairstyle .studio-nail-card,
+.dashboard-theme .studio-page-hairstyle .studio-loading-styles,
+.dashboard-theme .studio-page-hairstyle .studio-result-image,
+.dashboard-theme .studio-page-nails .studio-photo,
+.dashboard-theme .studio-page-nails .studio-upload,
+.dashboard-theme .studio-page-nails .studio-style-card,
+.dashboard-theme .studio-page-nails .studio-nail-card,
+.dashboard-theme .studio-page-nails .studio-loading-styles,
+.dashboard-theme .studio-page-nails .studio-result-image,
+.dashboard-theme .studio-page-makeup .studio-photo,
+.dashboard-theme .studio-page-makeup .studio-upload,
+.dashboard-theme .studio-page-makeup .studio-style-card,
+.dashboard-theme .studio-page-makeup .studio-nail-card,
+.dashboard-theme .studio-page-makeup .studio-loading-styles,
+.dashboard-theme .studio-page-makeup .studio-result-image { background-color: #eee4f1; }
+.dashboard-theme .studio-page-hairstyle .studio-style-card[aria-pressed="true"],
+.dashboard-theme .studio-page-hairstyle .studio-nail-card[aria-pressed="true"],
+.dashboard-theme .studio-page-nails .studio-style-card[aria-pressed="true"],
+.dashboard-theme .studio-page-nails .studio-nail-card[aria-pressed="true"],
+.dashboard-theme .studio-page-makeup .studio-style-card[aria-pressed="true"],
+.dashboard-theme .studio-page-makeup .studio-nail-card[aria-pressed="true"] { background-color: #e3d1e8; }
+.dashboard-theme .studio-page-hairstyle .studio-style-art,
+.dashboard-theme .studio-page-nails .studio-style-art,
+.dashboard-theme .studio-page-makeup .studio-style-art { background-color: #e3d1e8; }
 .dashboard-theme .consult-service-card,
 .dashboard-theme .consult-chip,
 .dashboard-theme .consult-chat-intro,

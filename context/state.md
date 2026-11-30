@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 Hair, Nail, and Makeup Studio palette update: CSS-only. Their studio shells and panels now use the deeper lavender treatment from the Client consultation, with lighter lavender input/option surfaces and existing plum controls/text contrast. The shared `AIStudio` component structure and all AI behavior/resources remain unchanged. `git diff --check` passes; no build run.
+
 30 November 2026 AI Consultation purple tint adjustment: Changed only the consultation's CSS surface colors to a slightly deeper lavender (`#e8d7ed`) and adjusted its header to `#eee4f1`; preserved ivory controls and existing text colors for contrast. `git diff --check` passes. No layout, AI, backend, dataset, or image-generation changes.
 
 30 November 2026 AI Consultation light-purple balance: CSS-only adjustment within the existing client portal theme. The consultation frame/body now use soft light lavender with a lighter lavender header; ivory controls remain differentiated for contrast. No layout, text, model, dataset, LoRA, API, or image-generation changes. `git diff --check` passes; no build run.

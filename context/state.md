@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 AI Consultation purple tint adjustment: Changed only the consultation's CSS surface colors to a slightly deeper lavender (`#e8d7ed`) and adjusted its header to `#eee4f1`; preserved ivory controls and existing text colors for contrast. `git diff --check` passes. No layout, AI, backend, dataset, or image-generation changes.
+
 30 November 2026 AI Consultation light-purple balance: CSS-only adjustment within the existing client portal theme. The consultation frame/body now use soft light lavender with a lighter lavender header; ivory controls remain differentiated for contrast. No layout, text, model, dataset, LoRA, API, or image-generation changes. `git diff --check` passes; no build run.
 
 30 November 2026 dashboard palette correction: CSS-only. Unified Client, Admin, and Aesthetician portal tokens with the homepage's ivory, lavender, aubergine, and champagne palette; replaced gradient surfaces in client AI Studio and AI Consultation with solid palette colors and corrected contrast. No JSX/layout, API/auth/database, AI behavior, models, datasets, LoRA adapters, or image-generation resources changed. `git diff --check` passes. Build remains unverified because the checkout has no installed Next.js executable.

@@ -345,10 +345,10 @@
   background-color: #efe4f2;
 }
 .dashboard-theme .consultation-workspace .cc-header {
-  background-color: #f3ebf6;
+  background-color: #eee4f1;
 }
 .dashboard-theme .consultation-workspace .cc-body {
-  background-color: #efe4f2;
+  background-color: #e8d7ed;
 }
 .dashboard-theme .consultation-workspace .cc-workspace,
 .dashboard-theme .consultation-workspace .cc-emblem,
@@ -405,4 +405,5 @@
 .dashboard-theme .consultation-workspace .cc-composer:focus-within,
 .dashboard-theme .consultation-workspace .cc-attachments.is-dragging { border-color: #b89b5e; background-color: #f3ebf6; }
 .dashboard-theme .consultation-workspace .cc-error { border-color: rgb(154 69 85 / 32%); background-color: #f8e9eb; color: #873747; }
+.dashboard-theme .consultation-workspace .cc-workspace { background-color: #e8d7ed; }
 

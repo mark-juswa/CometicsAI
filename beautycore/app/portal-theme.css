@@ -11,6 +11,18 @@
   --portal-ink: #39263d;
   --portal-muted: #716575;
   --portal-line: rgb(184 155 94 / 30%);
+  --color-deep: #f3ebf6;
+  --color-card: #faf8f5;
+  --color-surface: #eee4f1;
+  --color-purple: #4b1d52;
+  --color-purple-light: #8c5b96;
+  --color-purple-glow: #df2e87;
+  --color-gold: #b89b5e;
+  --color-gold-hover: #d4bc8b;
+  --color-gold-dark: #846b38;
+  --color-primary: #4b1d52;
+  --color-secondary: #594c5d;
+  --color-muted: #716575;
   background-color: var(--portal-lavender);
   color: var(--portal-ink);
 }
@@ -153,6 +165,7 @@
 .dashboard-theme aside .text-white,
 .dashboard-theme .sticky.top-0.z-40 .text-white { color: #fffafc !important; }
 .dashboard-theme aside .text-muted { color: #dfd1e3 !important; }
+.dashboard-theme .sticky.top-0.z-40 .text-muted { color: #e6d8ea !important; }
 .dashboard-theme aside .text-gold { color: var(--portal-gold-light) !important; }
 .dashboard-theme aside [class*="bg-purple/25"] { background-color: #61356b !important; }
 .dashboard-theme aside [class*="bg-surface/"] { background-color: rgb(255 255 255 / 9%) !important; }
@@ -163,4 +176,224 @@
 .dashboard-theme .portal-workspace > .portal-hero h1,
 .dashboard-theme .management-shell > h1,
 .dashboard-theme .management-shell > div > h1 { color: var(--portal-plum); }
+
+/* Solid Andrea palette for the client's AI studio screens. These rules only
+   recolor surfaces, borders and text; all studio markup and behavior stays put. */
+.dashboard-theme .studio-page {
+  --deep: #f3ebf6;
+  --card: #faf8f5;
+  --surface: #eee4f1;
+  --purple: #4b1d52;
+  --gold: #b89b5e;
+  --gold-light: #846b38;
+  --secondary: #594c5d;
+  --muted: #716575;
+  background-color: #f3ebf6;
+  background-image: none;
+  color: #4b1d52;
+}
+.dashboard-theme .studio-header { border-color: var(--portal-line); background-color: #faf8f5; background-image: none; }
+.dashboard-theme .studio-brand,
+.dashboard-theme .studio-header-note { color: #4b1d52; }
+.dashboard-theme .studio-brand-mark,
+.dashboard-theme .studio-brand small { border-color: #b89b5e; color: #846b38; }
+.dashboard-theme .studio-nav { border-color: var(--portal-line); background-color: #f3ebf6; background-image: none; }
+.dashboard-theme .studio-nav a,
+.dashboard-theme .studio-nav span { color: #4b1d52; }
+.dashboard-theme .studio-nav a:hover { background-color: #eaddec; color: #4b1d52; }
+.dashboard-theme .studio-nav .studio-nav-active { background-color: #4b1d52; color: #faf8f5; }
+.dashboard-theme .studio-eyebrow,
+.dashboard-theme .studio-action-bar small { color: #846b38; }
+.dashboard-theme .studio-eyebrow-line { background-color: #b89b5e; }
+.dashboard-theme .studio-hero h1 { color: #4b1d52; }
+.dashboard-theme .studio-hero h1 em { color: #8c5b96; }
+.dashboard-theme .studio-hero-description,
+.dashboard-theme .studio-panel-heading p,
+.dashboard-theme .studio-style-body small,
+.dashboard-theme .studio-nail-card small,
+.dashboard-theme .studio-action-bar p { color: #594c5d; }
+.dashboard-theme .studio-mode-badge { border-color: var(--portal-line); background-color: #faf8f5; color: #4b1d52; }
+.dashboard-theme .studio-hero-spark,
+.dashboard-theme .studio-hero-monogram { color: #b89b5e; }
+.dashboard-theme .studio-orbit { border-color: rgb(184 155 94 / 48%); }
+.dashboard-theme .studio-panel,
+.dashboard-theme .studio-processing,
+.dashboard-theme .studio-result-dialog,
+.dashboard-theme .studio-camera-dialog { border-color: var(--portal-line); background-color: #faf8f5; background-image: none; color: #4b1d52; }
+.dashboard-theme .studio-panel-heading h2,
+.dashboard-theme .studio-processing h2,
+.dashboard-theme .studio-result-header h2 { color: #4b1d52; }
+.dashboard-theme .studio-step { border-color: #b89b5e; color: #846b38; }
+.dashboard-theme .studio-photo,
+.dashboard-theme .studio-upload,
+.dashboard-theme .studio-style-card,
+.dashboard-theme .studio-nail-card,
+.dashboard-theme .studio-loading-styles,
+.dashboard-theme .studio-result-image { border-color: var(--portal-line); background-color: #f3ebf6; background-image: none; color: #4b1d52; }
+.dashboard-theme .studio-upload strong,
+.dashboard-theme .studio-style-card,
+.dashboard-theme .studio-nail-card,
+.dashboard-theme .studio-tip strong,
+.dashboard-theme .studio-result-dialog { color: #4b1d52; }
+.dashboard-theme .studio-upload-icon { border-color: rgb(184 155 94 / 60%); color: #846b38; }
+.dashboard-theme .studio-style-art { background-color: #e9dced; background-image: none; }
+.dashboard-theme .studio-style-art[data-tone="1"],
+.dashboard-theme .studio-style-art[data-tone="3"] { background-color: #f3ebf6; background-image: none; }
+.dashboard-theme .studio-style-art[data-tone="2"],
+.dashboard-theme .studio-style-art[data-tone="4"] { background-color: #f6f1e7; background-image: none; }
+.dashboard-theme .studio-style-art b { color: #4b1d52; }
+.dashboard-theme .studio-style-art::after { border-color: rgb(184 155 94 / 35%); }
+.dashboard-theme .studio-style-body em { color: #846b38; }
+.dashboard-theme .studio-nail-card[aria-pressed="true"],
+.dashboard-theme .studio-style-card[aria-pressed="true"] { border-color: #b89b5e; background-color: #eee4f1; background-image: none; }
+.dashboard-theme .studio-tip,
+.dashboard-theme .studio-result-note { border-color: #b89b5e; background-color: #f6f1e7; background-image: none; color: #594c5d; }
+.dashboard-theme .studio-action-bar { border-color: var(--portal-line); background-color: #4b1d52; background-image: none; color: #faf8f5; }
+.dashboard-theme .studio-action-bar h2,
+.dashboard-theme .studio-action-bar p { color: #faf8f5; }
+.dashboard-theme .studio-primary-button { border-color: #4b1d52; background-color: #4b1d52; color: #faf8f5; }
+.dashboard-theme .studio-primary-button:hover:not(:disabled) { background-color: #35113b; }
+.dashboard-theme .studio-secondary-button,
+.dashboard-theme .studio-text-button,
+.dashboard-theme .studio-view-result { border-color: var(--portal-line); background-color: #eee4f1; background-image: none; color: #4b1d52; }
+.dashboard-theme .studio-text-button,
+.dashboard-theme .studio-view-result { background-color: transparent; }
+.dashboard-theme .studio-icon-button { border-color: var(--portal-line); color: #4b1d52; }
+.dashboard-theme .studio-alert { border-color: rgb(154 69 85 / 32%); background-color: #f8e9eb; color: #873747; }
+.dashboard-theme .studio-alert button { color: #4b1d52; }
+.dashboard-theme .studio-progress-track { background-color: #e9dced; }
+.dashboard-theme .studio-progress-track span { background-color: #4b1d52; background-image: none; }
+.dashboard-theme .studio-camera-preview { background-color: #eee4f1; background-image: none; color: #4b1d52; }
+.dashboard-theme .studio-processing-backdrop,
+.dashboard-theme .studio-result-dialog::backdrop,
+.dashboard-theme .studio-camera-dialog::backdrop { background-color: rgb(53 17 59 / 55%); }
+.dashboard-theme .studio-processing-emblem,
+.dashboard-theme .studio-result-note { border-color: var(--portal-line); }
+.dashboard-theme .consult-service-card,
+.dashboard-theme .consult-chip,
+.dashboard-theme .consult-chat-intro,
+.dashboard-theme .consult-look-switch,
+.dashboard-theme .consult-featured-index,
+.dashboard-theme .consult-trial-dialog-icon,
+.dashboard-theme .consult-fields input,
+.dashboard-theme .consult-fields select,
+.dashboard-theme .consult-fields textarea,
+.dashboard-theme .consult-chat-log,
+.dashboard-theme .consult-chat-message,
+.dashboard-theme .consult-card,
+.dashboard-theme .consult-card-placeholder,
+.dashboard-theme .consult-selection,
+.dashboard-theme .consult-steps,
+.dashboard-theme .consult-stage,
+.dashboard-theme .consult-direction-panel,
+.dashboard-theme .consult-photo-panel,
+.dashboard-theme .consult-chat-compose textarea,
+.dashboard-theme .consult-ready,
+.dashboard-theme .consult-generate-intro,
+.dashboard-theme .consult-featured-look,
+.dashboard-theme .consult-look-tile,
+.dashboard-theme .consult-trial-indicator,
+.dashboard-theme .consult-trial-used,
+.dashboard-theme .consult-trial-dialog { border-color: var(--portal-line); background-color: #faf8f5; background-image: none; color: #4b1d52; }
+.dashboard-theme .consult-service-card[aria-pressed="true"],
+.dashboard-theme .consult-look-tile.is-active,
+.dashboard-theme .consult-step.is-current { border-color: #b89b5e; background-color: #eee4f1; background-image: none; color: #4b1d52; }
+.dashboard-theme .consult-service-art,
+.dashboard-theme .consult-service-makeup .consult-service-art,
+.dashboard-theme .consult-service-nails .consult-service-art,
+.dashboard-theme .consult-look-thumb { background-color: #eee4f1; background-image: none; color: #4b1d52; }
+.dashboard-theme .consult-service-art > span,
+.dashboard-theme .consult-service-copy small,
+.dashboard-theme .consult-service-arrow,
+.dashboard-theme .consult-card-top,
+.dashboard-theme .consult-card h3,
+.dashboard-theme .consult-selection h2 { color: #4b1d52; }
+.dashboard-theme .consult-service-copy > span,
+.dashboard-theme .consult-card p,
+.dashboard-theme .consult-results-heading > p,
+.dashboard-theme .consult-selection p:not(.studio-eyebrow),
+.dashboard-theme .consult-fields label,
+.dashboard-theme .consult-chat-message,
+.dashboard-theme .consult-stage-heading > p { color: #594c5d; }
+.dashboard-theme .consult-message p,
+.dashboard-theme .consult-chat-message strong,
+.dashboard-theme .consult-step.is-current,
+.dashboard-theme .consult-step.is-complete { color: #4b1d52; }
+.dashboard-theme .consult-primary,
+.dashboard-theme .consult-send { border-color: #4b1d52; background-color: #4b1d52; background-image: none; color: #faf8f5; }
+.dashboard-theme .consult-chip,
+.dashboard-theme .consult-chat-intro,
+.dashboard-theme .consult-look-switch { color: #4b1d52; }
+.dashboard-theme .consult-featured-index { background-color: #f3ebf6; color: #846b38; }
+.dashboard-theme .consult-trial-dialog-icon { background-color: #f6f1e7; color: #846b38; }
+.dashboard-theme .consult-upload.is-dragging { background-color: #f3ebf6; }
+.dashboard-theme .consult-trial-dialog { background-color: #faf8f5; color: #4b1d52; }
+
+/* Keep the chat consultation on its existing layout while recoloring surfaces. */
+.dashboard-theme .consultation-workspace {
+  --cc-deep: #faf8f5;
+  --cc-card: #faf8f5;
+  --cc-surface: #f3ebf6;
+  --cc-gold: #b89b5e;
+  --cc-gold-light: #846b38;
+  --cc-line: rgb(75 29 82 / 18%);
+  --cc-muted: #716575;
+  --cc-secondary: #594c5d;
+  color: #39263d;
+}
+.dashboard-theme .consultation-workspace .cc-workspace,
+.dashboard-theme .consultation-workspace .cc-emblem,
+.dashboard-theme .consultation-workspace .cc-service,
+.dashboard-theme .consultation-workspace .cc-message,
+.dashboard-theme .consultation-workspace .cc-message.cc-user,
+.dashboard-theme .consultation-workspace .cc-chip,
+.dashboard-theme .consultation-workspace .cc-composer,
+.dashboard-theme .consultation-workspace .cc-attachments,
+.dashboard-theme .consultation-workspace .cc-source-photo,
+.dashboard-theme .consultation-workspace .cc-look-choice,
+.dashboard-theme .consultation-workspace .cc-featured,
+.dashboard-theme .consultation-workspace .cc-result-image,
+.dashboard-theme .consultation-workspace .cc-selection,
+.dashboard-theme .consultation-workspace .cc-trial-note,
+.dashboard-theme .consultation-workspace .cc-latest {
+  border-color: var(--cc-line);
+  background-color: #faf8f5;
+  background-image: none;
+  color: #4b1d52;
+}
+.dashboard-theme .consultation-workspace .cc-header h1,
+.dashboard-theme .consultation-workspace h2,
+.dashboard-theme .consultation-workspace h3,
+.dashboard-theme .consultation-workspace .cc-progress strong,
+.dashboard-theme .consultation-workspace .cc-message p,
+.dashboard-theme .consultation-workspace .cc-service,
+.dashboard-theme .consultation-workspace .cc-chat-heading,
+.dashboard-theme .consultation-workspace .cc-attachments h3,
+.dashboard-theme .consultation-workspace .cc-results-title,
+.dashboard-theme .consultation-workspace .cc-look-choice,
+.dashboard-theme .consultation-workspace .cc-send { color: #4b1d52; }
+.dashboard-theme .consultation-workspace .cc-eyebrow,
+.dashboard-theme .consultation-workspace .cc-progress .is-current strong,
+.dashboard-theme .consultation-workspace .cc-progress .is-complete strong { color: #846b38; }
+.dashboard-theme .consultation-workspace .cc-mode,
+.dashboard-theme .consultation-workspace .cc-progress,
+.dashboard-theme .consultation-workspace .cc-progress small,
+.dashboard-theme .consultation-workspace .cc-message small,
+.dashboard-theme .consultation-workspace .cc-message strong,
+.dashboard-theme .consultation-workspace .cc-welcome > p:not(.cc-eyebrow),
+.dashboard-theme .consultation-workspace .cc-welcome > small,
+.dashboard-theme .consultation-workspace .cc-chat-heading > span,
+.dashboard-theme .consultation-workspace .cc-composer-toolbar,
+.dashboard-theme .consultation-workspace .cc-disclaimer,
+.dashboard-theme .consultation-workspace .cc-attachments > p,
+.dashboard-theme .consultation-workspace .cc-footer { color: #594c5d; }
+.dashboard-theme .consultation-workspace .cc-send,
+.dashboard-theme .consultation-workspace .cc-primary { background-color: #4b1d52; color: #faf8f5; }
+.dashboard-theme .consultation-workspace .cc-service[aria-pressed="true"],
+.dashboard-theme .consultation-workspace .cc-chip[aria-pressed="true"],
+.dashboard-theme .consultation-workspace .cc-look-choice[aria-pressed="true"],
+.dashboard-theme .consultation-workspace .cc-ready { border-color: #b89b5e; background-color: #f3ebf6; background-image: none; color: #4b1d52; }
+.dashboard-theme .consultation-workspace .cc-composer:focus-within,
+.dashboard-theme .consultation-workspace .cc-attachments.is-dragging { border-color: #b89b5e; background-color: #f3ebf6; }
+.dashboard-theme .consultation-workspace .cc-error { border-color: rgb(154 69 85 / 32%); background-color: #f8e9eb; color: #873747; }
 

@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 dashboard palette correction: CSS-only. Unified Client, Admin, and Aesthetician portal tokens with the homepage's ivory, lavender, aubergine, and champagne palette; replaced gradient surfaces in client AI Studio and AI Consultation with solid palette colors and corrected contrast. No JSX/layout, API/auth/database, AI behavior, models, datasets, LoRA adapters, or image-generation resources changed. `git diff --check` passes. Build remains unverified because the checkout has no installed Next.js executable.
+
 30 November 2026 dashboard deploy compile fix: import restored for the existing Admin Stock Alerts `AlertTriangle` icon. `git diff --check` passes. Local production build could not run because this checkout has no installed Next.js executable (`next` not recognized); no package/dependency files changed. Fix is published as a source update; Render build needs its normal retry.
 
 30 November 2026 client, aesthetician, and admin portal polish: DONE locally. Added a palette-only portal theme layer, branded the three portal shells, updated visible Stylist terminology to Aesthetician, and refreshed the admin KPI presentation using existing `/api/admin/stats` data. Existing routes, auth/RBAC, API bindings, dashboard state/actions, AI Consultation JSX, prompts, and behavior remain unchanged. AI Consultation inherits color/background/border rules only. No AI/model/data/image-generation resources or backend files were changed. `git diff --check` passes; no build or tests were run.

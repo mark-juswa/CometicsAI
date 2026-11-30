@@ -476,9 +476,17 @@
   color: #faf8f5;
 }
 .dashboard-theme .consultation-workspace .cc-message.cc-assistant {
-  border-color: transparent;
-  background-color: transparent;
-  color: #4b1d52;
+  max-width: 95%;
+  padding: 12px 17px;
+  border: 1px solid #b89b5e;
+  border-radius: 17px 17px 17px 4px;
+  background-color: #4b1d52;
+  color: #faf8f5;
+}
+.dashboard-theme .consultation-workspace .cc-message.cc-assistant strong,
+.dashboard-theme .consultation-workspace .cc-message.cc-assistant p,
+.dashboard-theme .consultation-workspace .cc-message.cc-assistant small {
+  color: #faf8f5;
 }
 .dashboard-theme .consultation-workspace .cc-attach-button {
   border-color: var(--portal-line);

@@ -1,6 +1,6 @@
 # Current state
 
-30 November 2026 consultation assistant-message styling: DONE locally. Removed the ivory box background and border from consultant replies so they sit on the lavender workspace; the user’s plum bubble is unchanged. CSS-only; no palette tokens or AI resources/logic changed. `git diff --check` passes; no build/tests run.
+30 November 2026 consultation assistant-message styling: DONE locally. Consultant replies now use a left-aligned deep-plum bubble with ivory text and a subtle champagne outline, matching the supplied reference and removing the awkward ivory panel. CSS-only; user bubbles and AI resources/logic are unchanged. `git diff --check` passes; no build/tests run.
 
 30 November 2026 consultation restart action: DONE locally. Added a visible `Create a new look` button to the recommendation view. It starts a fresh consultation after active or uncertain preview generation settles; it does not cancel or duplicate backend generation requests. No model, dataset, LoRA, image-generation resource, API, or generation logic changed. `git diff --check` passes; build/tests not run.
 

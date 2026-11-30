@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BadgePercent, Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
-import { Card, PageHeader } from '@/components/ui';
+import { BadgePercent, CalendarDays, Check, Clock3, Pencil, Plus, Search, Scissors, Tag, Trash2, X } from 'lucide-react';
+import { Card } from '@/components/ui';
 import { businessRequest } from '@/lib/business/client';
 import type { SalonPromotion, PromotionService } from '@/lib/promotions';
 
@@ -90,6 +90,8 @@ export default function PricingPromotionsPage() {
   const selectableServices = services.filter((service) =>
     promoCategory === 'All services' || serviceCategory(service) === promoCategory,
   );
+  const activePromotions = promotions.filter((promotion) => promotion.status === 'active').length;
+  const upcomingPromotions = promotions.filter((promotion) => promotion.status === 'upcoming').length;
 
   function changeForm<K extends keyof PromoForm>(key: K, value: PromoForm[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -179,17 +181,27 @@ export default function PricingPromotionsPage() {
 
   return (
     <div className="promo-admin-page">
-      <PageHeader title="Pricing & Promotions" subtitle="Keep the service menu current and share thoughtful, time-limited offers." />
+      <header className="promo-admin-page-header">
+        <div><p className="promo-admin-eyebrow">SALON MENU & CLIENT OFFERS</p><h1>Pricing & promotions</h1><p>Update treatment prices or prepare a limited-time offer. Your changes appear across the booking experience.</p></div>
+        <a className="promo-admin-primary promo-admin-header-action" href="#promo-editor"><Plus size={15} /> Create an offer</a>
+      </header>
       {error && <p className="promo-admin-alert" role="alert">{error}</p>}
       {promoLoadError && <p className="promo-admin-alert" role="alert">{promoLoadError}</p>}
       {notice && <p className="promo-admin-notice" role="status"><Check size={15} />{notice}</p>}
 
+      <div className="promo-admin-overview" aria-label="Pricing and promotion summary">
+        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Scissors size={17} /></span><div><small>Service menu</small><strong>{loading ? '…' : services.length}</strong><span>treatments available</span></div></Card>
+        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Tag size={17} /></span><div><small>Active offers</small><strong>{loading ? '…' : activePromotions}</strong><span>visible to clients now</span></div></Card>
+        <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Clock3 size={17} /></span><div><small>Coming soon</small><strong>{loading ? '…' : upcomingPromotions}</strong><span>scheduled to begin</span></div></Card>
+      </div>
+
       <Card className="promo-admin-card">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">THE CURRENT SALON MENU</p><h2>Service prices</h2><p>Changes update the live booking catalogue and public treatment menu.</p></div><span>{services.length} services</span></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">01 · SERVICE MENU</p><h2>Update treatment prices</h2><p>Saved prices update the booking catalogue and public service menu.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} total</span></div>
         <div className="promo-admin-filters">
-          <label className="promo-admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a treatment" aria-label="Search services" /></label>
-          <label className="sr-only" htmlFor="service-category">Filter service category</label>
+          <label className="promo-admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
+          <label className="promo-admin-filter-label" htmlFor="service-category">Category
           <select id="service-category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+          </label>
         </div>
         <div className="promo-admin-table-scroll">
           <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th></tr></thead>
@@ -203,36 +215,45 @@ export default function PricingPromotionsPage() {
 
       <section id="promo-editor" aria-labelledby="promo-editor-title">
       <Card className="promo-admin-card promo-admin-editor">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">A LITTLE SOMETHING EXTRA</p><h2 id="promo-editor-title">{form.id ? 'Edit an offer' : 'Create a time-limited offer'}</h2><p>Offers appear on the homepage and client dashboard only while active and within their dates.</p></div><BadgePercent size={25} /></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">02 · CLIENT OFFERS</p><h2 id="promo-editor-title">{form.id ? 'Edit an offer' : 'Create a time-limited offer'}</h2><p>Set the deal, choose where it applies, and add the dates. Clients see it while it is active.</p></div><span className="promo-admin-heading-icon"><BadgePercent size={21} /></span></div>
         <form onSubmit={(event) => void savePromotion(event)} className="promo-admin-form">
+          <div className="promo-admin-form-section"><div className="promo-admin-subheading"><span>1</span><div><strong>Offer details</strong><small>Give the offer a clear name and discount.</small></div></div>
           <div className="promo-admin-form-grid">
             <label>Promo title<input required maxLength={120} value={form.title} onChange={(event) => changeForm('title', event.target.value)} placeholder="A little glow for the season" /></label>
-            <label>Discount type<select value={form.discountType} onChange={(event) => changeForm('discountType', event.target.value as PromoForm['discountType'])}><option value="percent">Percentage off</option><option value="fixed">Fixed peso amount off</option></select></label>
-            <label>Discount value<input required type="number" min="0.01" max={form.discountType === 'percent' ? 100 : 10000000} step="0.01" value={form.discountValue} onChange={(event) => changeForm('discountValue', event.target.value)} placeholder={form.discountType === 'percent' ? '15' : '200'} /></label>
             <label className="promo-admin-wide">Description<textarea maxLength={600} rows={3} value={form.description} onChange={(event) => changeForm('description', event.target.value)} placeholder="A little treat for your next visit…" /></label>
-            <label>Starts at<input required type="datetime-local" value={form.startsAt} onChange={(event) => changeForm('startsAt', event.target.value)} /></label>
-            <label>Expires at<input required type="datetime-local" value={form.expiresAt} onChange={(event) => changeForm('expiresAt', event.target.value)} /></label>
+            <label>Discount type<select value={form.discountType} onChange={(event) => changeForm('discountType', event.target.value as PromoForm['discountType'])}><option value="percent">Percentage off (%)</option><option value="fixed">Peso amount off (₱)</option></select></label>
+            <label>Discount amount<input required type="number" min="0.01" max={form.discountType === 'percent' ? 100 : 10000000} step="0.01" value={form.discountValue} onChange={(event) => changeForm('discountValue', event.target.value)} placeholder={form.discountType === 'percent' ? '15' : '200'} /><small className="promo-admin-field-hint">{form.discountType === 'percent' ? 'Enter a value from 0.01 to 100.' : 'Enter the amount to subtract in pesos.'}</small></label>
           </div>
+          </div>
+          <div className="promo-admin-form-section"><div className="promo-admin-subheading"><span>2</span><div><strong>Where it applies</strong><small>Choose every treatment or select specific services.</small></div></div>
           <label className="promo-admin-check"><input type="checkbox" checked={form.storewide} onChange={(event) => setForm((current) => ({ ...current, storewide: event.target.checked, serviceIds: [] }))} /><span><strong>Storewide offer</strong><small>Apply to every active treatment. Otherwise, choose specific services below.</small></span></label>
           {!form.storewide && <div className="promo-admin-service-picker">
-            <div className="promo-admin-picker-heading"><strong>Applicable services</strong><span>{form.serviceIds.length} selected</span></div>
-            <label className="sr-only" htmlFor="promo-service-category">Filter applicable services</label>
+            <div className="promo-admin-picker-heading"><strong>Select applicable services</strong><span>{form.serviceIds.length} selected</span></div>
+            <label className="promo-admin-filter-label" htmlFor="promo-service-category">Filter by category
             <select id="promo-service-category" value={promoCategory} onChange={(event) => setPromoCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+            </label>
             <div className="promo-admin-service-list">{selectableServices.map((service) => <label key={service.id}><input type="checkbox" checked={form.serviceIds.includes(service.id)} onChange={() => toggleService(service.id)} /><span>{service.name}<small>{service.groupLabel} · {service.price}</small></span></label>)}</div>
           </div>}
-          <label className="promo-admin-check"><input type="checkbox" checked={form.active} onChange={(event) => changeForm('active', event.target.checked)} /><span><strong>Offer active</strong><small>Dates still control when clients can see or use it.</small></span></label>
+          </div>
+          <div className="promo-admin-form-section"><div className="promo-admin-subheading"><span>3</span><div><strong>Schedule & status</strong><small>Choose when clients can see and use this offer.</small></div></div>
+          <div className="promo-admin-form-grid promo-admin-dates-grid">
+            <label><span className="promo-admin-date-label"><CalendarDays size={14} /> Starts on</span><input required type="datetime-local" value={form.startsAt} onChange={(event) => changeForm('startsAt', event.target.value)} /></label>
+            <label><span className="promo-admin-date-label"><CalendarDays size={14} /> Ends on</span><input required type="datetime-local" value={form.expiresAt} onChange={(event) => changeForm('expiresAt', event.target.value)} /></label>
+          </div>
+          <label className="promo-admin-check"><input type="checkbox" checked={form.active} onChange={(event) => changeForm('active', event.target.checked)} /><span><strong>Offer enabled</strong><small>Turn off to save the offer without showing it to clients.</small></span></label>
+          </div>
           <div className="promo-admin-form-actions"><button type="submit" className="promo-admin-primary" disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save offer' : <><Plus size={15} /> Create offer</>}</button>{form.id && <button type="button" className="promo-admin-secondary" onClick={() => setForm(emptyForm())}><X size={14} /> Cancel editing</button>}</div>
         </form>
       </Card>
       </section>
 
       <section className="promo-admin-list-section" aria-labelledby="promo-list-title">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">LIVE AND UPCOMING</p><h2 id="promo-list-title">Offers</h2></div><span>{promotions.length} saved</span></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">03 · OFFER MANAGEMENT</p><h2 id="promo-list-title">Saved offers</h2><p>Review each offer, change its status, or remove it.</p></div><span className="promo-admin-count">{promotions.length} saved</span></div>
         {promotions.length === 0 && !loading ? <Card className="promo-admin-empty">No offers yet. Create one above when you are ready.</Card> : <div className="promo-admin-promo-list">{promotions.map((promotion) => (
           <Card className="promo-admin-promo" key={promotion.id}>
             <div className="promo-admin-promo-top"><div><span className={`promo-admin-status promo-admin-status-${promotion.status}`}>{promotion.status}</span><h3>{promotion.title}</h3></div><strong>{promotion.discountType === 'percent' ? `${promotion.discountValue}% off` : `₱${promotion.discountValue} off`}</strong></div>
             {promotion.description && <p>{promotion.description}</p>}
-            <small>{promotion.storewide ? 'All active treatments' : promotion.eligibleServices.map((service) => service.name).join(', ')} · Expires {dateLabel(promotion.expiresAt)}</small>
+            <small>{promotion.storewide ? 'All active treatments' : promotion.eligibleServices.map((service) => service.name).join(', ') || 'No services selected'}<br />{dateLabel(promotion.startsAt)} – {dateLabel(promotion.expiresAt)}</small>
             <div className="promo-admin-promo-actions"><button type="button" className="promo-admin-secondary" onClick={() => editPromotion(promotion)}><Pencil size={13} /> Edit</button>{promotion.status !== 'expired' && <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => void togglePromotion(promotion)}>{promotion.active ? 'Pause offer' : 'Activate offer'}</button>}<button type="button" className="promo-admin-delete" disabled={saving} onClick={() => void deletePromotion(promotion)}><Trash2 size={13} /> Delete</button></div>
           </Card>
         ))}</div>}

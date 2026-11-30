@@ -245,6 +245,49 @@
   .dashboard-theme .promo-admin-service-list { grid-template-columns: 1fr; }
 }
 
+/* Clearer hierarchy for the admin pricing and offer workflow. */
+.dashboard-theme .promo-admin-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; padding: 4px 0 2px; }
+.dashboard-theme .promo-admin-page-header h1 { margin: 5px 0 7px; color: var(--portal-plum); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 500; line-height: 1.1; }
+.dashboard-theme .promo-admin-page-header > div > p:last-child { max-width: 620px; margin: 0; color: var(--portal-muted); font-size: .88rem; line-height: 1.6; }
+.dashboard-theme .promo-admin-header-action { flex: 0 0 auto; text-decoration: none; }
+.dashboard-theme .promo-admin-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.dashboard-theme .promo-admin-page .promo-admin-stat { display: flex; align-items: center; gap: 13px; min-height: 104px; border: 1px solid var(--portal-line); background: #f3ebf6; }
+.dashboard-theme .promo-admin-stat-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 1px solid #d9c4df; border-radius: 50%; background: var(--portal-ivory); color: var(--portal-plum); }
+.dashboard-theme .promo-admin-stat > div { display: grid; gap: 2px; }
+.dashboard-theme .promo-admin-stat small { color: var(--portal-muted); font-size: .73rem; }
+.dashboard-theme .promo-admin-stat strong { color: var(--portal-plum); font-family: Georgia, 'Times New Roman', serif; font-size: 1.65rem; font-weight: 500; line-height: 1.15; }
+.dashboard-theme .promo-admin-stat > div > span { color: var(--portal-muted); font-size: .7rem; }
+.dashboard-theme .promo-admin-count { align-self: center; border: 1px solid var(--portal-line); border-radius: 999px; background: #f7f1f8; padding: 7px 11px; color: var(--portal-muted); font-size: .72rem; white-space: nowrap; }
+.dashboard-theme .promo-admin-count span { padding: 0 4px; color: #b89b5e; }
+.dashboard-theme .promo-admin-filter-label { display: grid; min-width: 190px; gap: 5px; color: var(--portal-muted); font-size: .69rem; font-weight: 650; }
+.dashboard-theme .promo-admin-filter-label select { width: 100%; min-height: 42px; border: 1px solid #dfd1df; border-radius: 9px; background: #fffdfa; padding: 0 12px; color: var(--portal-plum); }
+.dashboard-theme .promo-admin-heading-icon { display: grid; width: 44px; height: 44px; flex: 0 0 44px; place-items: center; border: 1px solid var(--portal-line); border-radius: 50%; background: #f3ebf6; color: var(--portal-plum); }
+.dashboard-theme .promo-admin-form { gap: 19px; }
+.dashboard-theme .promo-admin-form-section { display: grid; gap: 14px; border-top: 1px solid #eadfea; padding-top: 17px; }
+.dashboard-theme .promo-admin-subheading { display: flex; align-items: center; gap: 10px; }
+.dashboard-theme .promo-admin-subheading > span { display: grid; width: 27px; height: 27px; flex: 0 0 27px; place-items: center; border: 1px solid #d8c5dd; border-radius: 50%; background: #f3ebf6; color: var(--portal-plum); font-size: .73rem; font-weight: 700; }
+.dashboard-theme .promo-admin-subheading > div { display: grid; gap: 2px; }
+.dashboard-theme .promo-admin-subheading strong { color: var(--portal-plum); font-size: .87rem; }
+.dashboard-theme .promo-admin-subheading small,
+.dashboard-theme .promo-admin-field-hint { color: var(--portal-muted); font-size: .71rem; font-weight: 400; }
+.dashboard-theme .promo-admin-date-label { display: inline-flex; align-items: center; gap: 6px; }
+.dashboard-theme .promo-admin-date-label svg { color: #9e7b3c; }
+.dashboard-theme .promo-admin-promo { align-content: start; }
+.dashboard-theme .promo-admin-promo-actions { padding-top: 4px; border-top: 1px solid #eadfea; }
+.dashboard-theme .promo-admin-promo-actions button { cursor: pointer; }
+.dashboard-theme .promo-admin-primary:hover:not(:disabled),
+.dashboard-theme .promo-admin-small-button:hover:not(:disabled) { background: #63276c; }
+.dashboard-theme .promo-admin-secondary:hover:not(:disabled) { background: #eadced; }
+.dashboard-theme .promo-admin-delete:hover:not(:disabled) { background: #fdebed; }
+
+@media (max-width: 760px) {
+  .dashboard-theme .promo-admin-page-header { align-items: flex-start; flex-direction: column; }
+  .dashboard-theme .promo-admin-overview { grid-template-columns: 1fr; gap: 9px; }
+  .dashboard-theme .promo-admin-page .promo-admin-stat { min-height: 82px; }
+  .dashboard-theme .promo-admin-heading { flex-wrap: wrap; }
+  .dashboard-theme .promo-admin-count { margin-top: -8px; }
+}
+
 .dashboard-theme .client-promo-section { display: grid; gap: 14px; margin: 0 0 26px; }
 .dashboard-theme .client-promo-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .dashboard-theme .client-promo-heading p { margin: 0 0 4px; color: #846b38; font-size: .64rem; font-weight: 700; letter-spacing: .16em; }

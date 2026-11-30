@@ -3,6 +3,14 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { normalizePhilippineMobile, validBirthday } from '../lib/client-registration.ts';
+import { clickSendAcceptedOneMessage } from '../lib/sms-response.ts';
+
+test('SMS response counts only an accepted, unblocked message as queued', () => {
+  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS', data: { queued_count: 1, blocked_count: 0 } }), true);
+  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS', data: { queued_count: 0, blocked_count: 1 } }), false);
+  assert.equal(clickSendAcceptedOneMessage({ response_code: 'INSUFFICIENT_CREDIT', data: { queued_count: 0, blocked_count: 0 } }), false);
+  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS' }), false);
+});
 
 test('Philippine mobile input is normalized for SMS delivery', () => {
   assert.equal(normalizePhilippineMobile('0917 123 4567'), '+639171234567');

@@ -1202,6 +1202,9 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
   const started =
     !!initialIntent || !!consultationId || chatMessages.length > 0;
   const currentStage = step;
+  const generationUnsettled = cards.some(
+    (card) => card.status === "generating" || card.status === "unknown",
+  );
   function goBack() {
     if (step <= 1) return;
     const previousStep = step === 3 ? 2 : 1;
@@ -1538,19 +1541,38 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
                           />
                         </div>
                       )}
-                      <div className="cc-results-title">
-                        <h2>
-                          {trial
-                            ? "Your trial recommendations"
-                            : "Your three looks"}
-                        </h2>
-                        <small role="status">
-                          {
-                            cards.filter((card) => card.status === "completed")
-                              .length
-                          }{" "}
-                          OF 3 READY
-                        </small>
+                      <div className="cc-results-heading">
+                        <div className="cc-results-title">
+                          <h2>
+                            {trial
+                              ? "Your trial recommendations"
+                              : "Your three looks"}
+                          </h2>
+                          <small role="status">
+                            {
+                              cards.filter((card) => card.status === "completed")
+                                .length
+                            }{" "}
+                            OF 3 READY
+                          </small>
+                        </div>
+                        {!trial && (
+                          <button
+                            type="button"
+                            className="cc-button cc-secondary cc-new-look"
+                            disabled={
+                              busy || manualBusy || turnLocked || generationUnsettled
+                            }
+                            onClick={startNewConsultation}
+                            title={
+                              busy || generationUnsettled
+                                ? "Available after the current preview generation stops."
+                                : "Start a fresh consultation."
+                            }
+                          >
+                            Create a new look
+                          </button>
+                        )}
                       </div>
                       {trial && (
                         <GuestTrialIndicator

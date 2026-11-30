@@ -1201,7 +1201,16 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
   const ready = conversationReady && cards.length === 3;
   const started =
     !!initialIntent || !!consultationId || chatMessages.length > 0;
-  const currentStage = ready ? 3 : consultationId && photoUploaded ? 2 : 1;
+  const currentStage = step;
+  function goBack() {
+    if (step <= 1) return;
+    const previousStep = step === 3 ? 2 : 1;
+    setStep(previousStep);
+    const destination = previousStep === 2 ? transcript.current : replyInput.current;
+    requestAnimationFrame(() =>
+      destination?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+  }
   const preparation =
     (!consultationId || !photoUploaded || !chatMessages.length) && !ready;
   const showAttachments = !!service && !ready && attachmentOpen;
@@ -1277,14 +1286,31 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
             <p className="cc-eyebrow">A PERSONAL BEAUTY EXPERIENCE</p>
             <h1 id="cc-title">Your beauty consultation</h1>
           </div>
-          <span className="cc-mode">
-            <span aria-hidden="true" />
-            {providerMode === "loading"
-              ? "Connecting…"
-              : providerMode === "gemini"
-                ? "AI consultant"
-                : "Guided consultation"}
-          </span>
+          <div className="cc-header-actions">
+            {!trial && (
+              <>
+                <button
+                  type="button"
+                  className="cc-header-action"
+                  disabled={step <= 1}
+                  onClick={goBack}
+                >
+                  ← Back
+                </button>
+                <Link className="cc-header-action" href="/client/dashboard">
+                  Exit
+                </Link>
+              </>
+            )}
+            <span className="cc-mode">
+              <span aria-hidden="true" />
+              {providerMode === "loading"
+                ? "Connecting…"
+                : providerMode === "gemini"
+                  ? "AI consultant"
+                  : "Guided consultation"}
+            </span>
+          </div>
           <nav className="cc-progress" aria-label="Consultation progress">
             {([1, 2, 3] as const).map((number) => (
               <div

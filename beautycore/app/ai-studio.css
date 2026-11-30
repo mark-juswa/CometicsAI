@@ -294,6 +294,19 @@
 @media (max-width:640px) { .studio-page-consultation .studio-hero { min-height:0; padding:36px 0 25px; } .consult-stage { min-height:0; padding:20px 16px; border-radius:17px; } .consult-step { gap:6px; padding:8px 5px; justify-content:center; font-size:10px; } .consult-step-number { width:24px; height:24px; font-size:9px; } .consult-service-grid,.consult-look-list { grid-template-columns:1fr; } .consult-service-card { min-height:0; flex-direction:row; align-items:center; } .consult-service-art { width:105px; height:115px; flex:none; } .consult-service-art > span { font-size:54px; } .consult-service-copy { padding:14px; } .consult-service-copy strong { font-size:21px; } .consult-service-arrow { display:none; } .consult-direction-panel,.consult-photo-panel { padding:16px; } .consult-photo-preview .studio-photo { height:300px; } .consult-stage-footer,.consult-generate-intro { align-items:stretch; flex-direction:column; } .consult-stage-footer .studio-primary-button,.consult-generate-intro .studio-primary-button { width:100%; } .consult-ready .studio-primary-button { width:100%; margin:0; } .consult-featured-visual .studio-photo,.consult-featured-visual .consult-card-placeholder { min-height:0; height:310px; } .consult-featured-copy h3 { font-size:27px; } .consult-look-switch { display:flex; } .consult-look-thumb { width:70px; height:78px; } }
 @media (prefers-reduced-motion:reduce) { .consult-stage,.consult-photo-preview,.consult-chat-message,.consult-extra-fields,.consult-ready,.consult-featured-look { animation:none; } }
 
+/* Client studio pages live inside the portal shell; the sidebar and booking bar
+   are provided by the client layout, so this inner view stays fluid. */
+.dashboard-theme .studio-page-portal { width:100%; max-width:100%; min-height:0; }
+.dashboard-theme .studio-page-portal .studio-header { display:none; }
+.dashboard-theme .studio-page-portal .studio-main { width:100%; max-width:none; margin:0; padding:0; }
+.dashboard-theme .studio-page-portal .studio-hero { min-height:0; padding:28px 0 26px; }
+.dashboard-theme .studio-page-portal .studio-workspace { min-width:0; gap:18px; }
+.dashboard-theme .studio-page-portal .studio-panel { min-width:0; padding:clamp(16px, 2vw, 24px); }
+.dashboard-theme .studio-page-portal .studio-footer { padding-bottom:12px; }
+@media (max-width:1200px) {
+  .dashboard-theme .studio-page-portal .studio-workspace { grid-template-columns:minmax(0, 1fr); }
+}
+
 /* Guest allowance feedback lives beside the recommendations, with a native modal. */
 .consult-trial-intro { margin:0 0 24px; color:var(--secondary); font-size:13px; line-height:1.65; }
 .consult-trial-intro strong { color:var(--gold-light); }

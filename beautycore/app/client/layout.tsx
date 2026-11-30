@@ -15,8 +15,10 @@ export default function ClientLayout({
       <div className="dashboard-theme dashboard-theme-client min-h-screen">
         <ClientSidebar />
         <BookingNotifications />
-        <div className="pt-16 lg:pl-60">
-          <main className="px-6 py-8 lg:px-10"><GenerationProvider>{children}</GenerationProvider></main>
+        <div className="h-dvh overflow-y-auto overscroll-y-contain scroll-smooth pt-16 lg:pl-60">
+          <main className="min-h-full px-6 py-8 pb-12 lg:px-10 lg:pb-12">
+            <GenerationProvider>{children}</GenerationProvider>
+          </main>
         </div>
       </div>
     </ProtectedRoute>

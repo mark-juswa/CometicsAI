@@ -447,6 +447,16 @@
 .dashboard-theme .consultation-workspace .cc-attachments.is-dragging { border-color: #b89b5e; background-color: #f3ebf6; }
 .dashboard-theme .consultation-workspace .cc-error { border-color: rgb(154 69 85 / 32%); background-color: #f8e9eb; color: #873747; }
 .dashboard-theme .consultation-workspace .cc-workspace { background-color: #e8d7ed; }
+.dashboard-theme .consultation-workspace:not(.cc-guest) {
+  width: 100%;
+  min-height: 0;
+}
+.dashboard-theme .consultation-workspace:not(.cc-guest) .cc-workspace {
+  height: auto;
+  max-height: none;
+  min-height: 650px;
+  overflow: visible;
+}
 
 /* Keep chat text and action labels readable on the recolored light surfaces. */
 .dashboard-theme .consultation-workspace #consult-reply {

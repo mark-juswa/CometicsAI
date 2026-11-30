@@ -19,8 +19,8 @@ export function StudioShell({ feature, eyebrow, title, emphasis, description, ba
   feature: FeatureId | "consultation"; eyebrow: string; title: string; emphasis: string;
   description: string; badge?: string; children: ReactNode; guest?: boolean;
 }) {
-  return <div className={`studio-page studio-page-${feature}`}>
-    <header className="studio-header">
+  return <div className={`studio-page studio-page-${feature} ${guest ? "studio-page-guest" : "studio-page-portal"}`}>
+    {guest && <header className="studio-header">
       <div className="studio-header-inner">
         <Link href={guest ? "/" : "/client/dashboard"} className="studio-brand" aria-label={guest ? "Andrea's home" : "Andrea's Client dashboard"}>
           <span className="studio-brand-mark" aria-hidden="true">✦</span>
@@ -33,7 +33,7 @@ export function StudioShell({ feature, eyebrow, title, emphasis, description, ba
         </nav>
         <Link href="/how-ai-works" className="studio-header-note">How our AI works</Link>
       </div>
-    </header>
+    </header>}
     <div className="studio-main">
       <div className="studio-hero">
         <div className="studio-hero-copy">

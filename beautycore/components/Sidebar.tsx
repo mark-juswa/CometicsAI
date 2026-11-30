@@ -98,7 +98,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-purple-light/15 p-4">
+      <div className="border-t border-purple-light/15 px-4 pt-4 pb-4">
         <div className="mb-3 flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple text-[11px] font-semibold text-white">
             {initials}
@@ -141,7 +141,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
       </div>
 
       {/* Desktop rail */}
-      <aside className="fixed left-0 top-0 hidden h-screen w-60 border-r border-purple-light/15 bg-card lg:block">
+      <aside className="fixed left-0 top-0 hidden h-dvh w-60 border-r border-purple-light/15 bg-card lg:block">
         {nav}
       </aside>
 
@@ -161,7 +161,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'tween', duration: 0.25, ease: 'easeOut' }}
-              className="fixed left-0 top-0 z-50 h-screen w-64 border-r border-purple-light/15 bg-card lg:hidden"
+              className="fixed left-0 top-0 z-50 h-dvh w-64 border-r border-purple-light/15 bg-card lg:hidden"
             >
               <button
                 onClick={() => setOpen(false)}

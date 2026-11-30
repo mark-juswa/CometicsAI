@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 client AI studio and consultation fit: DONE locally. Hair, Nail, and Makeup Studio views now omit their redundant standalone header inside the shared Client Portal layout and use its available content width; panels collapse to one column at narrower widths. Client content scrolls inside the right pane with bottom padding, while the consultation workspace no longer locks to viewport height. Added consultation Back/Exit controls, with Back retaining session state and scrolling to the prior conversation area; the fixed sidebar footer keeps bottom padding. No palette, backend, generation behavior, models, datasets, LoRA adapters, or image-generation resources changed. `git diff --check` passes; no build/tests run.
+
 30 November 2026 dashboard text contrast fix: CSS-only. Corrected AI Consultation composer text and placeholder contrast, restored readable ivory text on plum user bubbles, and made primary/secondary button labels legible across portal dashboards. No layout or behavior changes; AI models, datasets, LoRA adapters, and image-generation resources remain untouched. `git diff --check` passes; no build or tests run.
 
 30 November 2026 Hair, Nail, and Makeup Studio palette update: CSS-only. Their studio shells and panels now use the deeper lavender treatment from the Client consultation, with lighter lavender input/option surfaces and existing plum controls/text contrast. The shared `AIStudio` component structure and all AI behavior/resources remain unchanged. `git diff --check` passes; no build run.

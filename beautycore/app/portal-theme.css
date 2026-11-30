@@ -448,3 +448,43 @@
 .dashboard-theme .consultation-workspace .cc-error { border-color: rgb(154 69 85 / 32%); background-color: #f8e9eb; color: #873747; }
 .dashboard-theme .consultation-workspace .cc-workspace { background-color: #e8d7ed; }
 
+/* Keep chat text and action labels readable on the recolored light surfaces. */
+.dashboard-theme .consultation-workspace #consult-reply {
+  color: #39263d;
+}
+.dashboard-theme .consultation-workspace #consult-reply::placeholder {
+  color: #716575;
+  opacity: 1;
+}
+.dashboard-theme .consultation-workspace .cc-message.cc-user {
+  border-color: #b89b5e;
+  background-color: #4b1d52;
+  color: #faf8f5;
+}
+.dashboard-theme .consultation-workspace .cc-message.cc-user p,
+.dashboard-theme .consultation-workspace .cc-message.cc-user small {
+  color: #faf8f5;
+}
+.dashboard-theme .consultation-workspace .cc-attach-button {
+  border-color: var(--portal-line);
+  background-color: #eee4f1;
+  color: #4b1d52;
+}
+.dashboard-theme .consultation-workspace .cc-send,
+.dashboard-theme .consultation-workspace .cc-primary,
+.dashboard-theme .studio-primary-button,
+.dashboard-theme .portal-primary,
+.dashboard-theme button.bg-purple,
+.dashboard-theme button.bg-gold,
+.dashboard-theme a.bg-purple,
+.dashboard-theme a.bg-gold {
+  color: #faf8f5 !important;
+}
+.dashboard-theme .studio-secondary-button,
+.dashboard-theme .studio-text-button,
+.dashboard-theme .studio-view-result,
+.dashboard-theme .consultation-workspace .cc-secondary,
+.dashboard-theme .consultation-workspace .cc-chip {
+  color: #4b1d52;
+}
+

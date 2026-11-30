@@ -1,5 +1,7 @@
 # Current state
 
+30 November 2026 dashboard text contrast fix: CSS-only. Corrected AI Consultation composer text and placeholder contrast, restored readable ivory text on plum user bubbles, and made primary/secondary button labels legible across portal dashboards. No layout or behavior changes; AI models, datasets, LoRA adapters, and image-generation resources remain untouched. `git diff --check` passes; no build or tests run.
+
 30 November 2026 Hair, Nail, and Makeup Studio palette update: CSS-only. Their studio shells and panels now use the deeper lavender treatment from the Client consultation, with lighter lavender input/option surfaces and existing plum controls/text contrast. The shared `AIStudio` component structure and all AI behavior/resources remain unchanged. `git diff --check` passes; no build run.
 
 30 November 2026 AI Consultation purple tint adjustment: Changed only the consultation's CSS surface colors to a slightly deeper lavender (`#e8d7ed`) and adjusted its header to `#eee4f1`; preserved ivory controls and existing text colors for contrast. `git diff --check` passes. No layout, AI, backend, dataset, or image-generation changes.

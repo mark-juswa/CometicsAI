@@ -1,5 +1,7 @@
 # Current state
 
+1 December 2026 booking messages: Added an opt-in server worker using EmailJS for booking emails and ClickSend for appointment SMS. Additive migration 0017 queues notices on booking creation and reminders on rescheduling. The worker matches the current slot and confirmed status before reminders, respects the client's SMS setting, and formats Philippine time. Local typecheck, migration entry point, and mocked delivery tests passed. Live delivery and always-on scheduling remain NEEDS VERIFICATION. [Setup](../docs/guides/booking-messages.md).
+
 1 December 2026 Reel follow-up: The homepage Reel fills the wide arch to the slim border, with a slightly taller viewport than the old wide frame. The Facebook link remains available for the full portrait video. Stylesheet and diff checks passed. Live playback remains NEEDS VERIFICATION.
 
 1 December 2026 homepage polish: Restored the wide arched Reel surround with more height and a desktop care seal beside the full portrait player. Corrected a merged CSS selector that applied the dark button background to public headings. Verified the heading and button declarations, arch, and player aspect ratio by parsing the stylesheet. Live playback remains NEEDS VERIFICATION.

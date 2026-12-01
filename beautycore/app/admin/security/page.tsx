@@ -74,7 +74,7 @@ export default function AdminSecurityPage() {
   };
 
   const deleteAccount = async (account: UserRow) => {
-    if (!confirm(`Permanently delete the account for ${account.name} (${account.email})? This cannot be undone.`)) return;
+    if (!confirm(`Permanently delete the account for ${account.name} (${account.email}) and its saved looks and consultation history? This cannot be undone. Accounts with booking or business records remain protected.`)) return;
 
     setBusy(account.id);
     setNotice(null);

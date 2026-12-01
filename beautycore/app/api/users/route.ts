@@ -107,9 +107,9 @@ export async function PATCH(req: Request) {
   }
 }
 
-/** DELETE /api/users?id=... — remove a client or aesthetician with no linked history. */
+/** DELETE /api/users?id=... — remove an unbooked account and its private look history. */
 export async function DELETE(req: Request) {
-  const linkedRecords = 'This account has linked records and cannot be deleted.';
+  const linkedRecords = 'This account has booking or business records and cannot be deleted.';
   try {
     const session = await requireRole(['admin']);
     if (!session) return NextResponse.json({ error: 'Admins only.' }, { status: 403 });
@@ -121,20 +121,30 @@ export async function DELETE(req: Request) {
     if (id.toLowerCase() === session.userId.toLowerCase())
       return NextResponse.json({ error: 'You cannot delete your own account.' }, { status: 403 });
 
-    // Take the user row lock before checking linked rows so concurrent FK inserts
-    // cannot enter between the history check and a cascading delete.
-    const [targets, deleted] = await databaseSql.transaction([
+    // Keep appointments and business audit records intact. The user lock also
+    // prevents new account-owned rows from appearing during this transaction.
+    const eligible = `SELECT id FROM users WHERE id = $1 AND role IN ('client', 'stylist')
+      AND NOT EXISTS (SELECT 1 FROM appointments WHERE client_id = $1 OR stylist_id = $1)`;
+    const statements = [
       databaseSql.query('SELECT role FROM users WHERE id = $1 FOR UPDATE', [id]),
+      databaseSql.query(`DELETE FROM client_consultation_jobs WHERE client_id IN (${eligible})`, [id]),
+      databaseSql.query(`DELETE FROM client_consultation_results WHERE client_id IN (${eligible})`, [id]),
+      databaseSql.query(`DELETE FROM client_reference_images WHERE client_id IN (${eligible})`, [id]),
+      databaseSql.query(`DELETE FROM client_consultations WHERE client_id IN (${eligible})`, [id]),
+      databaseSql.query(`DELETE FROM ai_generations WHERE client_id IN (${eligible})`, [id]),
+      databaseSql.query(`DELETE FROM stylist_work_settings WHERE stylist_id IN (${eligible})`, [id]),
       databaseSql.query(`
         DELETE FROM users
         WHERE id = $1 AND role IN ('client', 'stylist')
           AND NOT EXISTS (
             SELECT 1 FROM appointments WHERE client_id = $1 OR stylist_id = $1
           )
-          AND NOT EXISTS (SELECT 1 FROM ai_generations WHERE client_id = $1)
         RETURNING id
       `, [id]),
-    ], { isolationLevel: 'ReadCommitted' });
+    ];
+    const results = await databaseSql.transaction(statements, { isolationLevel: 'ReadCommitted' });
+    const targets = results[0];
+    const deleted = results[results.length - 1];
 
     if (deleted.length) return NextResponse.json({ deleted: true });
     if (!targets.length) return NextResponse.json({ error: 'Account not found.' }, { status: 404 });

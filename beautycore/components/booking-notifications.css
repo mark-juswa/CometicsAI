@@ -2,10 +2,10 @@
   position: relative;
   z-index: 35;
   min-height: 56px;
-  background: #20122ff5;
+  background: #faf8f5;
   backdrop-filter: blur(16px);
-  border-bottom: 1px solid #b58bd940;
-  color: #fff;
+  border-bottom: 1px solid rgb(184 155 94 / 40%);
+  color: #4b1d52;
 }
 .booking-notification-inner {
   min-height: 56px;
@@ -23,11 +23,12 @@
   justify-content: center;
   height: 38px;
   min-width: 42px;
-  border: 1px solid #bd9a5c55;
+  border: 1px solid #4b1d52;
   border-radius: 10px;
-  background: #3b254c;
-  color: #f3d18e;
+  background: #4b1d52;
 }
+.dashboard-theme .booking-notification-bell { color: #faf8f5; }
+.booking-notification-bell:hover { background: #35113b; }
 .booking-notification-bell > span {
   position: absolute;
   top: -7px;
@@ -35,8 +36,8 @@
   border-radius: 20px;
   min-width: 19px;
   padding: 2px 4px;
-  background: #edaf12;
-  color: #1b102b;
+  background: #f6f1e7;
+  color: #4b1d52;
   font-size: 10px;
   font-weight: 700;
 }
@@ -45,10 +46,10 @@
   right: 16px;
   top: calc(100% + 8px);
   width: min(440px, calc(100vw - 32px));
-  border: 1px solid #a880c459;
+  border: 1px solid rgb(184 155 94 / 40%);
   border-radius: 14px;
-  background: #1d102e;
-  box-shadow: 0 20px 70px #0009;
+  background: #faf8f5;
+  box-shadow: 0 20px 70px rgb(53 17 59 / 18%);
   overflow: hidden;
   max-height: calc(100dvh - 142px);
   overflow-y: auto;
@@ -61,11 +62,11 @@
   border-top: 1px solid #a880c41f;
 }
 .booking-notification-item:hover {
-  background: #342044;
+  background: #f3ebf6;
 }
 .booking-notification-bar button:focus-visible,
 .booking-notification-bar a:focus-visible {
-  outline: 2px solid #edaf12;
+  outline: 2px solid #4b1d52;
   outline-offset: 3px;
 }
 .booking-notification-bar button {

@@ -646,7 +646,7 @@ export default function BookingForm() {
                         onClick={() => setTime(slot.time)}
                         className={
                           time === slot.time
-                            ? "rounded border border-gold bg-gold px-3 py-2 text-black"
+                            ? "rounded border border-gold bg-gold px-3 py-2 text-card"
                             : "rounded border border-purple-light/30 px-3 py-2 text-white disabled:opacity-30"
                         }
                       >

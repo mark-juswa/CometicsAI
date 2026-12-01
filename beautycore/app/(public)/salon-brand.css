@@ -31,7 +31,7 @@
 .salon-nav { display: flex; align-items: center; justify-content: center; gap: clamp(19px, 2.5vw, 37px); }
 .salon-nav a { padding: 11px 0; color: #351c3d; font-size: 12px; text-decoration: none; transition: color .18s ease; }
 .salon-nav a:hover, .salon-footer nav a:hover, .salon-text-link:hover, .salon-service-link:hover { color: var(--salon-purple); }
-.salon-button { display: inline-flex; min-height: 50px; align-items: center; justify-content: center; gap: 24px; padding: 0 21px; border: 0; border-radius: 999px; color: white !important; font-size: 11px; font-weight: 650; text-decoration: none; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
+.salon-button { display: inline-flex; min-height: 50px; align-items: center; justify-content: center; gap: 24px; padding: 0 21px; border: 0; border-radius: 999px; color: #faf8f5 !important; font-size: 11px; font-weight: 650; text-decoration: none; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
 .salon-button span { color: var(--salon-gold); font-size: 17px; line-height: 1; }
 .salon-button:hover { transform: translateY(-2px); box-shadow: 0 9px 20px #35134320; }
 .salon-button-dark { background: var(--salon-plum); }
@@ -1229,10 +1229,10 @@
 .salon-page .salon-button-dark:hover { background: #3e174b; }
 .salon-page .salon-button-bright,
 .salon-page .salon-appointment-banner .salon-button,
-.salon-page .salon-menu-cta .salon-button { background: #df2e87; color: #fff; }
+.salon-page .salon-menu-cta .salon-button { background: #ab205f; color: #faf8f5; }
 .salon-page .salon-button-bright:hover,
 .salon-page .salon-appointment-banner .salon-button:hover,
-.salon-page .salon-menu-cta .salon-button:hover { background: #c92475; }
+.salon-page .salon-menu-cta .salon-button:hover { background: #90164e; }
 .salon-page .salon-appointment-banner,
 .salon-page .salon-ai-feature,
 .salon-page .salon-care-standards,

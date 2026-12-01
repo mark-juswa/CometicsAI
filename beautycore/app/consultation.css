@@ -479,17 +479,12 @@
   resize: vertical;
   min-height: 60px;
   max-height: 160px;
-  background: transparent;
-  border: 0;
-  color: #fff;
+  border-radius: 10px;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.75;
   letter-spacing: -0.015em;
-  padding: 0 0 8px;
-}
-.consultation-workspace #consult-reply::placeholder {
-  color: var(--cc-muted);
+  padding: 8px 10px;
 }
 .consultation-workspace #consult-reply:focus-visible {
   outline-offset: 2px;

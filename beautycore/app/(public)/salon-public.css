@@ -58,7 +58,8 @@
 .salon-public nav .text-gold { color: #826a37; }
 .salon-public nav a:hover { color: var(--salon-plum); }
 .salon-public nav span.absolute.bg-gold { background-color: var(--salon-gold); }
-.salon-public nav .bg-gold, .salon-public-main .bg-gold { color: #fff; }
+.salon-public nav .bg-gold, .salon-public-main .bg-gold { color: #faf8f5; }
+.salon-public nav a[class~="hover:bg-gold"]:hover { background-color: var(--salon-plum); color: #faf8f5; }
 .salon-public footer { color: var(--salon-ink); background: var(--salon-lavender); border-color: #e1d7e4; }
 .salon-public footer .text-white { color: var(--salon-plum); }
 .salon-public footer .text-muted { color: #716675; }
@@ -80,12 +81,6 @@
 .salon-public-main .grid.gap-6[class*="lg:grid-cols-2"] > div,
 .salon-public-main .grid.gap-6[class*="md:grid-cols-3"] > div { height: 100%; }
 .salon-public-main li { border-color: #e5dce5; }
-.salon-public-main input, .salon-public-main select, .salon-public-main textarea {
-  border-color: #dfd3e1;
-  background: #fffdfa;
-  color: var(--salon-ink);
-}
-.salon-public-main input::placeholder, .salon-public-main textarea::placeholder { color: #867c89; }
 
 @media (max-width: 767px) {
   .salon-public nav .max-w-7xl { padding-inline: 1.1rem; }

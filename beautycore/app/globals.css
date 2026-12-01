@@ -1,4 +1,6 @@
+@layer form-controls, theme, base, components, utilities;
 @import "tailwindcss";
+@import "./form-controls.css";
 @import "../components/portal-workspace.css";
 @import "../components/booking-notifications.css";
 
@@ -28,9 +30,9 @@
    ------------------------------------------------------------------------ */
 @theme {
   /* Backgrounds */
-  --color-deep: #0f0520;
-  --color-card: #1a0a2e;
-  --color-surface: #2d1054;
+  --color-deep: #f3ebf6;
+  --color-card: #faf8f5;
+  --color-surface: #e5d8ec;
 
   /* Accents */
   --color-purple: #7b2fa0;
@@ -41,9 +43,9 @@
   --color-gold-dark: #c88800;
 
   /* Text */
-  --color-primary: #ffffff;
-  --color-secondary: #e0c8f0;
-  --color-muted: #9a7ab8;
+  --color-primary: #4b1d52;
+  --color-secondary: #594c5d;
+  --color-muted: #716575;
 
   /* Status */
   --color-success: #6fcf97;
@@ -218,10 +220,10 @@
 .salon-register-complete .salon-auth-submit { width: 100%; text-decoration: none; }
 .salon-auth-form-content form > div { min-width: 0; }
 .salon-auth-form-content label { display: block; margin: 0 0 7px; color: #504653; font-size: 11px; font-weight: 600; }
-.salon-auth-form-content .salon-auth-input { display: block; width: 100%; min-height: 47px; margin: 0; padding: 11px 14px; border: 1px solid #e2d8e3; border-radius: 7px; outline: none; background: #fff; color: #392e3c; font: 400 13px/1.4 var(--font-inter), system-ui, sans-serif; transition: border-color .18s ease, box-shadow .18s ease; }
+.salon-auth-form-content .salon-auth-input { display: block; width: 100%; min-height: 47px; margin: 0; padding: 11px 14px; border-radius: 7px; font: 400 13px/1.4 var(--font-inter), system-ui, sans-serif; transition: border-color .18s ease, box-shadow .18s ease; }
 .salon-auth-form-content .salon-auth-input::placeholder { color: #a49aa6; }
 .salon-auth-form-content .salon-auth-input:focus { border-color: #9b68a3; box-shadow: 0 0 0 3px rgb(155 104 163 / 14%); }
-.salon-auth-form-content .salon-auth-submit { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; margin-top: 5px; border: 1px solid #4b1d52; border-radius: 999px; background: #4b1d52; color: #fff; font: 600 11px/1.2 var(--font-inter), system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: background-color .18s ease, transform .18s ease; }
+.salon-auth-form-content .salon-auth-submit { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 9px; margin-top: 5px; border: 1px solid #4b1d52; border-radius: 999px; background: #4b1d52; color: #faf8f5; font: 600 11px/1.2 var(--font-inter), system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: background-color .18s ease, transform .18s ease; }
 .salon-auth-form-content .salon-auth-submit:hover:not(:disabled) { transform: translateY(-1px); background: #63316b; }
 .salon-auth-form-content .salon-auth-submit:disabled { cursor: not-allowed; opacity: .6; }
 .salon-auth-form-content .salon-auth-submit:focus-visible, .salon-auth-switch a:focus-visible, .salon-auth-brand:focus-visible { outline: 3px solid #b89b5e; outline-offset: 3px; }

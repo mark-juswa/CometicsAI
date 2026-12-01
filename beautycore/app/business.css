@@ -2,7 +2,7 @@
 .business-panel h2 {font-size:1.35rem;margin-bottom:.5rem;color:#fff;}
 .business-filters {display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;}
 .business-filters label {display:grid;gap:.4rem;min-width:150px;font-size:.85rem;color:#d9cbe6;}
-.business-filters input,.business-filters select,.booking-admin-controls input,.booking-admin-controls select {padding:.6rem;background:#22132e;color:#fff;border:1px solid #ac7cce66;border-radius:.2rem;max-width:100%;}
+.business-filters input,.business-filters select,.booking-admin-controls input,.booking-admin-controls select {padding:.6rem;border-radius:.2rem;max-width:100%;}
 .business-table-wrap {overflow:auto;max-width:100%;}
 .business-table {width:100%;border-collapse:collapse;font-size:.85rem;}
 .business-table th,.business-table td {padding:.75rem;text-align:left;border-bottom:1px solid #ba9acc2b;white-space:nowrap;}
@@ -28,5 +28,5 @@
 .service-workflow-form{width:100%;min-width:0;margin-top:.75rem}
 .service-workflow-form h3{font-size:1.1rem;margin-bottom:.5rem;color:#fff}
 .service-workflow-form label{display:grid;gap:.35rem;min-width:0;margin:.5rem 0;font-size:.85rem;color:#d9cbe6}
-.service-workflow-form input,.service-workflow-form select,.service-workflow-form textarea{width:100%;min-width:0;max-width:100%;padding:.6rem;background:#22132e;color:#fff;border:1px solid #ac7cce66;border-radius:.2rem}
+.service-workflow-form input,.service-workflow-form select,.service-workflow-form textarea{width:100%;min-width:0;max-width:100%;padding:.6rem;border-radius:.2rem}
 .service-workflow-form :disabled{opacity:.6}

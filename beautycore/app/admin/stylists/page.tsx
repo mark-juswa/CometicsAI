@@ -24,6 +24,7 @@ import {
 } from "@/components/revenue-report";
 import { StylistAccountDialog } from "@/components/stylist-account-dialog";
 import { StylistServiceDialog } from "@/components/stylist-service-dialog";
+import { AestheticianRatings, RatingScore, type AestheticianRating } from "@/components/aesthetician-ratings";
 import { salonDay } from "@/lib/business/dates";
 import type {
   RevenuePeriod,
@@ -51,6 +52,8 @@ export default function AdminStylistsPage() {
   const [history, setHistory] = useState<{ id: string; name: string } | null>(
     null,
   );
+  const [ratings, setRatings] = useState<AestheticianRating[]>([]);
+  const ratingsById = useMemo(() => new Map(ratings.map((row) => [row.id, row])), [ratings]);
   const [period, setPeriod] = useState<RevenuePeriod>("month"),
     [date, setDate] = useState(salonDay);
   const { report, loading, error, refresh } = useRevenueReport(period, date);
@@ -162,6 +165,7 @@ export default function AdminStylistsPage() {
           </button>
         }
       />
+      <AestheticianRatings onLoad={setRatings} />
       {notice && (
         <p
           role="status"
@@ -310,12 +314,13 @@ export default function AdminStylistsPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left">
+            <table className="w-full min-w-[1020px] text-left">
               <thead>
                 <tr>
                   <th>Aesthetician</th>
                   <th>Specialties</th>
                   <th>Work status</th>
+                  <th>Client rating</th>
                   <th className={period === "day" ? "text-gold" : ""}>
                     Day
                     <span className="mt-1 block text-[9px] font-normal normal-case tracking-normal text-muted">
@@ -403,6 +408,13 @@ export default function AdminStylistsPage() {
                             ? "Available"
                             : "Not available"}
                       </span>
+                    </td>
+                    <td className="whitespace-nowrap text-sm">
+                      <RatingScore rating={ratingsById.get(row.id)?.rating ?? null} reviews={ratingsById.get(row.id)?.reviews ?? 0} />
+                      <span className="block text-xs text-muted">{ratingsById.get(row.id)?.reviews ?? 0} reviews · {ratingsById.get(row.id)?.completed ?? 0} completed overall</span>
+                      {(ratingsById.get(row.id)?.reviews ?? 0) > 0 && <span className="block text-xs font-medium text-[#4B1D52]">
+                        {Math.round((ratingsById.get(row.id)?.rating ?? 0) * 200) / 10}% Satisfaction
+                      </span>}
                     </td>
                     <td
                       className={`whitespace-nowrap text-sm tabular-nums ${period === "day" ? "bg-gold/5 font-semibold text-gold" : "text-secondary"}`}

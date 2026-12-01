@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { businessRequest } from '../lib/business/client';
 import type { AppointmentReview, ServiceRecord } from '../lib/business/workflow-types';
 import { formatDate, formatTime } from './ui';
+import { Star } from 'lucide-react';
 export function AppointmentServiceRecord({ record }: { record: ServiceRecord }) {
   return (
     <div className="mt-3 text-sm text-secondary">
@@ -35,9 +36,12 @@ export function AppointmentServiceRecord({ record }: { record: ServiceRecord }) 
 }
 function ReviewSummary({ review }: { review: AppointmentReview }) {
   return (
-    <div aria-label="Submitted review">
-      <p>Client rating: {review.rating}/5</p>
-      {review.comment && <p>{review.comment}</p>}
+    <div aria-label="Submitted review" className="my-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-3 text-[#4B1D52]">
+      <p className="font-medium">Client rating: {review.rating}/5</p>
+      <span aria-hidden="true" className="mt-1 flex gap-1">
+        {[1, 2, 3, 4, 5].map(n => <Star key={n} size={15} color="#9E7B3C" fill={n <= review.rating ? '#9E7B3C' : 'none'} />)}
+      </span>
+      {review.comment && <p className="mt-2">{review.comment}</p>}
     </div>
   );
 }

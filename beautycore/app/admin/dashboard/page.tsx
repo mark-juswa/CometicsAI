@@ -1,6 +1,7 @@
 'use client';
 import { businessRequest } from '@/lib/business/client';
 import { RevenueOverview } from '@/components/revenue-report';
+import { AestheticianRatings } from '@/components/aesthetician-ratings';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -127,6 +128,7 @@ export default function AdminDashboard() {
       />
 
       <RevenueOverview />
+      <AestheticianRatings />
       {/* Metrics */}
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading

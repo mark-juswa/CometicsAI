@@ -91,7 +91,7 @@ export function StylistServiceDialog({
         event.preventDefault();
         onClose();
       }}
-      className="fixed inset-0 m-auto max-h-[92dvh] overflow-y-auto rounded-2xl border border-purple-light/25 bg-card p-0 text-white shadow-2xl backdrop:bg-black/70"
+      className="fixed inset-0 m-auto max-h-[92dvh] overflow-y-auto rounded-2xl border border-purple-light/25 p-0 shadow-2xl"
       style={{ width: "min(72rem, calc(100vw - 2rem))" }}
     >
       <PortalWorkspace>

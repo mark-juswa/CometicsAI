@@ -126,7 +126,17 @@
 .dashboard-theme th { color: #736578; }
 .dashboard-theme tr { border-color: #e7dce7; }
 .dashboard-theme tbody tr:hover { background-color: #f3ebf6; }
-.dashboard-theme [class*="bg-black/"] { background-color: rgb(53 17 59 / 55%) !important; }
+/* The dialog panel is solid. Only the backdrop dims the page behind it. */
+.dashboard-theme :is(dialog, [role="dialog"]) {
+  background-color: var(--portal-ivory);
+  color: var(--portal-plum);
+}
+.dashboard-theme dialog::backdrop {
+  background-color: rgb(53 17 59 / 55%);
+}
+.dashboard-theme .portal-overlay {
+  background-color: rgb(53 17 59 / 55%);
+}
 
 .dashboard-theme .portal-workspace > .portal-hero {
   border-color: var(--portal-line);
@@ -423,8 +433,6 @@
 .dashboard-theme .studio-progress-track span { background-color: #4b1d52; background-image: none; }
 .dashboard-theme .studio-camera-preview { background-color: #eee4f1; background-image: none; color: #4b1d52; }
 .dashboard-theme .studio-processing-backdrop,
-.dashboard-theme .studio-result-dialog::backdrop,
-.dashboard-theme .studio-camera-dialog::backdrop { background-color: rgb(53 17 59 / 55%); }
 .dashboard-theme .studio-processing-emblem,
 .dashboard-theme .studio-result-note { border-color: var(--portal-line); }
 .dashboard-theme .studio-page-hairstyle,

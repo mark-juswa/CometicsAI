@@ -157,7 +157,7 @@ export function AdminAppointmentDialog({
         event.preventDefault();
         if (!working) onClose();
       }}
-      className="fixed inset-0 m-auto max-h-[92dvh] overflow-y-auto rounded-xl border border-purple-light/25 bg-card p-0 text-white shadow-2xl backdrop:bg-black/70"
+      className="fixed inset-0 m-auto max-h-[92dvh] overflow-y-auto rounded-xl border border-purple-light/25 p-0 shadow-2xl"
       style={{ width: "min(64rem, calc(100vw - 2rem))" }}
     >
       <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-purple-light/15 bg-card px-5 py-5 sm:px-7">

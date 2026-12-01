@@ -184,7 +184,7 @@ function Frame({
     return () => window.removeEventListener("keydown", key);
   }, [close]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3">
+    <div className="portal-overlay fixed inset-0 z-50 flex items-center justify-center p-3">
       <section
         role="dialog"
         aria-modal="true"

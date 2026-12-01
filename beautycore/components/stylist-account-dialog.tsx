@@ -83,7 +83,7 @@ export function StylistAccountDialog({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="fixed inset-0 m-auto max-h-[90dvh] overflow-y-auto rounded-xl border border-purple-light/25 bg-card p-5 text-white shadow-2xl backdrop:bg-black/70 sm:p-7"
+      className="fixed inset-0 m-auto max-h-[90dvh] overflow-y-auto rounded-xl border border-purple-light/25 p-5 shadow-2xl sm:p-7"
       style={{ width: "min(36rem, calc(100vw - 2rem))" }}
     >
       <div className="mb-6 flex items-start justify-between gap-4">

@@ -76,7 +76,7 @@ const { default: SavedLooksPage } = await import('../app/client/saved-looks/page
 const { default: BookingForm } = await import('../app/(public)/booking/booking-form.tsx');
 const { default: StylistPage } = await import('../app/stylist/appointments/page.tsx');
 const { DailyServices } = await import('../components/daily-services.tsx');
-const { default: ConsultationPage } = await import('../app/client/ai-consultation/page.tsx');
+const { default: ConsultationPage } = await import('../components/consultation.tsx');
 const { default: ClientDashboard } = await import('../app/client/dashboard/page.tsx');
 const { default: StylistDashboard } = await import('../app/stylist/dashboard/page.tsx');
 const { default: ClientAppointments } = await import('../app/client/appointments/page.tsx');
@@ -428,11 +428,12 @@ test('look-aware booking and assigned stylist preview complete against the same 
   fireEvent.change(screen.getByLabelText('Service', { exact: true }), {
     target: { value: 'Gel Manicure' },
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
   fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/), {
     target: { value: '2030-10-17' },
   });
-  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Stylist/).disabled,false));
-  fireEvent.change(screen.getByLabelText(/Preferred Stylist/), { target: { value: S } });
+  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
+  fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/), { target: { value: S } });
   await waitFor(()=>assert.equal(screen.getByLabelText('Time', { exact: true }).disabled,false));
   fireEvent.change(screen.getByLabelText('Time', { exact: true }), { target: { value: '10:30' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm Booking' }));
@@ -980,15 +981,23 @@ test('calendar disables overlapping times and keeps the selected stylist',async(
  await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceName:"Women's Cut & Blowdry",serviceType:'hair',appointmentDate:'2030-10-17T01:00:00Z',stylistId:S})});
  mount(BookingForm,{},'service=hair-design',true);await screen.findByLabelText('Service',{exact:true});
  fireEvent.change(screen.getByLabelText('Service',{exact:true}),{target:{value:"Women's Cut & Blowdry"}});
- await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Stylist/).disabled,false));
- fireEvent.change(screen.getByLabelText(/Preferred Stylist/),{target:{value:S}});
+ await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
+ fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/),{target:{value:S}});
+ fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
  fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/),{target:{value:'2030-10-17'}});
  await waitFor(()=>assert.equal(screen.getByLabelText('Time',{exact:true}).disabled,false));
  const select=screen.getByLabelText('Time',{exact:true});
  for(const time of ['09:00','09:30','10:00'])assert.notEqual([...select.options].find(o=>o.value===time)?.disabled,false);
  assert.equal([...select.options].find(o=>o.value==='10:30')?.disabled,false);
- assert.equal(screen.getByLabelText(/Preferred Stylist/).value,S);
- fireEvent.change(select,{target:{value:'10:30'}});fireEvent.click(screen.getByRole('button',{name:'Confirm Booking'}));
+ assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S);
+ fireEvent.change(select,{target:{value:'10:30'}});
+ fireEvent.click(screen.getByRole('button',{name:'← Back'}));
+ assert.equal(screen.getByLabelText('Service',{exact:true}).value,"Women's Cut & Blowdry");
+ assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S);
+ fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
+ assert.equal(screen.getByLabelText(/Date \(Philippine time\)/).value,'2030-10-17');
+ assert.equal(screen.getByRole('combobox',{name:'Time',exact:true}).value,'10:30');
+ fireEvent.click(screen.getByRole('button',{name:'Confirm Booking'}));
  await screen.findByText('Appointment confirmed');assert.equal((await query('SELECT count(*)::int AS n FROM appointments'))[0].n,2);
 });
 
@@ -1040,8 +1049,9 @@ for(const feature of ['nails','hairstyle','makeup'])test(feature+' oversized gen
   cleanup();mount(BookingForm,{},'look='+row.id,true);await screen.findByText('Booking with '+generated.style.name);
   const service=feature==='nails'?'Gel Manicure':feature==='hairstyle'?"Women's Cut & Blowdry":'Makeup Application';
   fireEvent.change(screen.getByLabelText('Service',{exact:true}),{target:{value:service}});
-  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Stylist/).disabled,false));
-  fireEvent.change(screen.getByLabelText(/Preferred Stylist/),{target:{value:S}});
+  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
+  fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/),{target:{value:S}});
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
   fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/),{target:{value:'2030-10-17'}});
   await waitFor(()=>assert.equal(screen.getByLabelText('Time',{exact:true}).disabled,false));
   fireEvent.change(screen.getByLabelText('Time',{exact:true}),{target:{value:'10:30'}});

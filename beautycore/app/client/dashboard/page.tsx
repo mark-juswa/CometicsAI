@@ -36,7 +36,7 @@ import {
   formatPeso,
 } from "@/components/ui";
 import type { AppointmentStatus } from "@/db/schema";
-import { formatPromotionExpiry, formatPromotionPeso, promotionDiscountLabel, promotionPriceExamples } from "@/lib/promotions";
+import { EditorialOffers } from "@/components/editorial-offers";
 import { useActivePromotions } from "@/lib/use-active-promotions";
 
 interface AppointmentRow extends ServiceRecord {
@@ -156,37 +156,7 @@ export default function ClientDashboard() {
             <Tag size={18} aria-hidden="true" />
             <h2 id="client-promo-title">Active offers</h2>
           </div>
-          <div className="client-promo-grid">
-            {promotions.map((promotion) => {
-              const examples = promotionPriceExamples(promotion, 3);
-              return (
-                <article className="client-promo-card" key={promotion.id}>
-                  <div className="client-promo-top">
-                    <h3>{promotion.title}</h3>
-                    <strong>{promotionDiscountLabel(promotion)}</strong>
-                  </div>
-                  {promotion.description && <p>{promotion.description}</p>}
-                  <p className="client-promo-coverage">
-                    {promotion.storewide ? "All active treatments" : promotion.eligibleServices.map((service) => service.name).join(" · ")}
-                  </p>
-                  {examples.length > 0 && (
-                    <ul>
-                      {examples.map(({ service, base, final, from }) => (
-                        <li key={service.id}>
-                          <span>{service.name}</span>
-                          <span><s>{formatPromotionPeso(base)}</s> <strong>{from && "From "}{formatPromotionPeso(final)}</strong></span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="client-promo-footer">
-                    <span>Until <time dateTime={promotion.expiresAt}>{formatPromotionExpiry(promotion.expiresAt)}</time></span>
-                    <Link href={`/booking?promo=${encodeURIComponent(promotion.id)}`}>Book with Promo <ArrowRight size={14} aria-hidden="true" /></Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <EditorialOffers promotions={promotions} />
         </section>
       )}
       <PortalMetrics

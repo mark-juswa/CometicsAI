@@ -1253,3 +1253,38 @@
   .salon-page .salon-brand-logo { width: 164px; }
   .salon-page .salon-footer .salon-brand-logo { width: 158px; }
 }
+
+.salon-hero-actions { gap: 12px 24px; }
+.salon-hero-actions .salon-text-link { min-height: 44px; gap: 10px; }
+.salon-founder-portrait { margin: 0; width: min(100%, 430px); justify-self: center; padding: 8px; border: 1px solid #b89b5e; border-radius: 11rem 11rem 1rem 1rem; background: #faf8f5; }
+.salon-founder-portrait img { display: block; width: 100%; height: auto; border-radius: inherit; }
+.salon-story-moments { padding-block: 0 clamp(2.5rem, 6vw, 4.5rem); }
+.salon-story-moments-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.75rem, 2vw, 1.5rem);
+}
+.salon-story-moments-grid figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #b89b5e;
+  border-radius: 1rem;
+  background: #faf8f5;
+}
+.salon-story-moments-grid img { display: block; width: 100%; height: auto; }
+.salon-story-moments-grid figcaption {
+  padding: .75rem 1rem;
+  border-top: 1px solid #b89b5e;
+  color: #4b1d52;
+  font: 400 1rem/1.35 Georgia, serif;
+}
+@media (max-width: 700px) {
+  .salon-story-moments-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.salon-page .salon-story-gallery { background: #f3ebf6; }
+.salon-story-gallery .salon-gallery-photo { border-color: #b89b5e; }
+.salon-story-gallery-grid .salon-gallery-photo { grid-row: auto; height: clamp(15rem, 27vw, 23rem); }
+.salon-photo-lightbox .salon-photo-lightbox-close { width: auto; min-width: 72px; min-height: 44px; padding-inline: 12px; font-size: .85rem; }
+.salon-booking-back { min-height: 44px; padding: .5rem 1rem; border: 1px solid #b89b5e; border-radius: 999px; background: #faf8f5; color: #4b1d52; font-weight: 600; }
+.salon-booking-back:disabled { opacity: .5; }

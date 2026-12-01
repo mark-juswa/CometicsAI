@@ -15,6 +15,7 @@ export default function LoginForm() {
 
   const requestedRole = searchParams.get('role');
   const portalRole = requestedRole === 'admin' || requestedRole === 'stylist' ? requestedRole : 'client';
+  const continueToConsultation = portalRole === 'client' && searchParams.get('continue') === 'consultation';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -27,7 +28,7 @@ export default function LoginForm() {
 
     try {
       const user = await login(email.trim(), password);
-      const redirect = user.role === 'client' && searchParams.get('continue') === 'consultation'
+      const redirect = user.role === 'client' && continueToConsultation
         ? '/client/ai-consultation' : searchParams.get('redirect') || roleHome[user.role];
       router.push(redirect);
     } catch (err) {
@@ -38,7 +39,7 @@ export default function LoginForm() {
   };
 
 return (
-    <AuthPageShell mode="login">
+    <AuthPageShell mode="login" continueToConsultation={continueToConsultation}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -52,7 +53,7 @@ return (
             <p className="salon-auth-eyebrow salon-auth-form-eyebrow">ANDREA&apos;S AESTHETIC &amp; WELLNESS HUB</p>
             <h1>Welcome back</h1>
             <p className="salon-auth-form-intro">
-              {portalRole === 'client' ? 'Sign in to continue' : `Sign in to the ${portalRole === 'admin' ? 'admin' : 'aesthetician'} portal`}
+              {continueToConsultation ? 'Sign in to continue to your personalized AI Consultation' : portalRole === 'client' ? 'Sign in to continue' : `Sign in to the ${portalRole === 'admin' ? 'admin' : 'aesthetician'} portal`}
             </p>
           </div>
 
@@ -118,7 +119,7 @@ return (
             <>
               <p className="salon-auth-form-footnote">
                 Don&apos;t have an account?{' '}
-                <Link href="/register">Register</Link>
+                <Link href={continueToConsultation ? "/register?continue=consultation" : "/register"}>Create an account</Link>
               </p>
               <div className="salon-auth-staff-access">
                 <span>Team sign in</span>

@@ -344,3 +344,13 @@
   .consult-trial-dialog h2 { font-size:28px; }
   .consult-trial-dialog-actions > * { flex:1; }
 }
+
+.studio-step-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.studio-step-actions > button { min-height: 44px; }
+.studio-result-actions { gap: 12px; }
+@media (max-width: 640px) {
+  .studio-step-actions { margin-top: 16px; }
+  .studio-action-bar .studio-step-actions .studio-primary-button { width: auto; margin-top: 0; }
+}
+.studio-panel-back { margin-bottom: 12px; }
+.studio-panel-back .studio-step-actions { margin-top: 0; }

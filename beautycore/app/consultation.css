@@ -1311,3 +1311,6 @@
     animation: none;
   }
 }
+
+.consultation-workspace .cc-header-actions { flex-wrap: wrap; gap: 12px; }
+.consultation-workspace .cc-result-actions { gap: 12px; }

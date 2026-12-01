@@ -102,9 +102,9 @@ export function ShopPhotoGallery() {
               ref={closeButtonRef}
               type="button"
               onClick={() => setActivePhoto(null)}
-              aria-label="Close photo preview"
+              aria-label="Back to shop photos"
             >
-              <span aria-hidden="true">×</span>
+              ← Back
             </button>
             <img src={activePhoto.src} alt={activePhoto.alt} />
             <p>{activePhoto.title}</p>

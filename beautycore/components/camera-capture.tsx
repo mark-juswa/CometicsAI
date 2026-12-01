@@ -125,7 +125,8 @@ export function CameraCapture({ onCapture, disabled = false, facing = 'user' }: 
       <div className="studio-camera-actions">
         {photo ? <><button type="button" className="studio-secondary-button" onClick={() => { setPhoto(null); setAttempt(value => value + 1); }}>Retake</button>
           <button type="button" className="studio-primary-button" disabled={disabled} onClick={() => { onCapture(photo); close(); }}>Use photo</button></>
-          : <><button type="button" className="studio-secondary-button" disabled={capturing} onClick={() => { setDirection(value => value === 'user' ? 'environment' : 'user'); }}>Switch camera</button>
+          : <><button type="button" className="studio-secondary-button" onClick={close}>← Back</button>
+            <button type="button" className="studio-secondary-button" disabled={capturing} onClick={() => { setDirection(value => value === 'user' ? 'environment' : 'user'); }}>Switch camera</button>
             <button type="button" className="studio-primary-button" disabled={!ready || capturing || disabled} onClick={capture}>{capturing ? 'Capturing…' : 'Take photo'}</button>
             {error && <button type="button" className="studio-text-button" onClick={() => setAttempt(value => value + 1)}>Try camera again</button>}</>}
       </div>

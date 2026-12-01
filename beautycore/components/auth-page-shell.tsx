@@ -4,11 +4,14 @@ import { ArrowLeft } from 'lucide-react';
 
 export function AuthPageShell({
   mode,
+  continueToConsultation = false,
   children,
 }: {
   mode: 'login' | 'register';
+  continueToConsultation?: boolean;
   children: ReactNode;
 }) {
+  const continuation = continueToConsultation ? '?continue=consultation' : '';
   return (
     <div className={`salon-auth-page salon-auth-page--${mode}`}>
       <div className="salon-auth-card">
@@ -25,8 +28,8 @@ export function AuthPageShell({
               <p>Come in, settle down, and let us take care of the details.</p>
             </div>
             <nav className="salon-auth-switch" aria-label="Account access">
-              <Link href="/register" aria-current={mode === 'register' ? 'page' : undefined}>Sign up</Link>
-              <Link href="/login" aria-current={mode === 'login' ? 'page' : undefined}>Log in</Link>
+              <Link href={'/register' + continuation} aria-current={mode === 'register' ? 'page' : undefined}>Sign up</Link>
+              <Link href={'/login' + continuation} aria-current={mode === 'login' ? 'page' : undefined}>Log in</Link>
             </nav>
           </div>
         </aside>

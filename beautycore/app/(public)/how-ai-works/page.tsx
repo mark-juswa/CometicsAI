@@ -80,7 +80,7 @@ export default function HowAiWorksPage() {
       <p className="text-sm leading-relaxed text-secondary">Hair and Makeup generate a portrait, so facial details, complexion or texture can still change. Instructions and reviewed examples help preservation but cannot guarantee it. Nails retain source pixels outside the final nail mask, and that protection depends on accurate mask placement. Lighting, pose and photo quality affect results.</p>
     </aside>
     <div className="mt-10 flex flex-wrap gap-5">
-      <Link href="/client/ai-consultation" className="inline-flex items-center gap-2 rounded-sm bg-gold px-6 py-3 text-sm font-semibold text-deep">Explore the AI studio <ArrowRight size={16} aria-hidden="true" /></Link>
+      <Link href="/try-consultation" prefetch={false} className="inline-flex items-center gap-2 rounded-sm bg-gold px-6 py-3 text-sm font-semibold text-deep">Explore the AI studio <ArrowRight size={16} aria-hidden="true" /></Link>
       <Link href="/about" className="self-center text-sm text-gold-light">About the clinic</Link>
     </div>
   </article>;

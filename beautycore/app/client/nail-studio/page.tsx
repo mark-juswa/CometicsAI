@@ -10,6 +10,7 @@ import {
   StudioPhoto,
   StudioResultShortcuts,
   StudioShell,
+  StudioStepActions,
   useCreateNewLook,
 } from "@/components/ai-studio";
 import {
@@ -184,6 +185,7 @@ export default function NailsPage() {
         </StudioPanel>
         <StudioPanel
           id="nails-styles-heading"
+          backTo="nails-photo-heading"
           number="02"
           title="Choose a nail look"
           detail="Pick the finish you want to see."
@@ -245,15 +247,17 @@ export default function NailsPage() {
               : "Upload a hand photo and select a style."}
           </p>
         </div>
-        <button
-          type="button"
-          className="studio-primary-button"
-          disabled={!job.ready || !file || !styleId || job.busy}
-          onClick={() => void generate()}
-        >
-          {working ? "Applying nail style…" : "Try this style"}{" "}
-          <span aria-hidden="true">✦</span>
-        </button>
+        <StudioStepActions backTo="nails-styles-heading">
+          <button
+            type="button"
+            className="studio-primary-button"
+            disabled={!job.ready || !file || !styleId || job.busy}
+            onClick={() => void generate()}
+          >
+            {working ? "Applying nail style…" : "Try this style"}{" "}
+            <span aria-hidden="true">✦</span>
+          </button>
+        </StudioStepActions>
       </section>
       {error && (
         <p role="alert" className="studio-alert">

@@ -50,13 +50,23 @@ export function StudioShell({ feature, eyebrow, title, emphasis, description, ba
   </div>;
 }
 
-export function StudioPanel({ number, title, detail, children, id }: {
-  number: string; title: string; detail?: string; children: ReactNode; id: string;
+export function StudioPanel({ number, title, detail, children, id, backTo }: {
+  number: string; title: string; detail?: string; children: ReactNode; id: string; backTo?: string;
 }) {
   return <section className="studio-panel" aria-labelledby={id}>
-    <div className="studio-panel-heading"><span className="studio-step">{number}</span><div><h2 id={id}>{title}</h2>{detail && <p>{detail}</p>}</div></div>
+    <div className="studio-panel-heading"><span className="studio-step">{number}</span><div><h2 id={id} tabIndex={-1}>{title}</h2>{detail && <p>{detail}</p>}</div></div>
+    {backTo && <div className="studio-panel-back"><StudioStepActions backTo={backTo} /></div>}
     {children}
   </section>;
+}
+
+export function StudioStepActions({ backTo, children }: { backTo: string; children?: ReactNode }) {
+  return (
+    <div className="studio-step-actions">
+      <button type="button" className="studio-secondary-button" onClick={() => document.getElementById(backTo)?.focus()}>← Back</button>
+      {children}
+    </div>
+  );
 }
 
 export function StudioPhoto({ src, alt }: { src: string; alt: string }) {
@@ -131,7 +141,7 @@ export function ResultDialog({ feature, result, open, original, originalAlt, gen
       {result.status === "completed" && <LookInformation feature={feature} styleId={result.style.id} fallbackDescription={result.style.description} />}
       <SavedLookActions feature={feature} result={result} />
       <div className="studio-result-actions">
-        <button type="button" className="studio-secondary-button" onClick={() => ref.current?.close()}>Close</button>
+        <button type="button" className="studio-secondary-button" onClick={() => ref.current?.close()}>← Back</button>
         <button type="button" className="studio-secondary-button" onClick={() => { ref.current?.close(); onRegenerate(); }}>Regenerate</button>
         <a className="studio-primary-button" href={result.image.data_url} download={filename}>Download image <span aria-hidden="true">↗</span></a>
         {onCreateNewLook && (

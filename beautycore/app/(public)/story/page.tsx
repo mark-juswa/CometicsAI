@@ -1,10 +1,20 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { FlowerMark } from '@/components/salon-public-frame';
+import behindTheScenes from '@/public/shop/andreas-behind-the-scenes.jpg';
+import receptionPortrait from '@/public/shop/andreas-reception-portrait.jpg';
+import teamPhoto from '@/public/shop/andreas-team.jpg';
+
+const storyPhotos = [
+  { image: behindTheScenes, caption: 'Behind the scenes', alt: 'A group in protective gowns gathered around a treatment chair during a demonstration' },
+  { image: receptionPortrait, caption: 'At the salon in Daet', alt: 'A portrait at the reception desk beneath the Andrea’s salon sign' },
+  { image: teamPhoto, caption: 'The Andrea’s team', alt: 'Six members of Andrea’s Aesthetic & Wellness Clinic posing together inside the salon' },
+];
 
 export const metadata: Metadata = {
   title: "Our Story | Andrea's Aesthetic & Wellness Hub",
-  description: "Meet the beauty experts and modern treatments at Andrea's Aesthetic & Wellness Hub in Daet.",
+  description: "Meet founder Andrea Morado and explore the salon at Andrea's Aesthetic & Wellness Hub in Daet.",
 };
 
 export default function StoryPage() {
@@ -17,18 +27,30 @@ export default function StoryPage() {
       </section>
 
       <section className="salon-story salon-section" aria-labelledby="story-philosophy-title">
-        <div className="salon-story-visual">
-          <div className="salon-story-photo-main"><img src="/shop/andreas-reception-overview.jpg" alt="Andrea's welcome lounge and reception" /></div>
-          <div className="salon-story-photo-detail"><img src="/shop/andreas-treatment-room.jpg" alt="A treatment room inside Andrea's salon" /></div>
-          <div className="salon-story-tag"><FlowerMark /><span>A little care. A lot of heart.</span></div>
-        </div>
+        <figure className="salon-founder-portrait">
+          <img src="/aboutpic.jpg" alt="Andrea Morado, founder and owner of Andrea’s Aesthetic & Wellness" width={1600} height={1600} />
+        </figure>
         <div className="salon-story-copy">
-          <p className="salon-eyebrow salon-eyebrow-gold">A PHILOSOPHY OF CARE</p>
-          <h2 id="story-philosophy-title">A little more time.<br /><em>A little more you.</em></h2>
-          <p>Andrea&apos;s Aesthetic &amp; Wellness Hub brings together a group of beauty experts for people who want more from self-care. Beauty should feel welcoming and accessible, regardless of gender or budget.</p>
-          <p>With signature treatments and special packages, quality products, modern beautification technology, and a skilled team, we help guests reconnect with mind, body, and soul. We take pride in being one of the Bicol Region&apos;s most up-to-date beauty hubs.</p>
+          <p className="salon-eyebrow salon-eyebrow-gold">FOUNDER &amp; OWNER</p>
+          <h2 id="story-philosophy-title">Andrea Morado</h2>
+          <p>Andrea Morado founded Andrea&apos;s Aesthetic &amp; Wellness with a vision for beauty and self-care that feel welcoming and accessible to everyone, regardless of gender or budget.</p>
+          <p>At her salon in Daet, Andrea and her team offer signature treatments and packages. Their approach pairs skilled hands and modern equipment with time to listen and help each guest find the care that suits them.</p>
           <p className="salon-story-signoff">Thoughtful beauty, at your pace. <FlowerMark /></p>
           <Link className="salon-text-link salon-story-link" href="/services">Browse the service menu <span aria-hidden="true">→</span></Link>
+        </div>
+      </section>
+
+      <section className="salon-story-moments salon-section" aria-labelledby="story-moments-title">
+        <div className="salon-section-heading">
+          <h2 id="story-moments-title">Life at <em>Andrea&apos;s.</em></h2>
+        </div>
+        <div className="salon-story-moments-grid">
+          {storyPhotos.map(({ image, caption, alt }) => (
+            <figure key={caption}>
+              <Image src={image} alt={alt} sizes="(max-width: 700px) 90vw, (max-width: 1240px) 36vw, 470px" />
+              <figcaption>{caption}</figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 
@@ -44,13 +66,13 @@ export default function StoryPage() {
 
       <section className="salon-story-gallery salon-section" aria-labelledby="story-gallery-title">
         <div className="salon-section-heading">
-          <div><p className="salon-eyebrow salon-eyebrow-gold">A LOOK AROUND</p><h2 id="story-gallery-title">The feeling of <em>slowing down.</em></h2></div>
+          <div><p className="salon-eyebrow salon-eyebrow-gold">A LOOK AROUND</p><h2 id="story-gallery-title">Shop &amp; <em>interior gallery.</em></h2></div>
           <p>A few real details from the spaces where Andrea&apos;s team welcomes and cares for guests.</p>
         </div>
         <div className="salon-story-gallery-grid">
           <figure className="salon-gallery-photo salon-gallery-photo-tall"><img src="/shop/andreas-treatment-corridor.jpg" alt="A treatment corridor inside Andrea's salon" loading="lazy" /><figcaption>Room to pause</figcaption></figure>
-          <figure className="salon-gallery-photo"><img src="/shop/andreas-beauty-bar.jpg" alt="The salon beauty bar and nail display" loading="lazy" /><figcaption>Little details</figcaption></figure>
-          <figure className="salon-gallery-photo"><img src="/shop/andreas-training-display.jpg" alt="Certificates and product displays at Andrea's salon" loading="lazy" /><figcaption>Care and experience</figcaption></figure>
+          <figure className="salon-gallery-photo"><img src="/shop/andreas-reception-overview.jpg" alt="The salon reception and beauty bar" loading="lazy" /><figcaption>Reception &amp; beauty bar</figcaption></figure>
+          <figure className="salon-gallery-photo"><img src="/shop/andreas-treatment-room.jpg" alt="Beauty equipment in a salon treatment room" loading="lazy" /><figcaption>Treatment room</figcaption></figure>
         </div>
       </section>
 

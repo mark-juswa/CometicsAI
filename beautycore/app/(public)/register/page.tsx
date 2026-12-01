@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { UserPlus, AlertCircle, Loader2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { useAuth, roleHome } from '@/context/AuthContext';
@@ -9,6 +10,12 @@ import { AuthPageShell } from '@/components/auth-page-shell';
 import { normalizePhilippineMobile, validBirthday } from '@/lib/client-registration';
 
 export default function RegisterPage() {
+  return <Suspense fallback={null}><RegisterForm /></Suspense>;
+}
+
+function RegisterForm() {
+  const router = useRouter();
+  const continueToConsultation = useSearchParams().get('continue') === 'consultation';
   const { register } = useAuth();
 
   const [name, setName] = useState('');
@@ -49,12 +56,14 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       const result = await register({ name: name.trim(), birthday, address: address.trim(), phone: mobile, email: email.trim(), password, confirmPassword, smsPromoConsent });
-      const continuation = new URLSearchParams(window.location.search).get('continue');
+      if (result.user.role === 'client' && continueToConsultation) {
+        router.replace('/client/ai-consultation');
+        return;
+      }
       setPassword('');
       setConfirmPassword('');
       setComplete({ name: name.trim(), phone: mobile, smsStatus: result.smsStatus,
-        destination: result.user.role === 'client' && continuation === 'consultation'
-          ? '/client/ai-consultation' : roleHome[result.user.role] });
+        destination: roleHome[result.user.role] });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create your account.');
     } finally {
@@ -63,7 +72,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <AuthPageShell mode="register">
+    <AuthPageShell mode="register" continueToConsultation={continueToConsultation}>
       {complete ? (
         <div className="salon-auth-form salon-register-complete" role="status">
           <div className="salon-auth-form-icon"><CheckCircle2 size={22} aria-hidden="true" /></div>
@@ -214,7 +223,7 @@ export default function RegisterPage() {
 
           <p className="salon-auth-form-footnote">
             Already have an account?{' '}
-            <Link href="/login">
+            <Link href={continueToConsultation ? "/login?continue=consultation" : "/login"}>
               Sign in
             </Link>
           </p>

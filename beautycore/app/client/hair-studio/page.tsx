@@ -10,6 +10,7 @@ import {
   StudioPhoto,
   StudioResultShortcuts,
   StudioShell,
+  StudioStepActions,
   useCreateNewLook,
 } from "@/components/ai-studio";
 import {
@@ -210,6 +211,7 @@ export default function Home() {
         </StudioPanel>
         <StudioPanel
           id="styles-heading"
+          backTo="portrait-heading"
           number="02"
           title="Find your style"
           detail="Select the look you would like to preview."
@@ -277,15 +279,17 @@ export default function Home() {
               : "Upload a portrait and choose a style to continue."}
           </p>
         </div>
-        <button
-          type="button"
-          className="studio-primary-button"
-          disabled={!job.ready || !file || !selectedId || job.busy}
-          onClick={() => void onGenerate()}
-        >
-          {generating ? "Generating preview…" : "Generate preview"}{" "}
-          <span aria-hidden="true">✦</span>
-        </button>
+        <StudioStepActions backTo="styles-heading">
+          <button
+            type="button"
+            className="studio-primary-button"
+            disabled={!job.ready || !file || !selectedId || job.busy}
+            onClick={() => void onGenerate()}
+          >
+            {generating ? "Generating preview…" : "Generate preview"}{" "}
+            <span aria-hidden="true">✦</span>
+          </button>
+        </StudioStepActions>
       </section>
       {generateError && (
         <p role="alert" className="studio-alert">

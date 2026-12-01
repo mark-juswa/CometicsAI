@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { FlowerMark } from "@/components/salon-public-frame";
 import { ShopPhotoGallery } from "@/components/shop-photo-gallery";
-import { useAuth } from "@/context/AuthContext";
 import { serviceGroups } from "@/lib/services";
-import { formatPromotionExpiry, formatPromotionPeso, promotionDiscountLabel, promotionPriceExamples } from "@/lib/promotions";
+import { EditorialOffers } from "@/components/editorial-offers";
 import { useActivePromotions } from "@/lib/use-active-promotions";
 
 const serviceCardStyles = [
@@ -38,23 +36,11 @@ function BenefitIcon({ name }: { name: (typeof benefits)[number]["icon"] }) {
 }
 
 export default function Home() {
-  const { user } = useAuth();
-  const [trialEnabled, setTrialEnabled] = useState(false);
   const promotions = useActivePromotions();
-  const consultationHref = !user && trialEnabled ? "/try-consultation" : "/client/ai-consultation";
   const serviceCards = serviceCardStyles.map((card) => ({
     ...card,
     copy: serviceGroups.find((group) => group.id === card.id)?.intro ?? "Thoughtful treatments tailored to you.",
   }));
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/ai-trial/availability", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((result) => { if (active) setTrialEnabled(result?.enabled === true); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, []);
 
   return (
     <>
@@ -101,34 +87,7 @@ export default function Home() {
             <FlowerMark />
             <h2 id="salon-promotions-title">Seasonal rituals <em>&amp; offers.</em></h2>
           </div>
-          <div className="salon-promo-grid">
-            {promotions.map((promotion) => {
-              const examples = promotionPriceExamples(promotion, 2);
-              return (
-                <article className="salon-promo-card" key={promotion.id}>
-                  <div className="salon-promo-topline">
-                    <h3>{promotion.title}</h3>
-                    <strong>{promotionDiscountLabel(promotion)}</strong>
-                  </div>
-                  {promotion.description && <p>{promotion.description}</p>}
-                  <div className="salon-promo-services">
-                    <strong>Included treatments</strong>
-                    <span>{promotion.storewide ? "All active treatments" : promotion.eligibleServices.map((service) => service.name).join(" · ")}</span>
-                  </div>
-                  {examples.map(({ service, base, final, from }) => (
-                    <p className="salon-promo-price" key={service.id}>
-                      <span>{service.name}</span>
-                      <span><s>{formatPromotionPeso(base)}</s> <strong>{from && "From "}{formatPromotionPeso(final)}</strong></span>
-                    </p>
-                  ))}
-                  <div className="salon-promo-footer">
-                    <span>Until <time dateTime={promotion.expiresAt}>{formatPromotionExpiry(promotion.expiresAt)}</time></span>
-                    <Link href={`/booking?promo=${encodeURIComponent(promotion.id)}`}>Book with this offer <ArrowRight size={14} aria-hidden="true" /></Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <EditorialOffers promotions={promotions} />
         </section>
       )}
 
@@ -169,8 +128,8 @@ export default function Home() {
 
       <section className="salon-ai-feature" aria-labelledby="salon-ai-title">
   <FlowerMark className="salon-ai-flower" />
-  <div className="salon-banner-copy"><p className="salon-eyebrow">A LITTLE GUIDANCE, WHEN YOU NEED IT</p><h2 id="salon-ai-title">Wondering what might suit <em>you?</em></h2><p>Explore our AI consultation and continue into the existing style preview experience.</p></div>
-  <Link className="salon-button salon-button-bright" href={consultationHref}>Try AI consultation <ArrowRight size={15} aria-hidden="true" /></Link>
+  <div className="salon-banner-copy"><p className="salon-eyebrow">A LITTLE GUIDANCE, WHEN YOU NEED IT</p><h2 id="salon-ai-title">Wondering what might suit <em>you?</em></h2><p>Explore hair, makeup, and nail ideas in your personalized AI consultation.</p></div>
+  <Link className="salon-button salon-button-bright" href="/try-consultation" prefetch={false}>Try AI consultation <ArrowRight size={15} aria-hidden="true" /></Link>
 </section>
 <section className="salon-appointment-banner" aria-label="Make time for yourself">
         <FlowerMark className="salon-banner-flower" />

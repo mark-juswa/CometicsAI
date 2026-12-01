@@ -10,6 +10,7 @@ import {
   StudioPhoto,
   StudioResultShortcuts,
   StudioShell,
+  StudioStepActions,
   useCreateNewLook,
 } from "@/components/ai-studio";
 import {
@@ -211,6 +212,7 @@ export default function MakeupPage() {
         </StudioPanel>
         <StudioPanel
           id="makeup-styles-heading"
+          backTo="makeup-portrait-heading"
           number="02"
           title="Choose a makeup look"
           detail="Find a finish that suits your mood."
@@ -285,21 +287,23 @@ export default function MakeupPage() {
               : "Upload a portrait and choose a makeup style."}
           </p>
         </div>
-        <button
-          type="button"
-          className="studio-primary-button"
-          disabled={!job.ready || !file || !selectedId || job.busy}
-          onClick={() => void onGenerate()}
-        >
-          {generating
-            ? liveMode
-              ? "Generating makeup…"
-              : "Preparing preview…"
-            : liveMode
-              ? "Generate makeup"
-              : "Generate preview"}{" "}
-          <span aria-hidden="true">✦</span>
-        </button>
+        <StudioStepActions backTo="makeup-styles-heading">
+          <button
+            type="button"
+            className="studio-primary-button"
+            disabled={!job.ready || !file || !selectedId || job.busy}
+            onClick={() => void onGenerate()}
+          >
+            {generating
+              ? liveMode
+                ? "Generating makeup…"
+                : "Preparing preview…"
+              : liveMode
+                ? "Generate makeup"
+                : "Generate preview"}{" "}
+            <span aria-hidden="true">✦</span>
+          </button>
+        </StudioStepActions>
       </section>
       {generateError && (
         <p role="alert" className="studio-alert">

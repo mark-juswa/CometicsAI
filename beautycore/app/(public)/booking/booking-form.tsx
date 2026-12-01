@@ -34,6 +34,15 @@ export default function BookingForm() {
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
 
+  const [step, setStep] = useState<1 | 2>(1);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+
+  function moveToStep(next: 1 | 2) {
+    setError("");
+    setStep(next);
+    window.requestAnimationFrame(() => stepHeading.current?.focus());
+  }
+
   const lookId = searchParams.get("look");
   const promoId = searchParams.get("promo");
   const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
@@ -229,6 +238,15 @@ export default function BookingForm() {
     e.preventDefault();
     if (bookingLock.current) return;
     setError("");
+
+    if (step === 1) {
+      if (!serviceName) {
+        setError("Choose a treatment to continue.");
+        return;
+      }
+      moveToStep(2);
+      return;
+    }
 
     if (!user) {
       const bookingQuery = new URLSearchParams();
@@ -431,273 +449,288 @@ export default function BookingForm() {
 
           {catalogError && <p role="alert">{catalogError}</p>}
           <form onSubmit={handleSubmit} className="glass rounded-sm p-6">
-            {/* Category */}
-            <div className="mb-5">
-              <label className="mb-2 block text-[11px] font-medium text-secondary">
-                Service Category
-              </label>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {serviceGroups.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    disabled={!!appliedPromo && !appliedPromo.storewide && !catalog.some((service) => service.groupId === g.id && !!service.id && eligibleServiceIds?.has(service.id))}
-
-                    onClick={() => {
-                      setGroup(g);
-                      setServiceName("");
-                      setTime("");
-                      setStylistId("");
-                    }}
-                    className={`rounded-sm border px-4 py-2.5 text-left text-[13px] transition-colors ${
-                      group.id === g.id
-                        ? "border-gold/40 bg-gold/10 text-white"
-                        : "border-purple-light/15 text-muted hover:border-purple-light/40 disabled:cursor-not-allowed disabled:opacity-40"
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Service */}
-            <div className="mb-5">
-              <label
-                htmlFor="service"
-                className="mb-2 block text-[11px] font-medium text-secondary"
-              >
-                Service
-              </label>
-              <select
-                id="service"
-                value={serviceName}
-                onChange={(e) => {
-                  setServiceName(e.target.value);
-                  const selected = catalog.find(
-                    (s) => s.name === e.target.value,
-                  );
-                  const category = serviceGroups.find(
-                    (g) => g.id === selected?.groupId,
-                  );
-                  if (category) setGroup(category);
-                  setTime("");
-                  setStylistId("");
-                }}
-                required
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
-              >
-                <option value="">Choose a service</option>
-                {serviceOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {serviceName && (
-              <p className="mb-5 text-sm text-secondary">
-                {(() => { const service = catalog.find((s) => s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
-              </p>
-            )}
-            {/* Aesthetician selection */}
-            <div className="mb-5">
-              <label
-                htmlFor="stylist"
-                className="mb-2 block text-[11px] font-medium text-secondary"
-              >
-                <User size={13} className="mr-1 inline" />
-                Preferred Aesthetician (optional)
-              </label>
-              <select
-                id="stylist"
-                value={stylistId}
-                onChange={(e) => {
-                  setStylistId(e.target.value);
-                  setTime("");
-                }}
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
-              >
-                <option value="">No preference</option>
-                {stylistsLoading && (
-                  <option disabled>Checking qualified aestheticians…</option>
-                )}
-                {!stylistsLoading && serviceName && stylists.length === 0 && (
-                  <option disabled>
-                    No qualified aestheticians available at this time
-                  </option>
-                )}
-                {stylists.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-xs text-muted">
-                An available aesthetician confirms your booking automatically.
-                Choosing no preference sends a pending request for salon
-                assignment.
-              </p>
-            </div>
-
-            {/* Date */}
-            <div className="mb-5 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="date"
-                  className="mb-2 block text-[11px] font-medium text-secondary"
-                >
-                  <Calendar size={13} className="mr-1 inline" />
-                  Date (Philippine time)
+            <h2 ref={stepHeading} tabIndex={-1} className="mb-5 font-serif text-2xl text-white">
+              {step === 1 ? "Choose a treatment" : "Choose your appointment time"}
+            </h2>
+            <fieldset hidden={step !== 1} disabled={step !== 1} className="min-w-0">
+              {/* Category */}
+              <div className="mb-5">
+                <label className="mb-2 block text-[11px] font-medium text-secondary">
+                  Service Category
                 </label>
-                <input
-                  id="date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    setTime("");
-                  }}
-                  min={salonDay()}
-                  required
-                  className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="time"
-                  className="mb-2 block text-[11px] font-medium text-secondary"
-                >
-                  <Clock size={13} className="mr-1 inline" />
-                  Time
-                </label>
-                <select
-                  id="time"
-                  aria-label="Time"
-                  value={time}
-                  onChange={(event) => setTime(event.target.value)}
-                  required
-                  disabled={
-                    !date || !serviceName || slotsLoading || !!slotsError
-                  }
-                  className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white disabled:opacity-50"
-                >
-                  <option value="">
-                    {slotsLoading
-                      ? "Checking available times…"
-                      : "Choose an available time"}
-                  </option>
-                  {slots.map((slot) => (
-                    <option
-                      key={slot.time}
-                      value={slot.time}
-                      disabled={!slot.available}
-                    >
-                      {new Date(
-                        salonDateTime(date, slot.time),
-                      ).toLocaleTimeString("en-PH", {
-                        hour: "numeric",
-                        minute: "2-digit",
-                        timeZone: "Asia/Manila",
-                      })}
-                      {slot.available ? "" : " · Unavailable"}
-                    </option>
-                  ))}
-                </select>
-                <div
-                  className="mt-3 flex flex-wrap gap-2"
-                  role="group"
-                  aria-label="Available appointment times"
-                >
-                  {slots.map((slot) => (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {serviceGroups.map((g) => (
                     <button
-                      key={slot.time}
+                      key={g.id}
                       type="button"
-                      disabled={!slot.available || slotsLoading}
-                      aria-pressed={time === slot.time}
-                      onClick={() => setTime(slot.time)}
-                      className={
-                        time === slot.time
-                          ? "rounded border border-gold bg-gold px-3 py-2 text-black"
-                          : "rounded border border-purple-light/30 px-3 py-2 text-white disabled:opacity-30"
-                      }
+                      disabled={!!appliedPromo && !appliedPromo.storewide && !catalog.some((service) => service.groupId === g.id && !!service.id && eligibleServiceIds?.has(service.id))}
+
+                      onClick={() => {
+                        setGroup(g);
+                        setServiceName("");
+                        setTime("");
+                        setStylistId("");
+                      }}
+                      className={`rounded-sm border px-4 py-2.5 text-left text-[13px] transition-colors ${
+                        group.id === g.id
+                          ? "border-gold/40 bg-gold/10 text-white"
+                          : "border-purple-light/15 text-muted hover:border-purple-light/40 disabled:cursor-not-allowed disabled:opacity-40"
+                      }`}
                     >
-                      {slot.time}
+                      {g.label}
                     </button>
                   ))}
                 </div>
-                {slotsLoading && <p role="status">Checking available times…</p>}
-                <p className="mt-2 text-xs text-muted">
-                  Every appointment reserves 1 hour and 30 minutes. Choose a
-                  aesthetician and date to see their available times.
+              </div>
+
+              {/* Service */}
+              <div className="mb-5">
+                <label
+                  htmlFor="service"
+                  className="mb-2 block text-[11px] font-medium text-secondary"
+                >
+                  Service
+                </label>
+                <select
+                  id="service"
+                  value={serviceName}
+                  onChange={(e) => {
+                    setServiceName(e.target.value);
+                    const selected = catalog.find(
+                      (s) => s.name === e.target.value,
+                    );
+                    const category = serviceGroups.find(
+                      (g) => g.id === selected?.groupId,
+                    );
+                    if (category) setGroup(category);
+                    setTime("");
+                    setStylistId("");
+                  }}
+                  required
+                  className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
+                >
+                  <option value="">Choose a service</option>
+                  {serviceOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {serviceName && (
+                <p className="mb-5 text-sm text-secondary">
+                  {(() => { const service = catalog.find((s) => s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
                 </p>
-                {slotsError && (
-                  <p role="alert" className="mt-2 text-xs text-error">
-                    {slotsError}{" "}
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={() => setSlotRevision((value) => value + 1)}
-                    >
-                      Retry available times
-                    </button>
+              )}
+              {/* Aesthetician selection */}
+              <div className="mb-5">
+                <label
+                  htmlFor="stylist"
+                  className="mb-2 block text-[11px] font-medium text-secondary"
+                >
+                  <User size={13} className="mr-1 inline" />
+                  Preferred Aesthetician (optional)
+                </label>
+                <select
+                  id="stylist"
+                  value={stylistId}
+                  onChange={(e) => {
+                    setStylistId(e.target.value);
+                    setTime("");
+                  }}
+                  className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
+                >
+                  <option value="">No preference</option>
+                  {stylistsLoading && (
+                    <option disabled>Checking qualified aestheticians…</option>
+                  )}
+                  {!stylistsLoading && serviceName && stylists.length === 0 && (
+                    <option disabled>
+                      No qualified aestheticians available at this time
+                    </option>
+                  )}
+                  {stylists.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-2 text-xs text-muted">
+                  An available aesthetician confirms your booking automatically.
+                  Choosing no preference sends a pending request for salon
+                  assignment.
+                </p>
+              </div>
+
+            </fieldset>
+            <fieldset hidden={step !== 2} disabled={step !== 2} className="min-w-0">
+              <p className="mb-5 text-sm text-secondary">{serviceName}</p>
+
+              {/* Date */}
+              <div className="mb-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="date"
+                    className="mb-2 block text-[11px] font-medium text-secondary"
+                  >
+                    <Calendar size={13} className="mr-1 inline" />
+                    Date (Philippine time)
+                  </label>
+                  <input
+                    id="date"
+                    type="date"
+                    value={date}
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      setTime("");
+                    }}
+                    min={salonDay()}
+                    required
+                    className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="time"
+                    className="mb-2 block text-[11px] font-medium text-secondary"
+                  >
+                    <Clock size={13} className="mr-1 inline" />
+                    Time
+                  </label>
+                  <select
+                    id="time"
+                    aria-label="Time"
+                    value={time}
+                    onChange={(event) => setTime(event.target.value)}
+                    required
+                    disabled={
+                      !date || !serviceName || slotsLoading || !!slotsError
+                    }
+                    className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white disabled:opacity-50"
+                  >
+                    <option value="">
+                      {slotsLoading
+                        ? "Checking available times…"
+                        : "Choose an available time"}
+                    </option>
+                    {slots.map((slot) => (
+                      <option
+                        key={slot.time}
+                        value={slot.time}
+                        disabled={!slot.available}
+                      >
+                        {new Date(
+                          salonDateTime(date, slot.time),
+                        ).toLocaleTimeString("en-PH", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          timeZone: "Asia/Manila",
+                        })}
+                        {slot.available ? "" : " · Unavailable"}
+                      </option>
+                    ))}
+                  </select>
+                  <div
+                    className="mt-3 flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Available appointment times"
+                  >
+                    {slots.map((slot) => (
+                      <button
+                        key={slot.time}
+                        type="button"
+                        disabled={!slot.available || slotsLoading}
+                        aria-pressed={time === slot.time}
+                        onClick={() => setTime(slot.time)}
+                        className={
+                          time === slot.time
+                            ? "rounded border border-gold bg-gold px-3 py-2 text-black"
+                            : "rounded border border-purple-light/30 px-3 py-2 text-white disabled:opacity-30"
+                        }
+                      >
+                        {slot.time}
+                      </button>
+                    ))}
+                  </div>
+                  {slotsLoading && <p role="status">Checking available times…</p>}
+                  <p className="mt-2 text-xs text-muted">
+                    Every appointment reserves 1 hour and 30 minutes. Choose a
+                    aesthetician and date to see their available times.
                   </p>
-                )}
-                {date &&
-                  serviceName &&
-                  !slotsLoading &&
-                  !slotsError &&
-                  !slots.some((slot) => slot.available) && (
-                    <p role="status" className="mt-2 text-xs text-warning">
-                      No available times for this date and aesthetician. Choose
-                      another date or aesthetician.
+                  {slotsError && (
+                    <p role="alert" className="mt-2 text-xs text-error">
+                      {slotsError}{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => setSlotRevision((value) => value + 1)}
+                      >
+                        Retry available times
+                      </button>
                     </p>
                   )}
+                  {date &&
+                    serviceName &&
+                    !slotsLoading &&
+                    !slotsError &&
+                    !slots.some((slot) => slot.available) && (
+                      <p role="status" className="mt-2 text-xs text-warning">
+                        No available times for this date and aesthetician. Choose
+                        another date or aesthetician.
+                      </p>
+                    )}
+                </div>
               </div>
-            </div>
 
-            {/* Notes */}
-            <div className="mb-6">
-              <label
-                htmlFor="notes"
-                className="mb-2 block text-[11px] font-medium text-secondary"
-              >
-                Special Requests (optional)
-              </label>
-              <textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                maxLength={1000}
-                className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
-                placeholder="Allergies, preferences, or anything we should know…"
-              />
-            </div>
+              {/* Notes */}
+              <div className="mb-6">
+                <label
+                  htmlFor="notes"
+                  className="mb-2 block text-[11px] font-medium text-secondary"
+                >
+                  Special Requests (optional)
+                </label>
+                <textarea
+                  id="notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  maxLength={1000}
+                  className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+                  placeholder="Allergies, preferences, or anything we should know…"
+                />
+              </div>
 
-            <button
-              type="submit"
-              disabled={
-                loading ||
-                slotsLoading ||
-                (!!user &&
-                  (lookLoading || (!!lookId && (!look || !!lookError))))
-              }
-              className="flex w-full items-center justify-center gap-2 bg-gold px-6 py-3 text-[11px] font-semibold uppercase tracking-[2px] text-card transition-all hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <Loader2 size={14} className="animate-spin" />
-                  Booking…
-                </>
-              ) : (
-                "Confirm Booking"
+            </fieldset>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {step === 2 && (
+                <button type="button" className="salon-booking-back" disabled={loading} onClick={() => moveToStep(1)}>← Back</button>
               )}
-            </button>
+              <button
+                type="submit"
+                disabled={step === 1 ? !serviceName :
+                  loading ||
+                  slotsLoading ||
+                  (!!user &&
+                    (lookLoading || (!!lookId && (!look || !!lookError))))
+                }
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 bg-gold px-6 py-3 text-[11px] font-semibold uppercase tracking-[2px] text-card transition-all hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {step === 1 ? "Continue to appointment time" : loading ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    Booking…
+                  </>
+                ) : (
+                  "Confirm Booking"
+                )}
+              </button>
 
-            {!user && (
+            </div>
+
+            {step === 2 && !user && (
               <p className="mt-4 text-center text-[12px] text-muted">
                 You&apos;ll be asked to sign in before confirming.
               </p>

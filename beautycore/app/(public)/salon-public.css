@@ -186,23 +186,8 @@
 .salon-promo-heading > svg { width: 32px; height: 32px; flex: none; color: #9e7b3c; }
 .salon-promo-heading h2 { margin: 0; color: #4b1d52; font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.65rem, 3.5vw, 2.8rem); font-weight: 500; line-height: 1.1; }
 .salon-promo-heading h2 em { color: #846b38; }
-.salon-promo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
-.salon-promo-card { display: flex; flex-direction: column; gap: 13px; border: 1px solid rgb(158 123 60 / 52%); border-radius: 16px; background: #faf8f5; padding: clamp(14px, 2.5vw, 24px); overflow-wrap: anywhere; }
-.salon-promo-topline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.salon-promo-topline > strong { border: 1px solid rgb(158 123 60 / 45%); border-radius: 999px; background: #f5eedf; padding: 6px 10px; color: #725a27; font-size: .76rem; white-space: nowrap; }
-.salon-promo-card h3 { margin: 0; color: #4b1d52; font-family: Georgia, 'Times New Roman', serif; font-size: 1.5rem; font-weight: 500; }
-.salon-promo-card > p { margin: 0; color: #67576c; font-size: .84rem; line-height: 1.6; }
-.salon-promo-services { display: grid; gap: 4px; color: #4b1d52; font-size: .75rem; }
-.salon-promo-services span { color: #67576c; line-height: 1.6; }
-.salon-promo-price { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-top: 1px solid #eadfea; padding-top: 8px; font-size: .78rem !important; }
-.salon-promo-price s { margin-right: 5px; color: #67576c; }
-.salon-promo-price strong { color: #4b1d52; }
-.salon-promo-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; border-top: 1px solid #eadfea; padding-top: 13px; }
-.salon-promo-footer > span { color: #716575; font-size: .72rem; }
-.salon-promo-footer a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 999px; background: #4b1d52; padding: 9px 15px; color: #faf8f5 !important; font-size: .78rem; font-weight: 650; }
 @media (max-width: 640px) {
   .salon-promo-heading { gap: 10px; }
-  .salon-promo-footer { align-items: flex-start; flex-direction: column; }
 }
 .salon-public-main .salon-story-gallery-grid img,
 .salon-public-main .salon-visit-gallery img { border: 1px solid #d4bc8b; border-radius: 4px; }

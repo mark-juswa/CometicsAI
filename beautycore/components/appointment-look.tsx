@@ -56,7 +56,7 @@ export function AppointmentLookPreview({ look }: { look: AppointmentLook | null 
               className="studio-secondary-button"
               onClick={() => ref.current?.close()}
             >
-              Close preview
+              ← Back
             </button>
           </div>
           <div className="relative h-[65vh]">

@@ -55,11 +55,16 @@
 .salon-text-link span { color: inherit; font-size: 16px; }
 .salon-hero-note { display: flex; align-items: center; gap: 10px; margin: 26px 0 0; color: #9a7fa0; font-size: 10px; }
 .salon-hero-note span { color: var(--salon-gold); font-size: 17px; }
+.salon-hero-feature-link { display: inline-flex; align-items: center; gap: 9px; margin-top: 13px; border-bottom: 1px solid #c9ae78; color: var(--salon-plum); font-size: 11px; line-height: 1.8; text-decoration: none; }
+.salon-hero-feature-link:hover { color: var(--salon-purple); }
+.salon-hero-feature-link:focus-visible { outline: 2px solid var(--salon-gold); outline-offset: 4px; }
 .salon-hero-visual { position: relative; min-width: 0; width: 100%; height: 488px; margin: 0 auto; }
 .salon-hero-photo-frame { position: absolute; z-index: 1; inset: 13px 23px 13px 25px; overflow: hidden; border: 1px solid #eadcc5; border-radius: 155px 155px 17px 17px; background: #e4d5cb; }
 .salon-hero-photo-frame::before { position: absolute; z-index: 1; inset: 0; border: 9px solid #f1e8ec99; border-radius: inherit; content: ""; pointer-events: none; }
 .salon-hero-photo-frame img, .salon-story-visual > img, .salon-service-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .salon-hero-photo-frame img { object-position: 50% 42%; }
+.salon-hero-video-frame { background: #2e1036; }
+.salon-hero-facebook-video { display: block; width: 100%; height: 100%; border: 0; }
 .salon-hero-outline { position: absolute; inset: 3px 0 0 15px; border: 1px solid #dbcbe0; border-radius: 170px 170px 20px 20px; }
 .salon-care-seal { position: absolute; z-index: 3; left: -8px; bottom: -6px; display: flex; width: 111px; height: 111px; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 1px solid #e4d3b5; border-radius: 50%; background: #fffdf8; box-shadow: 0 3px 8px #3a1c3a12; color: var(--salon-purple); font: 14px Georgia, "Times New Roman", serif; transform: rotate(-8deg); }
 .salon-care-seal::before { position: absolute; inset: -7px; border: 1px solid #ffffffc7; border-radius: 50%; content: ""; }

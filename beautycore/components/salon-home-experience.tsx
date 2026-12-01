@@ -24,6 +24,9 @@ const benefits = [
   { icon: "sprig", title: "Feel-good beauty", copy: "Leave glowing, inside and out" },
 ] as const;
 
+const featuredReelUrl = "https://www.facebook.com/reel/1444675277397137/";
+const featuredReelEmbedUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(featuredReelUrl)}&show_text=false&width=500`;
+
 function BenefitIcon({ name }: { name: (typeof benefits)[number]["icon"] }) {
   const paths = {
     award: <><circle cx="12" cy="8" r="5.5" /><path d="m8.5 12-1 8 4.5-2.5 4.5 2.5-1-8" /><path d="m10 8 1.3 1.3L14 6.8" /></>,
@@ -67,10 +70,20 @@ export default function Home() {
               {promotions.length > 0 && <a className="salon-text-link" href="#salon-promotions">View current offers <span aria-hidden="true">↓</span></a>}
             </div>
             <p className="salon-hero-note"><span aria-hidden="true" /> A personal touch. A beautiful difference.</p>
+            <a className="salon-hero-feature-link" href={featuredReelUrl} target="_blank" rel="noopener noreferrer">Watch the salon feature on Facebook <span aria-hidden="true">↗</span></a>
           </div>
           <div className="salon-hero-visual">
             <div className="salon-hero-outline" aria-hidden="true" />
-            <div className="salon-hero-photo-frame"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=1300&q=90" alt="A woman enjoying a quiet self-care moment" /></div>
+            <div className="salon-hero-photo-frame salon-hero-video-frame">
+              <iframe
+                className="salon-hero-facebook-video"
+                title="Vlogger feature of Andrea's Aesthetic & Wellness Hub"
+                src={featuredReelEmbedUrl}
+                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            </div>
             <div className="salon-care-seal"><FlowerMark /><span>A little care.</span><em>A natural glow.</em></div>
           </div>
           <p className="salon-vertical-note" aria-hidden="true">BEAUTY TO FEEL GOOD · MADE FOR YOU</p>

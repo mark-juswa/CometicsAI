@@ -1,5 +1,7 @@
 # Current state
 
+1 December 2026 homepage polish: Restored the wide arched Reel surround with more height and a desktop care seal beside the full portrait player. Corrected a merged CSS selector that applied the dark button background to public headings. Verified the heading and button declarations, arch, and player aspect ratio by parsing the stylesheet. Live playback remains NEEDS VERIFICATION.
+
 1 December 2026 Reel framing: Replaced the clipped arched homepage embed with a responsive 9:16 player and a gold frame. The Facebook width parameter follows the measured player width, and the decorative seal is now a caption beneath the controls. Typecheck and diff checks passed. Playback on the live site remains NEEDS VERIFICATION.
 
 1 December 2026 homepage service photography: Replaced the four Signature Rituals stock photos with the supplied Hair Design, Nail Studio, Face & Skin, and Spa & Wellness photos. The cards use local responsive images with their existing frames and links. Typecheck and git diff --check passed.

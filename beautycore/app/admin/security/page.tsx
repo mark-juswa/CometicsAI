@@ -12,6 +12,7 @@ import {
   KeyRound,
   CheckCircle,
   AlertCircle,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { PageHeader, Card, EmptyState, Skeleton, formatDate } from '@/components/ui';
@@ -69,7 +70,22 @@ export default function AdminSecurityPage() {
       });
     } finally {
       setBusy(null);
-      setTimeout(() => setNotice(null), 4000);
+    }
+  };
+
+  const deleteAccount = async (account: UserRow) => {
+    if (!confirm(`Permanently delete the account for ${account.name} (${account.email})? This cannot be undone.`)) return;
+
+    setBusy(account.id);
+    setNotice(null);
+    try {
+      await businessRequest(`/api/users?id=${encodeURIComponent(account.id)}`, { method: 'DELETE' });
+      setRows((current) => current.filter((row) => row.id !== account.id));
+      setNotice({ kind: 'ok', text: `Account deleted for ${account.name}.` });
+    } catch (error) {
+      setNotice({ kind: 'err', text: error instanceof Error ? error.message : 'Could not delete the account.' });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -99,6 +115,7 @@ export default function AdminSecurityPage() {
 
       {notice && (
         <motion.div
+          role={notice.kind === 'err' ? 'alert' : 'status'}
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           className={`mb-6 flex items-center gap-2 rounded-sm border p-4 text-[13px] ${
@@ -187,7 +204,7 @@ export default function AdminSecurityPage() {
             <table className="w-full min-w-[640px]">
               <thead>
                 <tr className="border-b border-purple-light/15">
-                  {['User', 'Role', 'Bookings', 'Joined', 'Change Role'].map((h) => (
+                  {['User', 'Role', 'Bookings', 'Joined', 'Change Role', 'Actions'].map((h) => (
                     <th
                       key={h}
                       className="pb-3 text-left text-[10px] font-semibold uppercase tracking-[1.5px] text-muted"
@@ -235,7 +252,7 @@ export default function AdminSecurityPage() {
                             <select
                               value={u.role}
                               onChange={(e) => changeRole(u.id, e.target.value as UserRole)}
-                              disabled={busy === u.id}
+                              disabled={busy !== null}
                               className="rounded-sm border border-purple-light/20 bg-surface/40 px-2.5 py-1.5 text-[11px] text-white focus:border-purple-light focus:outline-none disabled:opacity-50"
                             >
                               {(u.role === 'stylist' ? ['stylist'] : ['client', 'admin'] as UserRole[]).map((r) => (
@@ -248,6 +265,20 @@ export default function AdminSecurityPage() {
                               <Loader2 size={12} className="animate-spin text-gold" />
                             )}
                           </span>
+                        )}
+                      </td>
+                      <td className="py-3.5">
+                        {!isSelf && u.role !== 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => void deleteAccount(u)}
+                            disabled={busy !== null}
+                            aria-label={`Delete account for ${u.name}`}
+                            className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-md border border-error/30 px-2.5 text-[11px] text-error hover:bg-error/10 disabled:opacity-50"
+                          >
+                            <Trash2 size={13} aria-hidden="true" />
+                            Delete account
+                          </button>
                         )}
                       </td>
                     </tr>

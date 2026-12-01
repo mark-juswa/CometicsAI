@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
 import { eq, sql, desc } from 'drizzle-orm';
-import { db } from '@/db';
-import { users, userRoleEnum, appointments, type UserRole } from '@/db/schema';
+import { databaseSql, db } from '@/db';
+import { users, userRoleEnum, type UserRole } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
+import { BusinessError, UUID, mutationOrigin, object } from '@/lib/business/core';
 
 /**
  * GET /api/users — directory for admin screens.
@@ -103,5 +104,49 @@ export async function PATCH(req: Request) {
   } catch (error) {
     console.error('[api/users PATCH]', error);
     return NextResponse.json({ error: 'Could not update user.' }, { status: 500 });
+  }
+}
+
+/** DELETE /api/users?id=... — remove a client or aesthetician with no linked history. */
+export async function DELETE(req: Request) {
+  const linkedRecords = 'This account has linked records and cannot be deleted.';
+  try {
+    const session = await requireRole(['admin']);
+    if (!session) return NextResponse.json({ error: 'Admins only.' }, { status: 403 });
+    mutationOrigin(req, process.env.RENDER_EXTERNAL_URL);
+
+    const id = new URL(req.url).searchParams.get('id');
+    if (!id || !UUID.test(id))
+      return NextResponse.json({ error: 'Invalid account ID.' }, { status: 400 });
+    if (id.toLowerCase() === session.userId.toLowerCase())
+      return NextResponse.json({ error: 'You cannot delete your own account.' }, { status: 403 });
+
+    // Take the user row lock before checking linked rows so concurrent FK inserts
+    // cannot enter between the history check and a cascading delete.
+    const [targets, deleted] = await databaseSql.transaction([
+      databaseSql.query('SELECT role FROM users WHERE id = $1 FOR UPDATE', [id]),
+      databaseSql.query(`
+        DELETE FROM users
+        WHERE id = $1 AND role IN ('client', 'stylist')
+          AND NOT EXISTS (
+            SELECT 1 FROM appointments WHERE client_id = $1 OR stylist_id = $1
+          )
+          AND NOT EXISTS (SELECT 1 FROM ai_generations WHERE client_id = $1)
+        RETURNING id
+      `, [id]),
+    ], { isolationLevel: 'ReadCommitted' });
+
+    if (deleted.length) return NextResponse.json({ deleted: true });
+    if (!targets.length) return NextResponse.json({ error: 'Account not found.' }, { status: 404 });
+    if (targets[0].role === 'admin')
+      return NextResponse.json({ error: 'Administrator accounts cannot be deleted here.' }, { status: 403 });
+    return NextResponse.json({ error: linkedRecords }, { status: 409 });
+  } catch (error) {
+    if (error instanceof BusinessError)
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    if (object(error) && error.code === '23503')
+      return NextResponse.json({ error: linkedRecords }, { status: 409 });
+    console.error('[api/users DELETE]', error);
+    return NextResponse.json({ error: 'Could not delete the account.' }, { status: 500 });
   }
 }

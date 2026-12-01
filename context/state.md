@@ -1,5 +1,7 @@
 # Current state
 
+1 December 2026 Admin Security account deletion: Admins can confirm permanent deletion of client and aesthetician accounts with no protected linked records. The API enforces same-origin and admin access, protects administrator accounts, and locks the target before checking for bookings and saved looks. A local PostgreSQL fixture verified deletion and record protection. No migration is needed and live deployment remains NEEDS VERIFICATION.
+
 1 December 2026 portal dialog contrast: Separated the dim backdrop from solid ivory dialog panels across booking details, aesthetician account and service dialogs, inventory, and studio previews and camera views. A computed-style check reproduced the original translucent booking panel and verified six corrected dialog surfaces. Typecheck passed. Deployed browser rendering remains NEEDS VERIFICATION.
 
 1 December 2026 web control contrast: Shared light native-control styling now covers BeautyCore's public pages, authentication screens, portal pages and dialogs, and the standalone web studio. Form fields use alabaster and plum, and visible file inputs use an ivory label on a plum picker button. Paired action colors were corrected in booking, booking notifications, portal tabs and badges, and studio and consultation controls. BeautyCore typecheck, Tailwind stylesheet compilation, and the sampled text contrast ratios passed. The failing business UI cases also failed on the unchanged baseline. Browser rendering remains NEEDS VERIFICATION.

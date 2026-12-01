@@ -34,6 +34,37 @@
   color: var(--portal-ink);
 }
 
+@media (max-width: 1023px) {
+  .dashboard-theme .portal-header-stack {
+    position: sticky;
+    top: 0;
+    z-index: 45;
+    flex-shrink: 0;
+  }
+}
+
+/* Preserve access to wide tables without expanding the portal itself. */
+.dashboard-theme .portal-table-scroll,
+.dashboard-theme .promo-admin-table-scroll,
+.dashboard-theme .overflow-x-auto {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dashboard-theme .business-filters label {
+  min-width: min(150px, 100%);
+}
+
+@media (max-width: 420px) {
+  .dashboard-theme .portal-metrics,
+  .dashboard-theme .finance-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme .promo-admin-filter-label {
+    min-width: min(190px, 100%);
+  }
+}
+
 .dashboard-theme h1,
 .dashboard-theme h2,
 .dashboard-theme h3,

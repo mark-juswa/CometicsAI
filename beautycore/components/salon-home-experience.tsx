@@ -137,7 +137,7 @@ export default function Home() {
         <div className="salon-service-grid">
           {serviceCards.map((service) => <article className="salon-service-card" key={service.title}>
             <Link className={`salon-service-image salon-service-image-${service.shape}`} href={`/services#${service.id}`} aria-label={`Explore ${service.title}`}>
-              <Image src={service.image} alt={service.alt} sizes="(max-width: 700px) 50vw, (max-width: 1240px) 25vw, 300px" />
+              <Image src={service.image} alt={service.alt} sizes="(max-width: 420px) calc(100vw - 36px), (max-width: 1000px) 50vw, (max-width: 1240px) 25vw, 300px" />
             </Link>
             <p className="salon-card-kicker"><span>{service.number}</span> &nbsp; {service.category}</p>
             <h3>{service.title}</h3><p className="salon-service-copy">{service.copy}</p>

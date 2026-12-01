@@ -126,7 +126,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-purple-light/15 bg-card px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-purple-light/15 bg-card px-4 py-2 lg:hidden">
         <span className="font-serif text-sm font-semibold tracking-[2px] text-white">
           ANDREA&apos;S
         </span>
@@ -134,7 +134,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
           onClick={() => setOpen(true)}
           aria-label="Open navigation"
           aria-expanded={open}
-          className="p-1 text-white"
+          className="grid h-11 w-11 shrink-0 place-items-center text-white"
         >
           <Menu size={20} />
         </button>
@@ -161,7 +161,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'tween', duration: 0.25, ease: 'easeOut' }}
-              className="fixed left-0 top-0 z-50 h-dvh w-64 border-r border-purple-light/15 bg-card lg:hidden"
+              className="fixed left-0 top-0 z-50 h-dvh w-64 max-w-[calc(100%-1rem)] border-r border-purple-light/15 bg-card lg:hidden"
             >
               <button
                 onClick={() => setOpen(false)}

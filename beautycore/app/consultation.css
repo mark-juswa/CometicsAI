@@ -1314,3 +1314,10 @@
 
 .consultation-workspace .cc-header-actions { flex-wrap: wrap; gap: 12px; }
 .consultation-workspace .cc-result-actions { gap: 12px; }
+
+@media (max-width: 440px) {
+  .consultation-workspace .cc-header { grid-template-columns: minmax(0, 1fr); }
+  .consultation-workspace .cc-header-actions { justify-content: flex-start; }
+  .consultation-workspace .cc-breadcrumb { flex-wrap: wrap; }
+  .consultation-workspace .cc-result-actions > * { flex-basis: 100%; }
+}

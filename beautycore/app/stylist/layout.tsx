@@ -12,9 +12,11 @@ export default function StylistLayout({
   return (
     <ProtectedRoute role="stylist">
       <div className="dashboard-theme dashboard-theme-aesthetician min-h-screen">
-        <StylistSidebar />
-        <BookingNotifications />
-        <div className="pt-16 lg:pl-60">
+        <div className="portal-header-stack">
+          <StylistSidebar />
+          <BookingNotifications />
+        </div>
+        <div className="lg:pl-60 lg:pt-16">
           <main className="management-shell min-w-0 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
             {children}
           </main>

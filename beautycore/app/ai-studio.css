@@ -354,3 +354,17 @@
 }
 .studio-panel-back { margin-bottom: 12px; }
 .studio-panel-back .studio-step-actions { margin-top: 0; }
+
+@media (max-width: 420px) {
+  .dashboard-theme .studio-page-portal .studio-main { padding-inline: 10px; }
+  .dashboard-theme .studio-page-portal .studio-panel { padding: 12px; }
+  .studio-nail-grid,
+  .studio-result-actions { grid-template-columns: minmax(0, 1fr); }
+  .studio-result-header { flex-wrap: wrap; }
+  .studio-hero h1 { overflow-wrap: anywhere; }
+}
+
+@media (max-height: 500px) {
+  .studio-processing-backdrop { overflow-y: auto; place-items: start center; }
+  .studio-result-image .studio-photo { height: 36dvh; }
+}

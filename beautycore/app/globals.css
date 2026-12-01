@@ -279,3 +279,13 @@
 .salon-auth-exit:focus-visible { outline-color: #df2e87; }
 .salon-auth-form-footnote a { text-decoration-color: #df2e87; }
 .salon-auth-staff-access > i { background: #df2e87; }
+
+@media (max-width: 700px) {
+  .salon-auth-form-content .salon-auth-input {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .salon-auth-switch { max-width: 100%; }
+  .salon-auth-switch a { min-width: 0; flex: 1 1 auto; }
+}

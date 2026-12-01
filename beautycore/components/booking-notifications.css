@@ -1,23 +1,20 @@
 .booking-notification-bar {
-  position: fixed;
-  top: 54px;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: 35;
-  height: 64px;
+  min-height: 56px;
   background: #20122ff5;
   backdrop-filter: blur(16px);
   border-bottom: 1px solid #b58bd940;
   color: #fff;
 }
 .booking-notification-inner {
-  height: 64px;
+  min-height: 56px;
   max-width: 1600px;
   margin: auto;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 0 24px;
+  padding: 6px clamp(10px, 4vw, 24px);
 }
 .booking-notification-bell {
   position: relative;
@@ -46,7 +43,7 @@
 .booking-notification-list {
   position: absolute;
   right: 16px;
-  top: 72px;
+  top: calc(100% + 8px);
   width: min(440px, calc(100vw - 32px));
   border: 1px solid #a880c459;
   border-radius: 14px;
@@ -76,10 +73,19 @@
 }
 @media (min-width: 1024px) {
   .booking-notification-bar {
+    position: fixed;
     top: 0;
     left: 240px;
+    right: 0;
   }
   .booking-notification-inner {
+    min-height: 64px;
     padding-inline: 40px;
   }
+}
+
+@media (max-width: 380px) {
+  .booking-notification-inner { gap: 8px; }
+  .booking-notification-inner > svg { display: none; }
+  .booking-notification-list { inset-inline: 8px; width: auto; }
 }

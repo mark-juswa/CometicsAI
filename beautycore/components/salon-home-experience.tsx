@@ -1,18 +1,24 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { FlowerMark } from "@/components/salon-public-frame";
 import { ShopPhotoGallery } from "@/components/shop-photo-gallery";
 import { serviceGroups } from "@/lib/services";
 import { EditorialOffers } from "@/components/editorial-offers";
 import { useActivePromotions } from "@/lib/use-active-promotions";
+import hairPhoto from "@/public/shop/signature-hair.jpg";
+import nailsPhoto from "@/public/shop/signature-nails.jpg";
+import facePhoto from "@/public/shop/signature-face-and-skin.jpg";
+import spaPhoto from "@/public/shop/signature-spa.jpg";
 
 const serviceCardStyles = [
-  { id: "hair-design", number: "01", category: "A GOOD HAIR DAY, EVERY DAY", title: "Hair Design", image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=900&q=85", alt: "Illustrative hair styling scene", shape: "arch" },
-  { id: "nail-studio", number: "02", category: "THE LITTLE DETAILS MATTER", title: "Nail Studio", image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&w=900&q=85", alt: "Illustrative manicure detail", shape: "soft" },
-  { id: "face-laser", number: "03", category: "LET YOUR NATURAL GLOW SHOW", title: "Face & Skin", image: "https://images.unsplash.com/photo-1570172619644-dfd03ed5d881?auto=format&fit=crop&w=900&q=85", alt: "Illustrative facial treatment", shape: "round" },
-  { id: "massage-therapy", number: "04", category: "BREATHE IN. BLISS OUT.", title: "Spa & Wellness", image: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=900&q=85", alt: "Illustrative spa setting", shape: "soft" },
+  { id: "hair-design", number: "01", category: "A GOOD HAIR DAY, EVERY DAY", title: "Hair Design", image: hairPhoto, alt: "Highlighted curls and straight brown hair shown side by side", shape: "arch" },
+  { id: "nail-studio", number: "02", category: "THE LITTLE DETAILS MATTER", title: "Nail Studio", image: nailsPhoto, alt: "Close-up of blue and silver chrome nail art", shape: "soft" },
+  { id: "face-laser", number: "03", category: "LET YOUR NATURAL GLOW SHOW", title: "Face & Skin", image: facePhoto, alt: "A client receiving a facial treatment", shape: "round" },
+  { id: "massage-therapy", number: "04", category: "BREATHE IN. BLISS OUT.", title: "Spa & Wellness", image: spaPhoto, alt: "Lotion being massaged into the skin", shape: "soft" },
 ];
 
 const benefits = [
@@ -23,7 +29,52 @@ const benefits = [
 ] as const;
 
 const featuredReelUrl = "https://www.facebook.com/reel/1444675277397137/";
-const featuredReelEmbedUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(featuredReelUrl)}&show_text=false&width=500`;
+
+function FeaturedReel() {
+  const playerRef = useRef<HTMLDivElement>(null);
+  const [playerWidth, setPlayerWidth] = useState(0);
+
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    const measure = () => setPlayerWidth(Math.floor(player.getBoundingClientRect().width));
+    measure();
+
+    // Let a resize settle before changing the iframe URL and reloading the player.
+    let timer: number | undefined;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(measure, 180);
+    });
+    observer.observe(player);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  return (
+    <figure className="salon-hero-reel">
+      <div className="salon-hero-video-frame" ref={playerRef}>
+        {playerWidth > 0 && (
+          <iframe
+            className="salon-hero-facebook-video"
+            title="Vlogger feature of Andrea's Aesthetic & Wellness Hub"
+            src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(featuredReelUrl)}&show_text=false&width=${playerWidth}`}
+            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        )}
+      </div>
+      <figcaption className="salon-hero-reel-caption">
+        <FlowerMark />
+        <span>A little care. <em>A natural glow.</em></span>
+      </figcaption>
+    </figure>
+  );
+}
 
 function BenefitIcon({ name }: { name: (typeof benefits)[number]["icon"] }) {
   const paths = {
@@ -58,20 +109,7 @@ export default function Home() {
             <p className="salon-hero-note"><span aria-hidden="true" /> A personal touch. A beautiful difference.</p>
             <a className="salon-hero-feature-link" href={featuredReelUrl} target="_blank" rel="noopener noreferrer">Watch the salon feature on Facebook <span aria-hidden="true">↗</span></a>
           </div>
-          <div className="salon-hero-visual">
-            <div className="salon-hero-outline" aria-hidden="true" />
-            <div className="salon-hero-photo-frame salon-hero-video-frame">
-              <iframe
-                className="salon-hero-facebook-video"
-                title="Vlogger feature of Andrea's Aesthetic & Wellness Hub"
-                src={featuredReelEmbedUrl}
-                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
-            </div>
-            <div className="salon-care-seal"><FlowerMark /><span>A little care.</span><em>A natural glow.</em></div>
-          </div>
+          <FeaturedReel />
           <p className="salon-vertical-note" aria-hidden="true">BEAUTY TO FEEL GOOD · MADE FOR YOU</p>
         </div>
         <FlowerMark className="salon-hero-ornament" />
@@ -98,7 +136,9 @@ export default function Home() {
         </div>
         <div className="salon-service-grid">
           {serviceCards.map((service) => <article className="salon-service-card" key={service.title}>
-            <Link className={`salon-service-image salon-service-image-${service.shape}`} href={`/services#${service.id}`} aria-label={`Explore ${service.title}`}><img src={service.image} alt={service.alt} loading="lazy" /></Link>
+            <Link className={`salon-service-image salon-service-image-${service.shape}`} href={`/services#${service.id}`} aria-label={`Explore ${service.title}`}>
+              <Image src={service.image} alt={service.alt} sizes="(max-width: 700px) 50vw, (max-width: 1240px) 25vw, 300px" />
+            </Link>
             <p className="salon-card-kicker"><span>{service.number}</span> &nbsp; {service.category}</p>
             <h3>{service.title}</h3><p className="salon-service-copy">{service.copy}</p>
             <Link className="salon-service-link" href={`/services#${service.id}`}>Explore treatments <span aria-hidden="true">→</span></Link>

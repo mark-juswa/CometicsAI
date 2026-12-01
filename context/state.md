@@ -1,5 +1,9 @@
 # Current state
 
+1 December 2026 Reel framing: Replaced the clipped arched homepage embed with a responsive 9:16 player and a gold frame. The Facebook width parameter follows the measured player width, and the decorative seal is now a caption beneath the controls. Typecheck and diff checks passed. Playback on the live site remains NEEDS VERIFICATION.
+
+1 December 2026 homepage service photography: Replaced the four Signature Rituals stock photos with the supplied Hair Design, Nail Studio, Face & Skin, and Spa & Wellness photos. The cards use local responsive images with their existing frames and links. Typecheck and git diff --check passed.
+
 1 December 2026 Our Story photography: Added the three supplied photos to a new Life at Andrea’s section, with gold frames and a stacked layout on narrow screens. Each photo keeps its original proportions. Typecheck and git diff --check passed.
 
 1 December 2026 public and portal UI: The public consultation entry and client consultation page use the existing session check. Signed-out visitors go to client sign-in with a consultation continuation through login or registration. Our Story features Andrea Morado and existing salon photography. Booking uses a two-step form with state-preserving Back, studio controls return to the preceding panel, and both offer surfaces use shared editorial cards with live expiry and existing price and booking logic. Typecheck, nine focused business UI tests, mocked entry redirects, and an offer rendering check passed. Browser layout and live authentication remain NEEDS VERIFICATION. Database, session implementation, and AI resources were unchanged.

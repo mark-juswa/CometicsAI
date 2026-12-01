@@ -49,6 +49,12 @@ export function AestheticianRatings({ onLoad }: { onLoad?: (rows: AestheticianRa
     return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', refresh); };
   }, [load]);
 
+  const rated = rows.filter(row => row.reviews > 0 && row.rating !== null)
+    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.reviews - a.reviews || a.name.localeCompare(b.name));
+  const unrated = rows.filter(row => !row.reviews || row.rating === null)
+    .sort((a, b) => b.completed - a.completed || a.name.localeCompare(b.name));
+  const reviewCount = rows.reduce((sum, row) => sum + row.reviews, 0);
+
   return <section className="mb-8" aria-labelledby="aesthetician-ratings-title">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -63,35 +69,55 @@ export function AestheticianRatings({ onLoad }: { onLoad?: (rows: AestheticianRa
     {error && <p role="alert" className="mb-4 text-[#9A4555]">{error}</p>}
     {loading ? <p role="status" className="text-[#594C5D]">Loading client ratings…</p> :
       rows.length === 0 ? <p className="rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-5 text-[#594C5D]">No aestheticians yet.</p> :
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {rows.map(row => {
-          const satisfaction = row.rating === null ? 0 : Math.round(row.rating * 200) / 10;
-          return <details key={row.id} className="group rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-5 text-[#4B1D52]">
-            <summary className="cursor-pointer list-none">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="font-serif text-xl text-[#4B1D52]">{row.name}</h3>
-                <span className="text-xs text-[#846B38]">View feedback</span>
-              </div>
-              <div className="mt-3"><RatingScore rating={row.rating} reviews={row.reviews} /></div>
-              <p className="mt-2 text-sm text-[#594C5D]">{row.reviews} reviews · {row.completed} completed sessions</p>
-              <p className="mt-3 text-sm font-medium">{row.reviews ? `${satisfaction}% Satisfaction` : 'Awaiting client ratings'}</p>
-              <div role="progressbar" aria-label={`${row.name} satisfaction`} aria-valuenow={satisfaction} aria-valuemin={0} aria-valuemax={100}
-                className="mt-2 h-2 overflow-hidden rounded-full bg-[#E5D8EC]">
-                <div className="h-full rounded-full bg-[#9E7B3C]" style={{ width: `${satisfaction}%` }} />
-              </div>
-            </summary>
-            <div className="mt-5 border-t border-[#B89B5E] pt-4">
-              <h4 className="mb-2 font-medium">Recent client feedback</h4>
-              {row.feedback.length === 0 ? <p className="text-sm text-[#594C5D]">No reviews yet.</p> :
+      <div className="space-y-5">
+        <div className="grid gap-3 sm:grid-cols-3" aria-label="Rating summary">
+          {[
+            { label: 'Reviewed aestheticians', value: `${rated.length} / ${rows.length}` },
+            { label: 'Client reviews', value: String(reviewCount) },
+            { label: 'Awaiting a first review', value: String(unrated.length) },
+          ].map(item => <div key={item.label} className="rounded-xl border border-[#B89B5E]/50 bg-[#FAF8F5] px-5 py-4">
+            <p className="text-xs text-[#594C5D]">{item.label}</p>
+            <p className="mt-1 font-serif text-2xl text-[#4B1D52]">{item.value}</p>
+          </div>)}
+        </div>
+        {rated.length > 0 ? <div className="grid gap-4 lg:grid-cols-2">
+          {rated.map(row => {
+            const satisfaction = Math.round((row.rating ?? 0) * 200) / 10;
+            return <details key={row.id} className="group rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-5 text-[#4B1D52] shadow-sm">
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div><p className="text-[10px] font-semibold uppercase tracking-[2px] text-[#846B38]">Client rated</p>
+                    <h3 className="mt-1 font-serif text-xl text-[#4B1D52]">{row.name}</h3></div>
+                  <span className="rounded-full border border-[#B89B5E]/60 bg-[#F3EBF6] px-3 py-1 text-xs font-medium text-[#4B1D52]">Feedback <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">›</span></span>
+                </div>
+                <div className="mt-4"><RatingScore rating={row.rating} reviews={row.reviews} /></div>
+                <p className="mt-2 text-sm text-[#594C5D]">{row.reviews} {row.reviews === 1 ? 'review' : 'reviews'} · {row.completed} completed sessions</p>
+                <div className="mt-4 flex items-center justify-between text-sm font-medium"><span>Satisfaction</span><strong>{satisfaction}%</strong></div>
+                <div role="progressbar" aria-label={`${row.name} satisfaction`} aria-valuenow={satisfaction} aria-valuemin={0} aria-valuemax={100}
+                  className="mt-2 h-2 overflow-hidden rounded-full bg-[#E5D8EC]">
+                  <div className="h-full rounded-full bg-[#9E7B3C]" style={{ width: `${satisfaction}%` }} />
+                </div>
+              </summary>
+              <div className="mt-5 border-t border-[#B89B5E]/50 pt-4">
+                <h4 className="mb-3 font-medium">Recent client feedback</h4>
                 <ul className="space-y-3">{row.feedback.map((item, index) =>
                   <li key={`${item.createdAt}-${index}`} className="rounded-lg bg-[#F3EBF6] p-3 text-sm">
                     <p className="font-medium">{item.rating} ★ / 5 · {item.serviceName}</p>
                     <p className="text-xs text-[#594C5D]">{formatDate(item.createdAt)}</p>
                     {item.comment && <p className="mt-2 text-[#4B1D52]">{item.comment}</p>}
-                  </li>)}</ul>}
-            </div>
-          </details>;
-        })}
+                  </li>)}</ul>
+              </div>
+            </details>;
+          })}
+        </div> : <p className="rounded-xl border border-[#B89B5E]/50 bg-[#FAF8F5] p-5 text-sm text-[#594C5D]">Client ratings will appear here after completed appointments are reviewed.</p>}
+        {unrated.length > 0 && <details className="rounded-xl border border-[#B89B5E]/50 bg-[#FAF8F5] p-4 text-[#4B1D52]">
+          <summary className="cursor-pointer font-medium">Awaiting first review <span className="ml-2 text-sm font-normal text-[#594C5D]">{unrated.length} aestheticians</span></summary>
+          <ul className="mt-4 grid gap-2 border-t border-[#B89B5E]/40 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+            {unrated.map(row => <li key={row.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-[#F3EBF6] px-3 py-2 text-sm">
+              <span className="font-medium">{row.name}</span><span className="text-[#594C5D]">{row.completed} completed</span>
+            </li>)}
+          </ul>
+        </details>}
       </div>}
   </section>;
 }

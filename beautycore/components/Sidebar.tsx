@@ -114,7 +114,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
         </div>
         <button
           onClick={logout}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-medium text-muted transition-colors hover:bg-error/10 hover:text-error"
+          className="flex w-full items-center gap-2 rounded-lg border border-[#B89B5E]/50 bg-[#4B1D52] px-3 py-2 text-[11px] font-semibold text-[#FAF8F5] transition-colors hover:bg-[#61356B]"
         >
           <LogOut size={14} />
           Sign Out

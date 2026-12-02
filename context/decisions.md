@@ -1,5 +1,7 @@
 # Decision history
 
+2 December 2026 CONFIRMED: Supervisor authorizes paid Runpod deployment, publication of the production image to the existing public Docker Hub repository, encrypted Runpod storage of the three existing application keys plus a generated Jupyter password, and an authenticated public endpoint with Render connection after validation. After two Cloudflare HTTP 429 provisioning failures, Supervisor explicitly approves native Runpod HTTPS plus the strict Render destination policy update, retaining Kaggle compatibility. [Spec 0023](../docs/specs/0023-runpod-native-https.md). No model, generation, database or booking change is authorized by this transport decision.
+
 CONFIRMED16November2026: Supervisor explicitly says “deploy it on render”. Publish the approved consultation UI onto the existing deployment branch, manually deploy the existing Render website service, and verify its live release. Preserve current main changes, existing secrets/settings, database and AI/GPU server. [Release record](../docs/experiments/consultation-render-deployment-20261116.md).
 
 ## Consultation prototype implementation approval, 16 November 2026

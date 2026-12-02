@@ -156,7 +156,7 @@ export function validBaseUrl(value: string, remote = false): URL | null {
   try {
     const url = new URL(value);
     const destination = remote
-      ? url.protocol === 'https:' && /^[a-z0-9-]+\.trycloudflare\.com$/.test(url.hostname) && !url.port
+      ? /^https:\/\/(?:[a-z0-9-]+\.trycloudflare\.com|[a-z0-9]{5,64}-8800\.proxy\.runpod\.net)\/?$/.test(value)
       : url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
     if (!destination || url.username || url.password || url.search || url.hash || url.pathname !== '/') return null;
     return url;

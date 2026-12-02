@@ -3,6 +3,7 @@ import argparse
 import ast
 from hashlib import sha256
 import json
+import importlib.util
 from pathlib import Path
 import shutil
 from zipfile import ZipFile, ZIP_STORED
@@ -38,7 +39,7 @@ def helpers(notebook):
     return source
 
 
-def build(destination, inputs, *, private_zip=True, profile="rtx3090", face_model=None):
+def build(destination, inputs, *, private_zip=True, profile="rtx3090", face_model=None, approval=None):
     if profile not in PROFILES:
         raise ValueError("Unknown Runpod GPU profile")
     profile_path = ROOT / "deploy/runpod" / PROFILES[profile]
@@ -54,13 +55,28 @@ def build(destination, inputs, *, private_zip=True, profile="rtx3090", face_mode
     face_model = Path(face_model or ROOT / 'data/vision/blaze_face_short_range.tflite')
     if not face_model.is_file() or digest(face_model) != 'b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f':
         raise ValueError('Prepare the pinned local face detector before packaging')
+    approval = Path(approval or ROOT / "deploy/runpod/accepted-release.json")
+    accepted = json.loads(approval.read_bytes())
+    spec = importlib.util.spec_from_file_location("packaging_production_checks", ROOT / "deploy/runpod/preflight.py")
+    checks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(checks)
+    checks.validate_approval(accepted)
+    source_normalizations = []
     context = destination / "build-context"
     context.mkdir(parents=True)
-    for name in ("Dockerfile", ".dockerignore", "runtime.py"):
+    for name in ("Dockerfile", ".dockerignore", "runtime.py", "preflight.py", "cloudflared-lock.json"):
         shutil.copyfile(ROOT / "deploy/runpod" / name, context / name)
     shutil.copyfile(profile_path, context / "profile.json")
     (context / "release_setup.py").write_bytes(source.encode())
-    shutil.copyfile(ROOT / "scripts/render_kaggle_registration.py", context / "registration.py")
+    shutil.copyfile(approval, context / "accepted-release.json")
+    registrar = (ROOT / "scripts/render_kaggle_registration.py").read_bytes()
+    expected_registrar = accepted["runtime_files"]["runtime_registration.py"]
+    if sha256(registrar).hexdigest() != expected_registrar:
+        registrar = registrar.replace(b"\r\n", b"\n")
+        if sha256(registrar).hexdigest() != expected_registrar:
+            raise ValueError("Current registrar differs from accepted release")
+        source_normalizations.append("registration.py")
+    (context / "registration.py").write_bytes(registrar)
     updates = context / 'cpu-updates'
     updated_sources = ('backend/app/main.py', 'backend/app/photo_suitability.py',
                        'backend/app/consultation/api.py', 'backend/app/consultation/gemini.py',
@@ -69,6 +85,13 @@ def build(destination, inputs, *, private_zip=True, profile="rtx3090", face_mode
         target = updates / name
         target.parent.mkdir(parents=True, exist_ok=True)
         raw = (ROOT / name).read_bytes()
+        expected_source = accepted["runtime_files"].get("cpu-src/" + name)
+        if sha256(raw).hexdigest() != expected_source:
+            normalized = raw.replace(b"\r\n", b"\n")
+            if sha256(normalized).hexdigest() != expected_source:
+                raise ValueError("Current CPU source differs from accepted release: " + name)
+            raw = normalized
+            source_normalizations.append(name)
         compile(raw, name, 'exec')
         target.write_bytes(raw)
     target = updates / 'data/vision/blaze_face_short_range.tflite'
@@ -95,13 +118,19 @@ def build(destination, inputs, *, private_zip=True, profile="rtx3090", face_mode
     manifest = {"schema": "beautycore-runpod-build-v1", "notebook_sha256": NOTEBOOK_SHA,
                 "profile_id": selected_profile["profile_id"], "release_id": "styles-20261106-01",
                 "cpu_updates": cpu_updates, "photo_validation": 'local-subject-v1',
+                "approved_release": "accepted-release.json",
+                "approval_sha256": digest(approval),
+                "consultation": {"provider": "gemini", "model": "gemini-3.5-flash-lite", "text_only": True},
+                "source_line_endings_normalized": source_normalizations,
+                "website_contract_sha256": digest(ROOT / "beautycore/lib/ai/style-release.json"),
                 "catalog": {"model_styles": catalogs[0], "renderer_styles": capabilities["renderer_styles"]},
                 "files": {p.relative_to(context).as_posix(): digest(p)
                           for p in sorted(context.rglob("*")) if p.is_file()},
                 "private_inputs": {n: h for n, h in zip(NAMES, DIGESTS)},
                 "linux_image_built": False, "real_gpu_validated": False, "deployed": False}
     (context / "build-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    shutil.copyfile(ROOT / "docs/guides/runpod-serving.md", destination / "START-HERE.md")
+    shutil.copyfile(ROOT / "docs/guides/runpod-production-defense.md", destination / "START-HERE.md")
+    shutil.copyfile(ROOT / "deploy/runpod/defense-checklist.json", destination / "DEFENSE-CHECKLIST.json")
     target_inputs = destination / "inputs"
     target_inputs.mkdir()
     for path in sources:
@@ -128,5 +157,6 @@ if __name__ == "__main__":
     parser.add_argument("--inputs", type=Path, default=ROOT / "client")
     parser.add_argument("--profile", choices=PROFILES, default="rtx3090")
     parser.add_argument('--face-model', type=Path)
+    parser.add_argument('--approval', type=Path)
     args = parser.parse_args()
-    print(json.dumps(build(args.output, args.inputs, profile=args.profile, face_model=args.face_model), indent=2))
+    print(json.dumps(build(args.output, args.inputs, profile=args.profile, face_model=args.face_model, approval=args.approval), indent=2))

@@ -1,5 +1,7 @@
 # 0019. Runpod serving with Kaggle fallback
 
+2 December 2026 confirmed amendment: the Supervisor approves native Runpod HTTPS and the matching Render destination policy after two real Cloudflare provisioning failures. [Spec 0023](0023-runpod-native-https.md) supersedes AC-5 only for explicit proxy mode. Default tunnel/Kaggle behavior and all model, authentication, lease and release guards remain. This approval is not evidence of a completed production cutover.
+
 **Date**: 2026-11-08
 **Status**: In Progress
 

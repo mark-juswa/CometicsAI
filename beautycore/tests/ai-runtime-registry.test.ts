@@ -62,6 +62,20 @@ test('register checks facade/authenticated readiness and stores one lease', asyn
     assert(!row.url.includes(KEY));
   }
 });
+
+test('native Runpod registration keeps authenticated readiness and the single-owner lease', async () => {
+  const h = harness();
+  const native = message({ endpoint: 'https://2bc6xt8epi2vua-8800.proxy.runpod.net' });
+  assert.equal((await h.call(native)).status, 200);
+  assert.equal(await activeRuntimeEndpoint(h.store, now), native.endpoint);
+  for (const row of h.seen) {
+    assert(row.url.startsWith(native.endpoint + '/'));
+    assert.equal(new Headers(row.init?.headers).get('x-ai-backend-key'), KEY);
+    assert.equal(row.init?.redirect, 'error');
+  }
+  assert.equal((await h.call(message({ session_id: B, started_at: now / 1000 }))).status, 409);
+  assert.equal(h.store.row?.endpoint, native.endpoint);
+});
 test('missing/wrong/tampered signature cannot query/store a destination', async () => {
   const h = harness();
   for (const signature of ['', '0'.repeat(64)]) {

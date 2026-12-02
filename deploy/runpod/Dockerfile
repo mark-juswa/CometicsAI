@@ -24,11 +24,14 @@ RUN python -m venv /opt/notebook \
 # MediaPipe imports lazily; its native task library also needs EGL and GLES.
 RUN apt-get update && apt-get install -y --no-install-recommends libegl1 libgles2 \
     && rm -rf /var/lib/apt/lists/*
+# Freeze and verify the tunnel during local image build, not at presentation startup.
+COPY preflight.py cloudflared-lock.json /opt/tunnel-build/
+RUN python -c "import sys,json; from pathlib import Path; sys.path.insert(0,'/opt/tunnel-build'); from preflight import ensure_tunnel_binary; Path('/opt/bin').mkdir(exist_ok=True); ensure_tunnel_binary('/opt/bin',json.loads(Path('/opt/tunnel-build/cloudflared-lock.json').read_text()))"
 COPY . /opt/server/
 RUN python -c "import platform, torch; assert platform.python_version() == '3.12.13'; assert torch.__version__ == '2.10.0+cu128'; from diffusers import Flux2KleinPipeline" \
     && /opt/api/bin/python -c "import mediapipe; import ctypes.util; assert ctypes.util.find_library('portaudio'); from mediapipe.tasks.python.core.mediapipe_c_bindings import load_raw_library; load_raw_library()" \
     && /opt/segment/bin/python -c "import torch, torchvision; from ultralytics import YOLO; assert '+cpu' in torch.__version__; assert torchvision.extension._has_ops()"
 WORKDIR /workspace
-EXPOSE 8888
+EXPOSE 8888 8800
 ENTRYPOINT ["python", "/opt/server/runtime.py"]
 CMD ["notebook"]

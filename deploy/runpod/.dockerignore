@@ -10,3 +10,6 @@
 !requirements/**
 !cpu-updates/
 !cpu-updates/**
+!preflight.py
+!cloudflared-lock.json
+!accepted-release.json

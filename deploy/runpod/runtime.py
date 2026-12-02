@@ -26,6 +26,10 @@ def load_module(name, path):
     return module
 
 
+def load_preflight(root):
+    return load_module("runpod_production_preflight", Path(root) / "preflight.py")
+
+
 def verify_distribution(root=HERE):
     root = Path(root).resolve()
     manifest = json.loads((root / "build-manifest.json").read_text())
@@ -72,6 +76,8 @@ def assemble(inputs, work, *, root=HERE):
         target.write_bytes(raw)
     if manifest.get('cpu_updates'):
         (work / 'cpu-updates.json').write_text(json.dumps(manifest['cpu_updates'], indent=2))
+    if manifest.get("approved_release"):
+        load_preflight(root).verify_release(work, root, staged=True)
     return setup
 
 
@@ -147,7 +153,9 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def request_json(url, key=None):
-    headers = {"x-ai-backend-key": key, "x-ai-user-id": "demo-operator"} if key else {}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; BeautyCoreDeployment/1.0)"}
+    if key:
+        headers.update({"x-ai-backend-key": key, "x-ai-user-id": "demo-operator"})
     with build_opener(NoRedirect()).open(Request(url, headers=headers), timeout=30) as response:
         raw = response.read(65537)
         if len(raw) > 65536:
@@ -240,11 +248,52 @@ def gpu_worker(work, cache):
                 pass
 
 
+def api_transport(env):
+    mode = env.get("RUNPOD_API_TRANSPORT", "tunnel")
+    if mode == "tunnel":
+        return "127.0.0.1", None
+    if mode != "proxy":
+        raise ValueError("Unsupported RUNPOD_API_TRANSPORT")
+    pod_id = env.get("RUNPOD_POD_ID", "")
+    if not re.fullmatch(r"[a-z0-9]{5,64}", pod_id):
+        raise ValueError("Proxy transport requires a valid RUNPOD_POD_ID")
+    return "0.0.0.0", "https://" + pod_id + "-8800.proxy.runpod.net"
+
+
+def proxy_services_alive(record):
+    try:
+        for field in ("api_pid", "gpu_pid"):
+            pid = record[field]
+            if type(pid) is not int or pid <= 1:
+                return False
+            os.kill(pid, 0)
+        for port in (8765, 8800):
+            with socket.socket() as connection:
+                connection.settimeout(2)
+                if connection.connect_ex(("127.0.0.1", port)) != 0:
+                    return False
+        return True
+    except (OSError, KeyError, TypeError):
+        return False
+
+
+def proxy_heartbeat(work):
+    record = json.loads((Path(work) / "session.json").read_text())
+    if record.get("api_transport") != "proxy":
+        raise ValueError("Proxy heartbeat requires a proxy session")
+    registrar = load_module("registrar", HERE / "registration.py")
+    registrar.heartbeat(os.environ["BEAUTYCORE_PUBLIC_URL"], record, os.environ["AI_BACKEND_API_KEY"],
+                        alive=proxy_services_alive)
+
+
 def serve(workspace, inputs):
     workspace = Path(workspace).resolve()
     workspace.mkdir(parents=True, exist_ok=True, mode=0o700)
     manifest = verify_distribution()
     secret_environment(os.environ)
+    preflight = load_preflight(HERE)
+    preflight.validate_configuration(os.environ, manifest)
+    api_host, proxy_endpoint = api_transport(os.environ)
     registrar = load_module("registrar", HERE / "registration.py")
     website = os.environ.get("BEAUTYCORE_PUBLIC_URL", "").strip()
     if website:
@@ -283,7 +332,9 @@ def serve(workspace, inputs):
                 NAILS_INFERENCE_STEPS="8", NAILS_SEGMENT_PYTHON="/opt/segment/bin/python",
                 NAILS_HAND_LANDMARKER_PATH=str(cpu / "data/nails/checkpoints/mediapipe/hand_landmarker.task"),
                 NAILS_SEGMENT_CHECKPOINT=str(cpu / "data/nails/checkpoints/mnemic/nails_seg_s_yolov8_v1.pt"),
-                CONSULTATION_PROVIDER="gemini", CONSULTATION_GEMINI_MODEL="gemini-3.5-flash-lite",
+                CONSULTATION_PROVIDER=manifest["consultation"]["provider"],
+                CONSULTATION_GEMINI_MODEL=manifest["consultation"]["model"],
+                PHOTO_FACE_MODEL_PATH=str(cpu / "data/vision/blaze_face_short_range.tflite"),
                 HAIRCAPSTONE_STYLE_REGISTRY_PATH=str(cpu / "backend/app/style_registry_train002_smoke.json"), FRONTEND_ORIGINS="")
             probes = [
                 (["/opt/segment/bin/python", "-c", "import torch, torchvision; from ultralytics import YOLO; "
@@ -291,6 +342,11 @@ def serve(workspace, inputs):
                   repr(cpu_env["NAILS_SEGMENT_CHECKPOINT"]) + ")"], "segment-load"),
                 (["/opt/api/bin/python", "-c", "from pathlib import Path; from app.nails.geometry import MediaPipeHandLocalizer; "
                   "MediaPipeHandLocalizer(Path(" + repr(cpu_env["NAILS_HAND_LANDMARKER_PATH"]) + "))"], "landmark-load")]
+            probes.extend([
+                (["/opt/api/bin/python", str(HERE / "preflight.py"), "photo", "--work", str(work),
+                  "--root", str(HERE), "--staged"], "face-load"),
+                (["/opt/api/bin/python", str(HERE / "preflight.py"), "llm", "--work", str(work),
+                  "--root", str(HERE), "--staged"], "consultation-preflight")])
             for command, name in probes:
                 with (work / (name + ".log")).open("w") as log:
                     subprocess.run(command, cwd=cpu, env=cpu_env, stdout=log, stderr=subprocess.STDOUT,
@@ -298,42 +354,47 @@ def serve(workspace, inputs):
             gpu = spawn([sys.executable, str(HERE / "runtime.py"), "gpu", "--work", str(work),
                          "--cache", str(workspace / "hf-cache/hub")], "gpu", work / "gpu-src", env)
             wait_for("http://127.0.0.1:8765/health", children)
-            api = spawn(["/opt/api/bin/python", "-m", "uvicorn", "app.demo_server:app", "--host", "127.0.0.1",
+            preflight.verify_release(work, HERE)
+            api = spawn(["/opt/api/bin/python", "-m", "uvicorn", "app.demo_server:app", "--host", api_host,
                          "--port", "8800", "--workers", "1"], "api", cpu, cpu_env)
             readiness = wait_for("http://127.0.0.1:8800/deployment/readiness", children,
                                  key=env["AI_BACKEND_API_KEY"], seconds=180)
             check_readiness(readiness, setup.STYLE_RELEASE_EXPECTED, manifest["catalog"])
-            record.update(status="LOCAL_READY", api_pid=api.pid, gpu_pid=gpu.pid, readiness=readiness)
+            record.update(status="LOCAL_READY", api_pid=api.pid, gpu_pid=gpu.pid, readiness=readiness,
+                          production_preflight={"accepted_release_verified": True, "face_detector_loaded": True,
+                              "llm_services_checked": ["hairstyle", "makeup", "nails"]})
             write_record(record_path, record)
-            # Same endpoint type already accepted by Render. GPU port remains private.
-            binary = workspace / "cloudflared"
-            if not binary.exists():
-                with urlopen("https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", timeout=90) as response:
-                    temporary = binary.with_suffix(".download")
-                    temporary.write_bytes(response.read())
-                    temporary.chmod(0o700)
-                    temporary.replace(binary)
-            tunnel = spawn([str(binary), "tunnel", "--url", "http://127.0.0.1:8800"], "tunnel", work, env)
-            deadline = time.monotonic() + 240
-            while True:
-                if any(p.poll() is not None for p in children):
-                    raise RuntimeError("Owned service exited")
-                match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", (work / "tunnel.log").read_text())
-                if match:
-                    break
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Tunnel address timed out")
-                time.sleep(2)
-            endpoint = match[0]
+            if proxy_endpoint:
+                endpoint = proxy_endpoint
+            else:
+                tunnel_lock = json.loads((HERE / "cloudflared-lock.json").read_text())
+                binary = preflight.ensure_tunnel_binary(workspace, tunnel_lock,
+                    bundled=HERE.parent / "bin" / ("cloudflared-" + tunnel_lock["version"]))
+                tunnel = spawn([str(binary), "tunnel", "--url", "http://127.0.0.1:8800"], "tunnel", work, env)
+                deadline = time.monotonic() + 240
+                while True:
+                    if any(p.poll() is not None for p in children):
+                        raise RuntimeError("Owned service exited")
+                    match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", (work / "tunnel.log").read_text())
+                    if match:
+                        break
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("Tunnel address timed out")
+                    time.sleep(2)
+                endpoint = match[0]
             public = wait_for(endpoint + "/deployment/readiness", children, key=env["AI_BACKEND_API_KEY"], seconds=120)
             check_readiness(public, setup.STYLE_RELEASE_EXPECTED, manifest["catalog"])
-            record.update(url=endpoint, tunnel_pid=tunnel.pid, status="READY_FOR_RUNPOD_VALIDATION")
+            record.update(url=endpoint, api_transport="proxy" if proxy_endpoint else "tunnel",
+                          tunnel_pid=None if proxy_endpoint else tunnel.pid, status="READY_FOR_RUNPOD_VALIDATION")
             write_record(record_path, record)
             if website:
                 ack = registrar.register(website, record, env["AI_BACKEND_API_KEY"])
                 record.update(status="CONNECTED_TO_WEBSITE", registration_expires_at=ack["expires_at"])
                 write_record(record_path, record)
-                spawn([sys.executable, str(HERE / "registration.py"), website, str(record_path)], "registration", work, env)
+                heartbeat_command = ([sys.executable, str(HERE / "runtime.py"), "heartbeat", "--work", str(work)]
+                                     if proxy_endpoint else
+                                     [sys.executable, str(HERE / "registration.py"), website, str(record_path)])
+                spawn(heartbeat_command, "registration", work, env)
             print(record["status"], "Release:", record["release_id"], "Run:", work, flush=True)
             print("Catalog: 18 Hair, 13 Makeup, 8 Nails. No real generation acceptance is implied.", flush=True)
             while True:
@@ -395,7 +456,7 @@ def notebook(workspace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("notebook", "start", "stage", "gpu"))
+    parser.add_argument("mode", choices=("notebook", "start", "stage", "gpu", "heartbeat"))
     parser.add_argument("--workspace", type=Path, default=Path(os.environ.get("RUNPOD_WORKSPACE", "/workspace/beautycore")))
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--work", type=Path)
@@ -407,6 +468,8 @@ def main():
         signal.signal(signal.SIGTERM, handle_stop)
     if args.mode == "notebook":
         notebook(args.workspace)
+    elif args.mode == "heartbeat":
+        proxy_heartbeat(args.work)
     elif args.mode == "stage":
         assemble(args.inputs or args.workspace / "inputs", args.work or args.workspace / "stage-check")
         print("Release inputs verified and staged. No GPU started.")

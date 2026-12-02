@@ -1,3 +1,7 @@
+# 2 December 2026 Runpod deployment amendment
+
+IN PROGRESS. Native authenticated Runpod HTTPS and Render URL-policy update authorized after repeated temporary-tunnel429 failures. Spec[0023](../specs/0023-runpod-native-https.md) preserves Kaggle, exact model release, signed ownership and all booking behavior. Local regressions, TypeScript, normal build and independent review pass; current Pod reaches public readiness. Real generation/visual acceptance, Render cutover and defense rehearsal remain NEEDS VERIFICATION. Earlier preparation-only entries are historical.
+
 # Coarse build scope
 
 22 November 2026 Kaggle validator correction DONE locally: real gateway202 admission is now resolved through the same job's GET status/result before requiring the exact422 photo rejection.32 focused checks pass; companion notebook preserves startup/model/visual acceptance gates. Session is off and live revalidation remains NEEDS VERIFICATION. [Evidence](../experiments/kaggle-validation-failure-20261122.md).

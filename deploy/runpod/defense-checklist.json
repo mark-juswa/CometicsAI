@@ -1,0 +1,115 @@
+{
+  "schema": "beautycore-defense-acceptance-v1",
+  "release_id": "styles-20261106-01",
+  "prepared_on": "2026-11-28",
+  "production_ready": false,
+  "status": "NOT STARTED",
+  "note": "Template only. Fill with real target-Pod and website evidence after deployment authorization. No result is inferred from local tests.",
+  "checks": [
+    {
+      "id": "hardware",
+      "requirement": "Record immutable image digest and actual GPU/profile/driver/memory",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "catalog",
+      "requirement": "Verify exact model and renderer IDs and single foundation owner",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "photo",
+      "requirement": "Reject wrong subjects and accept valid portrait/full hand",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "llm",
+      "requirement": "Run actual three-service Gemini consultations with available key/quota",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "hair",
+      "requirement": "Exercise both trained Hair adapter routes and inspect results",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "makeup",
+      "requirement": "Inspect corrective Makeup on a fresh permitted portrait",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "nails_model",
+      "requirement": "Full hand model Nails, localization and edges",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "nails_renderer",
+      "requirement": "Full hand renderer Nails, localization and surrounding preservation",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "member",
+      "requirement": "Current website three-service consultation and inline results",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "selected_booking",
+      "requirement": "Select B, display A, save/book attaches B without automatic appointment",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "guest",
+      "requirement": "One chosen preview, download, limits and signup behavior",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "recovery",
+      "requirement": "Busy, failure, uncertain response, navigation/refresh with no duplicate generation",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "restart",
+      "requirement": "Warm persistent-cache restart and fresh server consultation",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "network_device",
+      "requirement": "Presentation network/browser, camera/keyboard as applicable",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    },
+    {
+      "id": "rollback",
+      "requirement": "Deliberate Kaggle fallback after lease expiry; no forced takeover",
+      "progress": "NOT STARTED",
+      "evidence_status": "NEEDS VERIFICATION",
+      "evidence": null
+    }
+  ]
+}

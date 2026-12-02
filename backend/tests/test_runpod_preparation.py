@@ -253,15 +253,20 @@ def test_runtime_supervisor_stops_only_its_owned_process_group(monkeypatch):
 
 
 @pytest.mark.parametrize("website", ["", "https://fixture.example"])
-def test_foreground_startup_does_not_replace_lease_or_leave_owned_services(tmp_path, monkeypatch, website):
+@pytest.mark.parametrize("failure_stage", [None, "face-load", "consultation-preflight"])
+@pytest.mark.parametrize("transport", ["tunnel", "proxy"])
+def test_foreground_startup_does_not_replace_lease_or_leave_owned_services(tmp_path, monkeypatch, website, failure_stage, transport):
     response, expected, catalog = readiness_case()
     (tmp_path / "profile.json").write_text((ROOT / "deploy/runpod/profile.json").read_text())
+    (tmp_path / "cloudflared-lock.json").write_text('{"version":"2026.11.2"}')
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "cloudflared").write_bytes(b"synthetic executable, never run")
-    processes, commands, killed, registrations = [], [], [], []
+    processes, commands, killed, registrations, readiness_urls = [], [], [], [], []
+    monkeypatch.setenv("RUNPOD_API_TRANSPORT", transport)
+    monkeypatch.setenv("RUNPOD_POD_ID", "fixture123")
     monkeypatch.setattr(runtime, "HERE", tmp_path)
-    monkeypatch.setattr(runtime, "verify_distribution", lambda: {"catalog": catalog})
+    monkeypatch.setattr(runtime, "verify_distribution", lambda: {"catalog": catalog, "consultation": {"provider": "gemini", "model": "gemini-3.5-flash-lite"}})
     monkeypatch.setattr(runtime.sys, "platform", "linux")
     monkeypatch.setattr(runtime.platform, "machine", lambda: "x86_64")
     monkeypatch.setattr(runtime, "usable_memory", lambda: 32 * 1024**3)
@@ -294,17 +299,81 @@ def test_foreground_startup_does_not_replace_lease_or_leave_owned_services(tmp_p
         raise KeyboardInterrupt()
 
     monkeypatch.setattr(runtime, "assemble", assemble)
-    monkeypatch.setattr(runtime.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(returncode=0))
+    def probe(*args, **kwargs):
+        if failure_stage and failure_stage in kwargs['stdout'].name:
+            raise runtime.subprocess.CalledProcessError(1, args[0])
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(runtime.subprocess, 'run', probe)
+    monkeypatch.setattr(runtime, 'load_preflight', lambda *_: SimpleNamespace(
+        validate_configuration=lambda *_: None,
+        verify_release=lambda *_: {"files_verified": 157},
+        ensure_tunnel_binary=lambda *_, **_kwargs: workspace / 'cloudflared'))
     monkeypatch.setattr(runtime.subprocess, "Popen", popen)
-    monkeypatch.setattr(runtime, "wait_for", lambda *args, **kwargs: response)
+    def ready(url, *args, **kwargs):
+        readiness_urls.append(url)
+        return response
+    monkeypatch.setattr(runtime, "wait_for", ready)
     monkeypatch.setattr(runtime, "load_module", lambda *_: SimpleNamespace(website_root=lambda x: x, register=register))
     monkeypatch.setattr(runtime, "stop_process", lambda child: killed.append(child.pid))
     monkeypatch.setattr(runtime.time, "sleep", end_wait)
-    with pytest.raises((KeyboardInterrupt, RuntimeError)):
+    with pytest.raises((KeyboardInterrupt, RuntimeError, runtime.subprocess.CalledProcessError)):
         runtime.serve(workspace, tmp_path / "inputs")
-    assert len(processes) == 3 and killed == [child.pid for child in reversed(processes)]
-    assert registrations == ([website] if website else [])
+    assert len(processes) == (0 if failure_stage else 2 if transport == "proxy" else 3)
+    assert killed == [child.pid for child in reversed(processes)]
+    assert registrations == ([website] if website and not failure_stage else [])
     assert not any("generate" in str(command) for command in commands)
     work = Path((workspace / "latest-run.txt").read_text())
     record = json.loads((work / "session.json").read_text())
     assert record["status"] == "STOPPED_OR_FAILED" and record["full_generation_verified"] is False
+    if not failure_stage:
+        api_command = next(command for command in commands if "uvicorn" in command)
+        assert api_command[api_command.index("--host") + 1] == ("0.0.0.0" if transport == "proxy" else "127.0.0.1")
+        assert readiness_urls[-1] == ("https://fixture123-8800.proxy.runpod.net/deployment/readiness" if transport == "proxy" else "https://fixture.trycloudflare.com/deployment/readiness")
+        assert record["api_transport"] == transport
+        assert (record["tunnel_pid"] is None) == (transport == "proxy")
+
+
+@pytest.mark.parametrize("identity", ["", "abc", "a" * 65, "pod-123", "../host", "pod123.evil.example", "pod123:8800"])
+def test_proxy_transport_refuses_missing_or_untrusted_pod_identity(identity):
+    with pytest.raises(ValueError, match="RUNPOD_POD_ID"):
+        runtime.api_transport({"RUNPOD_API_TRANSPORT": "proxy", "RUNPOD_POD_ID": identity})
+
+
+def test_unknown_transport_is_not_silently_replaced_with_a_tunnel():
+    with pytest.raises(ValueError, match="RUNPOD_API_TRANSPORT"):
+        runtime.api_transport({"RUNPOD_API_TRANSPORT": "unknown"})
+
+
+def test_native_heartbeat_renews_beyond_initial_lease_without_a_tunnel(tmp_path, monkeypatch):
+    registrar = module("runpod_heartbeat_registrar", ROOT / "scripts/render_kaggle_registration.py")
+    record = {"api_transport": "proxy", "api_pid": 12301, "gpu_pid": 12302,
+              "tunnel_pid": None, "registration_expires_at": 180000}
+    (tmp_path / "session.json").write_text(json.dumps(record))
+    probes, renewals, sleeps = [], [], []
+    monkeypatch.setattr(runtime.os, "kill", lambda pid, sig: probes.append((pid, sig)))
+    monkeypatch.setattr(runtime.socket.socket, "connect_ex", lambda *_: 0)
+    monkeypatch.setenv("BEAUTYCORE_PUBLIC_URL", "https://fixture.example")
+    monkeypatch.setenv("AI_BACKEND_API_KEY", "fixture-backend-key")
+    original = registrar.heartbeat
+    def send(website, actual, key, operation):
+        renewals.append((website, operation))
+        assert actual["tunnel_pid"] is None
+        return {"expires_at": 180000 + 60000 * len(renewals)}
+    def sleep(seconds):
+        sleeps.append(seconds)
+        if len(sleeps) == 5:
+            raise KeyboardInterrupt()
+    registrar.heartbeat = lambda website, actual, key, *, alive: original(
+        website, actual, key, alive=alive, send_fn=send, sleep=sleep, now=lambda: 0)
+    monkeypatch.setattr(runtime, "load_module", lambda *_: registrar)
+    with pytest.raises(KeyboardInterrupt):
+        runtime.proxy_heartbeat(tmp_path)
+    assert renewals == [("https://fixture.example", "renew")] * 4
+    assert probes == [(12301, 0), (12302, 0)] * 4
+    monkeypatch.setattr(runtime.socket.socket, "connect_ex", lambda *_: 1)
+    assert runtime.proxy_services_alive(record) is False
+    monkeypatch.setattr(runtime.socket.socket, "connect_ex", lambda *_: 0)
+    def stopped(*_):
+        raise ProcessLookupError()
+    monkeypatch.setattr(runtime.os, "kill", stopped)
+    assert runtime.proxy_services_alive(record) is False

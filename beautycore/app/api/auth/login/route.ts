@@ -6,11 +6,18 @@ import { verifyPassword, createSession } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
-    const { email, password } = await req.json();
+    const { email, password, role } = await req.json();
 
     if (!email || !password) {
       return NextResponse.json(
         { error: 'Email and password are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (role !== 'client' && role !== 'stylist' && role !== 'admin') {
+      return NextResponse.json(
+        { error: 'Choose a sign-in portal to continue.' },
         { status: 400 }
       );
     }
@@ -30,6 +37,13 @@ export async function POST(req: Request) {
 
     const ok = await verifyPassword(password, user.passwordHash);
     if (!ok) return invalid;
+
+    if (user.role !== role) {
+      return NextResponse.json(
+        { error: 'This account belongs to a different portal. Please use the correct sign-in page.' },
+        { status: 403 }
+      );
+    }
 
     await createSession({
       userId: user.id,

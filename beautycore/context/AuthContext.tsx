@@ -26,7 +26,7 @@ interface AuthContextValue {
   user: AuthUser | null;
   /** True while the initial session check is in flight. */
   loading: boolean;
-  login: (email: string, password: string) => Promise<AuthUser>;
+  login: (email: string, password: string, role: UserRole) => Promise<AuthUser>;
   register: (details: {
     name: string;
     birthday: string;
@@ -94,11 +94,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadSession]);
 
   const login = useCallback(
-    async (email: string, password: string): Promise<AuthUser> => {
+    async (email: string, password: string, role: UserRole): Promise<AuthUser> => {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, role }),
       });
       const data = await readAuthResponse(res, 'Unable to sign in.');
       const signedIn = authUserFromResponse(data.user);

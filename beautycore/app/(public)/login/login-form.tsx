@@ -27,7 +27,7 @@ export default function LoginForm() {
     setLoading(true);
 
     try {
-      const user = await login(email.trim(), password);
+      const user = await login(email.trim(), password, portalRole);
       const redirect = user.role === 'client' && continueToConsultation
         ? '/client/ai-consultation' : searchParams.get('redirect') || roleHome[user.role];
       router.push(redirect);

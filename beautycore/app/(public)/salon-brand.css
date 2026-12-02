@@ -1367,3 +1367,33 @@
   }
   .salon-page .salon-footer nav { flex-wrap: wrap; }
 }
+
+.salon-page .salon-home-next-step {
+  width: min(100% - 56px, 1240px);
+  margin: clamp(36px, 5vw, 64px) auto;
+  padding: clamp(28px, 4vw, 48px) clamp(24px, 5vw, 70px);
+  border: 1px solid #b89b5e;
+  border-radius: 20px;
+  background: #4b1d52;
+  color: #faf8f5;
+}
+.salon-home-next-step-heading { display: flex; align-items: center; gap: 20px; }
+.salon-home-next-step-heading > svg { width: 42px; height: 42px; flex: none; color: #d8c180; }
+.salon-page .salon-home-next-step .salon-eyebrow { margin: 0 0 8px; color: #f2c4dc; }
+.salon-home-next-step h2 { margin: 0; color: #faf8f5; font: 400 clamp(29px, 3.4vw, 43px)/1.15 Georgia, serif; }
+.salon-home-next-step h2 em { color: #f2a9ca; font-weight: 400; }
+.salon-home-next-step-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 52px); margin-top: 30px; padding-top: 28px; border-top: 1px solid rgb(184 155 94 / 65%); }
+.salon-home-next-step-option { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.salon-home-next-step-option + .salon-home-next-step-option { padding-left: clamp(24px, 4vw, 52px); border-left: 1px solid rgb(184 155 94 / 65%); }
+.salon-home-next-step-option h3 { margin: 0 0 8px; color: #faf8f5; font: 400 clamp(23px, 2.3vw, 29px)/1.2 Georgia, serif; }
+.salon-home-next-step-option p { max-width: 38ch; margin: 0; color: #f6f1e7; font-size: 13px; line-height: 1.6; }
+.salon-page .salon-home-next-step-option .salon-button { min-width: 194px; }
+.salon-page .salon-home-next-step-option .salon-button:focus-visible { outline: 2px solid #f6f1e7; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .salon-page .salon-home-next-step { width: min(100% - 36px, 540px); border-radius: 16px; }
+  .salon-home-next-step-heading { align-items: flex-start; gap: 14px; }
+  .salon-home-next-step-heading > svg { width: 32px; height: 32px; }
+  .salon-home-next-step-options { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 24px; padding-top: 24px; }
+  .salon-home-next-step-option + .salon-home-next-step-option { padding: 24px 0 0; border-top: 1px solid rgb(184 155 94 / 65%); border-left: 0; }
+  .salon-page .salon-home-next-step-option .salon-button { width: 100%; }
+}

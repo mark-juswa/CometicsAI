@@ -166,15 +166,30 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="salon-ai-feature" aria-labelledby="salon-ai-title">
-  <FlowerMark className="salon-ai-flower" />
-  <div className="salon-banner-copy"><p className="salon-eyebrow">A LITTLE GUIDANCE, WHEN YOU NEED IT</p><h2 id="salon-ai-title">Wondering what might suit <em>you?</em></h2><p>Explore hair, makeup, and nail ideas in your personalized AI consultation.</p></div>
-  <Link className="salon-button salon-button-bright" href="/try-consultation" prefetch={false}>Try AI consultation <ArrowRight size={15} aria-hidden="true" /></Link>
-</section>
-<section className="salon-appointment-banner" aria-label="Make time for yourself">
-        <FlowerMark className="salon-banner-flower" />
-        <div className="salon-banner-copy"><p className="salon-eyebrow">THIS IS YOUR SIGN TO SLOW DOWN</p><h2>Your calendar called.<br />It’s time for a little <em>you.</em></h2><p>Make room for the things that make you feel good.</p></div>
-        <Link className="salon-button salon-button-bright" href="/booking">Let’s make it a date <span aria-hidden="true">→</span></Link>
+      <section className="salon-home-next-step" aria-labelledby="salon-next-step-title">
+        <div className="salon-home-next-step-heading">
+          <FlowerMark />
+          <div>
+            <p className="salon-eyebrow">WHENEVER YOU&apos;RE READY</p>
+            <h2 id="salon-next-step-title">Your next little moment starts <em>here.</em></h2>
+          </div>
+        </div>
+        <div className="salon-home-next-step-options">
+          <div className="salon-home-next-step-option">
+            <div>
+              <h3>Find your next look</h3>
+              <p>Explore hair, makeup, and nail ideas in your personalized AI consultation.</p>
+            </div>
+            <Link className="salon-button salon-button-bright" href="/try-consultation" prefetch={false}>Try AI consultation <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+          <div className="salon-home-next-step-option">
+            <div>
+              <h3>Make time for you</h3>
+              <p>Find a feel-good treatment and book a visit that fits your day.</p>
+            </div>
+            <Link className="salon-button salon-button-bright" href="/booking">Book an appointment <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
+        </div>
       </section>
 
       <section className="salon-story salon-section" aria-labelledby="salon-story-title">

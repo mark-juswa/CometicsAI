@@ -80,16 +80,16 @@ const SERVICES: {
   href: string;
 }[] = [
   {
-    id: "hairstyle",
-    label: "Hairstyle",
-    detail: "A cut or shape for your next look",
-    href: "/client/hair-studio",
-  },
-  {
     id: "makeup",
     label: "Makeup",
     detail: "A finish for your portrait",
     href: "/client/makeup-studio",
+  },
+  {
+    id: "hairstyle",
+    label: "Hairstyle",
+    detail: "A cut or shape for your next look",
+    href: "/client/hair-studio",
   },
   {
     id: "nails",
@@ -1506,7 +1506,7 @@ export default function Consultation({ trial = false }: { trial?: boolean }) {
                         <strong>Before we begin</strong>
                         <p>
                           {!service
-                            ? "Which service would you like to focus on first? Choose hairstyle, makeup or nails below."
+                            ? "Which service would you like to focus on first? Choose makeup, hairstyle or nails below."
                             : file
                               ? "Your photo is attached. Continue when you’re ready, and we’ll keep your original direction in mind."
                               : `To prepare your previews, attach ${service === "nails" ? "a clear hand photo" : "a clear portrait"} using the controls below. Your description is kept here until you continue.`}

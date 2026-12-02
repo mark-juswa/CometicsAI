@@ -1,5 +1,7 @@
 # Current state
 
+3 December 2026 consultation choice order: Reordered the AI consultation's displayed service choices to Makeup, Hairstyle, Nails and updated the matching helper copy. Service identifiers, destinations, selection behavior, and AI resources remain unchanged. TypeScript typecheck and diff check passed.
+
 3 December 2026 homepage invitation: Combined the adjacent AI consultation and appointment callouts into one responsive editorial panel with two clearly separated choices. Kept the existing consultation and booking destinations. TypeScript typecheck, CSS parsing, and diff checks passed; live browser rendering remains NEEDS VERIFICATION.
 
 3 December 2026 portal-specific sign-in: Client, Aesthetician (`stylist`), and Admin sign-in pages now send their selected role to the login endpoint. After password verification, the endpoint refuses a mismatched role before creating a session. Wrong passwords retain the generic response. All nine account/portal combinations plus invalid-password and missing-role cases passed focused endpoint tests; TypeScript typecheck passed. No registration, email verification, database schema, booking, or AI resources changed.

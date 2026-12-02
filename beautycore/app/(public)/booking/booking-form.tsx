@@ -51,6 +51,7 @@ export default function BookingForm() {
   const [lookLoading, setLookLoading] = useState(!!lookId);
   const [lookError, setLookError] = useState("");
   const preselectedGroup = searchParams.get("service");
+  const preselectedTreatment = searchParams.get("treatment");
   const firstGroup = preselectedGroup
     ? serviceGroups.find((g) => g.id === preselectedGroup) || serviceGroups[0]
     : serviceGroups[0];
@@ -78,6 +79,18 @@ export default function BookingForm() {
   const eligibleServiceIds = appliedPromo?.storewide ? null : new Set(appliedPromo?.eligibleServices.map((service) => service.id) ?? []);
   const [group, setGroup] = useState<ServiceGroup>(firstGroup);
   const [serviceName, setServiceName] = useState("");
+  const appliedPrefill = useRef("");
+  useEffect(() => {
+    if (!preselectedTreatment || !catalog.length || lookId) return;
+    const key = `${firstGroup.id}:${preselectedTreatment}`;
+    if (appliedPrefill.current === key) return;
+    appliedPrefill.current = key;
+    const selected = catalog.find((service) => service.groupId === firstGroup.id && service.name === preselectedTreatment);
+    if (selected) {
+      setGroup(firstGroup);
+      setServiceName(selected.name);
+    }
+  }, [catalog, firstGroup, preselectedTreatment, lookId]);
   useEffect(() => {
     if (!appliedPromo || catalog.length === 0) return;
     const eligible = catalog.filter((service) => service.id && (appliedPromo.storewide || eligibleServiceIds?.has(service.id)));
@@ -163,7 +176,7 @@ export default function BookingForm() {
     }
     setSlotsLoading(true);
     const params = new URLSearchParams({ date, service: serviceName });
-    const selected = catalog.find((s) => s.name === serviceName);
+    const selected = catalog.find((s) => s.groupId === group.id && s.name === serviceName);
     if (selected?.id) params.set("serviceId", selected.id);
     if (stylistId) params.set("stylist", stylistId);
     businessRequest("/api/appointments/availability?" + params, {
@@ -245,12 +258,18 @@ export default function BookingForm() {
         setError("Choose a treatment to continue.");
         return;
       }
+      if (!stylistId || !stylists.some((stylist) => stylist.id === stylistId)) {
+        setError("Select an aesthetician to continue.");
+        return;
+      }
       moveToStep(2);
       return;
     }
 
     if (!user) {
       const bookingQuery = new URLSearchParams();
+      bookingQuery.set("service", group.id);
+      bookingQuery.set("treatment", serviceName);
       if (lookId) bookingQuery.set("look", lookId);
       if (promoId) bookingQuery.set("promo", promoId);
       const bookingSearch = bookingQuery.toString();
@@ -267,6 +286,10 @@ export default function BookingForm() {
     }
     if (!serviceName) {
       setError("Please choose the salon service for your look.");
+      return;
+    }
+    if (!stylistId || !stylists.some((stylist) => stylist.id === stylistId)) {
+      setError("Select an aesthetician to confirm your booking.");
       return;
     }
     if (
@@ -290,7 +313,7 @@ export default function BookingForm() {
       return;
     }
 
-    const selectedService = catalog.find((s) => s.name === serviceName);
+    const selectedService = catalog.find((s) => s.groupId === group.id && s.name === serviceName);
     if (appliedPromo && (!selectedService?.id || (!appliedPromo.storewide && !eligibleServiceIds?.has(selectedService.id)))) {
       setError("This offer is no longer available for the selected service. Choose an eligible treatment or remove the offer.");
       return;
@@ -311,7 +334,7 @@ export default function BookingForm() {
           serviceName,
           serviceType: group.serviceType,
           appointmentDate: appointmentDate.toISOString(),
-          stylistId: stylistId || undefined,
+          stylistId,
           totalPrice,
           promoId: appliedPromo?.id,
           notes: notes.trim() || undefined,
@@ -498,7 +521,7 @@ export default function BookingForm() {
                   onChange={(e) => {
                     setServiceName(e.target.value);
                     const selected = catalog.find(
-                      (s) => s.name === e.target.value,
+                      (s) => s.groupId === group.id && s.name === e.target.value,
                     );
                     const category = serviceGroups.find(
                       (g) => g.id === selected?.groupId,
@@ -521,7 +544,7 @@ export default function BookingForm() {
 
               {serviceName && (
                 <p className="mb-5 text-sm text-secondary">
-                  {(() => { const service = catalog.find((s) => s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
+                  {(() => { const service = catalog.find((s) => s.groupId === group.id && s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
                 </p>
               )}
               {/* Aesthetician selection */}
@@ -531,7 +554,7 @@ export default function BookingForm() {
                   className="mb-2 block text-[11px] font-medium text-secondary"
                 >
                   <User size={13} className="mr-1 inline" />
-                  Preferred Aesthetician (optional)
+                  Preferred Aesthetician (required)
                 </label>
                 <select
                   id="stylist"
@@ -540,9 +563,10 @@ export default function BookingForm() {
                     setStylistId(e.target.value);
                     setTime("");
                   }}
+                  required
                   className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
                 >
-                  <option value="">No preference</option>
+                  <option value="">Select an aesthetician</option>
                   {stylistsLoading && (
                     <option disabled>Checking qualified aestheticians…</option>
                   )}
@@ -564,9 +588,7 @@ export default function BookingForm() {
                   </p> : null;
                 })()}
                 <p className="mt-2 text-xs text-muted">
-                  An available aesthetician confirms your booking automatically.
-                  Choosing no preference sends a pending request for salon
-                  assignment.
+                  Select an aesthetician to see their available times and confirm your booking.
                 </p>
               </div>
 

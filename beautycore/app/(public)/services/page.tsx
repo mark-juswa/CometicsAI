@@ -82,7 +82,7 @@ export default function ServicesPage() {
                         <div className="salon-treatment-topline"><span>{group.label}</span><span>{duration} min</span></div>
                         <h3>{title}</h3>
                         <p>{group.sub}. Your specialist can confirm details for your needs when booking.</p>
-                        <div className="salon-treatment-bottom"><strong>{livePrice}</strong><Link href={`/booking?service=${encodeURIComponent(group.id)}`}>Book Treatment <ArrowRight size={14} aria-hidden="true" /></Link></div>
+                        <div className="salon-treatment-bottom"><strong>{livePrice}</strong><Link href={`/booking?service=${encodeURIComponent(group.id)}&treatment=${encodeURIComponent(treatment.name)}`}>Book Treatment <ArrowRight size={14} aria-hidden="true" /></Link></div>
                       </article>
                     );
                   })}

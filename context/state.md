@@ -1,5 +1,7 @@
 # Current state
 
+3 December 2026 booking and client appointments: Public treatment cards now carry both the category and exact treatment into booking; the booking form validates and preselects the live catalogue item, including after sign-in. Client bookings require an available aesthetician in the form and API, while the existing admin unassigned booking path remains available. Client appointments are expandable cards with service and aesthetician details, activity, review, cancellation, and a larger preview/full image for a booked consultation or studio look. Focused API tests (28/28), nine targeted UI tests, TypeScript typecheck, and diff check passed. The broader UI test run hit a Node heap out-of-memory in an unrelated public price-list test; live browser rendering remains NEEDS VERIFICATION. AI models, LoRA adapters, datasets, and image-generation endpoints were untouched.
+
 3 December 2026 consultation choice order: Reordered the AI consultation's displayed service choices to Makeup, Hairstyle, Nails and updated the matching helper copy. Service identifiers, destinations, selection behavior, and AI resources remain unchanged. TypeScript typecheck and diff check passed.
 
 3 December 2026 homepage invitation: Combined the adjacent AI consultation and appointment callouts into one responsive editorial panel with two clearly separated choices. Kept the existing consultation and booking destinations. TypeScript typecheck, CSS parsing, and diff checks passed; live browser rendering remains NEEDS VERIFICATION.

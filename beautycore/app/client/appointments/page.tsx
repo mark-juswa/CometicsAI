@@ -16,7 +16,7 @@ import {
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { CalendarDays, Clock, User, X, Loader2 } from "lucide-react";
+import { CalendarDays, ChevronDown, Clock, User, X, Loader2 } from "lucide-react";
 import {
   PageHeader,
   Card,
@@ -28,6 +28,7 @@ import {
   formatPeso,
 } from "@/components/ui";
 import type { AppointmentStatus } from "@/db/schema";
+import { allServices } from "@/lib/services";
 
 interface Row extends ServiceRecord {
   look?: AppointmentLook | null;
@@ -53,7 +54,11 @@ export default function ClientAppointmentsPage() {
   const [status, setStatusFilter] = useState("all");
   const [category, setCategory] = useState("all");
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const bookingTarget = useBookingTarget(rows, () => setFilter("all"));
+  useEffect(() => {
+    if (bookingTarget) setExpandedId(bookingTarget);
+  }, [bookingTarget]);
 
   const load = () => {
     fetch("/api/appointments")
@@ -120,23 +125,18 @@ export default function ClientAppointmentsPage() {
       />
 
       {/* Filters */}
-      <div className="mb-6 flex gap-1 rounded-sm border border-purple-light/15 bg-surface/30 p-1">
+      <div className="mb-6 flex gap-1 rounded-xl border border-[#B89B5E]/60 bg-[#FAF8F5] p-1">
         {filters.map((f) => (
           <button
             key={f.key}
             onClick={() => setFilter(f.key)}
-            className={`relative flex-1 rounded-sm py-2 text-[11px] font-medium uppercase tracking-[1.5px] transition-colors ${
+            aria-pressed={filter === f.key}
+            className={`relative flex-1 rounded-lg px-2 py-2 text-[11px] font-semibold uppercase tracking-[1.5px] transition-colors ${
               filter === f.key
-                ? "text-white"
-                : "text-muted hover:text-secondary"
+                ? "bg-[#4B1D52] text-[#FAF8F5]"
+                : "text-[#4B1D52] hover:bg-[#F3EBF6]"
             }`}
           >
-            {filter === f.key && (
-              <motion.span
-                layoutId="appt-filter"
-                className="absolute inset-0 rounded-sm bg-purple/30"
-              />
-            )}
             <span className="relative">{f.label}</span>
           </button>
         ))}
@@ -189,6 +189,8 @@ export default function ClientAppointmentsPage() {
             const isUpcoming =
               new Date(r.appointmentDate).getTime() >= now &&
               ["pending", "confirmed"].includes(r.status);
+            const isExpanded = expandedId === r.id;
+            const categoryName = allServices.find((service) => service.name === r.serviceName && service.serviceType === r.serviceType)?.groupLabel ?? r.serviceType;
             return (
               <motion.div
                 key={r.id}
@@ -198,67 +200,50 @@ export default function ClientAppointmentsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: Math.min(i * 0.05, 0.3) }}
               >
-                <Card className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-2 flex flex-wrap items-center gap-3">
-                      <h3 className="font-serif text-lg text-white">
-                        {r.serviceName}
-                      </h3>
-                      <StatusBadge status={r.status} />
-                    </div>
-                    <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
-                      <span className="flex items-center gap-1.5">
-                        <CalendarDays size={12} />
-                        {formatDate(r.appointmentDate)}
+                <Card className="border-[#B89B5E]/60 bg-[#FAF8F5]">
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    aria-controls={`booking-details-${r.id}`}
+                    onClick={() => setExpandedId(isExpanded ? null : r.id)}
+                    className="flex w-full flex-wrap items-center justify-between gap-4 rounded-lg text-left text-[#4B1D52] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9E7B3C]"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="mb-2 flex flex-wrap items-center gap-3">
+                        <span className="font-serif text-xl font-semibold text-[#4B1D52]">{r.serviceName}</span>
+                        <StatusBadge status={r.status} />
                       </span>
-                      <span className="flex items-center gap-1.5">
-                        <Clock size={12} />
-                        {formatTime(r.appointmentDate)}
+                      <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#3B2342]">
+                        <span className="inline-flex items-center gap-1.5"><CalendarDays size={13} />{formatDate(r.appointmentDate)}</span>
+                        <span className="inline-flex items-center gap-1.5"><Clock size={13} />{formatTime(r.appointmentDate)}</span>
+                        {r.stylist && <span className="inline-flex items-center gap-1.5"><User size={13} />{r.stylist.name}</span>}
+                        {r.look && <span className="font-semibold text-[#8A682C]">Generated look attached</span>}
                       </span>
-                      {r.stylist && (
-                        <span className="flex items-center gap-1.5">
-                          <User size={12} />
-                          {r.stylist.name}
-                        </span>
-                      )}
-                    </p>
-                    <AppointmentLookPreview look={r.look} />
-                    <AppointmentServiceRecord record={r} />
-                    {r.status === "completed" && r.stylist && (
-                      <AppointmentReviewForm
-                        id={r.id}
-                        review={r.review}
-                        onSubmitted={load}
-                      />
-                    )}
-                    {r.notes && (
-                      <p className="mt-2 rounded-sm border border-purple-light/10 bg-surface/25 p-2.5 text-[12px] leading-relaxed text-secondary">
-                        {r.notes}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 flex-col items-end gap-2.5">
-                    <span className="text-[15px] font-medium text-white">
-                      {r.totalPrice === null
-                        ? "Price to be confirmed"
-                        : formatPeso(r.totalPrice)}
                     </span>
-                    {isUpcoming && (
-                      <button
-                        onClick={() => cancel(r.id)}
-                        disabled={cancelling === r.id}
-                        className="flex items-center gap-1.5 border border-error/30 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[1.5px] text-error transition-colors hover:bg-error/10 disabled:opacity-50"
-                      >
-                        {cancelling === r.id ? (
-                          <Loader2 size={11} className="animate-spin" />
-                        ) : (
-                          <X size={11} />
-                        )}
-                        Cancel
-                      </button>
-                    )}
-                  </div>
+                    <span className="flex shrink-0 items-center gap-4">
+                      <strong className="text-sm text-[#4B1D52]">{r.totalPrice === null ? "Price to be confirmed" : formatPeso(r.totalPrice)}</strong>
+                      <ChevronDown size={20} className={`text-[#8A682C] transition-transform ${isExpanded ? "rotate-180" : ""}`} aria-hidden="true" />
+                    </span>
+                  </button>
+                  {isExpanded && (
+                    <div id={`booking-details-${r.id}`} className="mt-5 border-t border-[#B89B5E]/50 pt-5 text-[#3B2342]">
+                      <div className="grid gap-3 text-sm sm:grid-cols-2">
+                        <p><span className="block text-xs font-semibold uppercase tracking-wide text-[#8A682C]">Service category</span>{categoryName}</p>
+                        <p><span className="block text-xs font-semibold uppercase tracking-wide text-[#8A682C]">Aesthetician</span>{r.stylist?.name ?? "Awaiting assignment"}</p>
+                      </div>
+                      {r.look && <section className="mt-5 rounded-xl border border-[#B89B5E]/50 bg-[#F3EBF6] p-4" aria-label="Generated look booked with this appointment">
+                        <h4 className="font-serif text-lg text-[#4B1D52]">Your booked look</h4>
+                        <AppointmentLookPreview look={r.look} prominent />
+                      </section>}
+                      {r.notes && <p className="mt-4 rounded-lg border border-[#B89B5E]/40 bg-[#F3EBF6] p-3 text-sm leading-relaxed text-[#3B2342]"><span className="block font-semibold text-[#4B1D52]">Special requests</span>{r.notes}</p>}
+                      <AppointmentServiceRecord record={r} />
+                      {r.status === "completed" && r.stylist && <AppointmentReviewForm id={r.id} review={r.review} onSubmitted={load} />}
+                      {isUpcoming && <button type="button" onClick={() => cancel(r.id)} disabled={cancelling === r.id} className="mt-5 flex min-h-10 items-center gap-2 rounded-lg border border-[#9F4055] px-4 py-2 text-xs font-semibold text-[#8D263D] hover:bg-[#FBECEF] disabled:opacity-50">
+                        {cancelling === r.id ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />}
+                        Cancel appointment
+                      </button>}
+                    </div>
+                  )}
                 </Card>
               </motion.div>
             );

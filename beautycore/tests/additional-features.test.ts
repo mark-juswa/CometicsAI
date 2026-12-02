@@ -199,11 +199,21 @@ test.after(async () => {
   await db.close();
 });
 
-test("selected available stylist is automatically confirmed; no preference remains pending", async () => {
+test("client booking requires an aesthetician while admin can record an unassigned request", async () => {
   const selected = await book();
   assert.equal(selected.status, 201, await selected.clone().text());
   assert.equal((await selected.json()).appointment.status, "confirmed");
-  const unassigned = await book("2030-10-17T04:00:00Z", null);
+  const missingAesthetician = await book("2030-10-17T04:00:00Z", null);
+  assert.equal(missingAesthetician.status, 400);
+  assert.match((await missingAesthetician.json()).error, /Select an aesthetician/);
+  actor = A;
+  const unassigned = await bookingApi(req('/api/appointments', 'POST', {
+    clientId: C,
+    serviceName: "Women's Cut & Blowdry",
+    serviceType: 'hair',
+    appointmentDate: '2030-10-17T04:00:00Z',
+  }), undefined, deps);
+  assert.equal(unassigned.status, 201);
   assert.equal((await unassigned.json()).appointment.status, "pending");
 });
 test("working hours, service duration, inactive staff, and overlap are checked in the database", async () => {
@@ -717,7 +727,9 @@ test('administrators and stylists cannot attach an unsubmitted private look by c
 });
 
 test('booking alerts are scoped to the owner and assigned stylist, and update with assignment and cancellation',async()=>{
- const response=await book('2030-10-17T02:00:00Z',null);assert.equal(response.status,201);
+ actor=A;
+ const response=await bookingApi(req('/api/appointments','POST',{clientId:C,serviceName:"Women's Cut & Blowdry",serviceType:'hair',appointmentDate:'2030-10-17T02:00:00Z'}),undefined,deps);assert.equal(response.status,201);
+ actor=C;
  const id=(await query('SELECT id FROM appointments'))[0].id;
  let alerts=await bookingNotifications(req('/api/booking-notifications?clientId='+OTHER),history);assert.equal(alerts.status,200);
  const first=await alerts.json();assert.equal(first.ownerId,C);assert.equal(first.total,1);assert.equal(first.notifications[0].status,'pending');

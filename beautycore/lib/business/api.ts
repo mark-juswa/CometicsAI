@@ -224,8 +224,10 @@ export function bookingApi(
       if (!client || client.role !== 'client') fail('Choose a valid client.');
       const date = dateInput(body.appointmentDate, true, deps.now?.());
       const stylist = body.stylistId ? id(body.stylistId) : null;
+      if (actor.role === 'client' && !stylist)
+        fail('Select an aesthetician to continue booking.');
       if (stylist && (await deps.store.currentUser(stylist))?.role !== 'stylist')
-        fail('Choose an available stylist or no preference.');
+        fail('Choose an available aesthetician.');
       const lookId = body.lookId ? id(body.lookId) : null;
       if (lookId) {
         if (actor.role !== 'client') fail('Only the customer can submit a saved look with a new booking.',403);

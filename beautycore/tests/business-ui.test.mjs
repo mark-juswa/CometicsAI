@@ -428,12 +428,12 @@ test('look-aware booking and assigned stylist preview complete against the same 
   fireEvent.change(screen.getByLabelText('Service', { exact: true }), {
     target: { value: 'Gel Manicure' },
   });
+  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
+  fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/), { target: { value: S } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
   fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/), {
     target: { value: '2030-10-17' },
   });
-  await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
-  fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/), { target: { value: S } });
   await waitFor(()=>assert.equal(screen.getByLabelText('Time', { exact: true }).disabled,false));
   fireEvent.change(screen.getByLabelText('Time', { exact: true }), { target: { value: '10:30' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm Booking' }));
@@ -483,10 +483,12 @@ test('anonymous look-aware booking preserves its look in the login link', async 
 });
 
 test('admin can assign a stylist and confirm the recorded amount through the existing booking UI', async () => {
+  actor = A;
   await transport('/api/appointments', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
+      clientId: C,
       serviceName: 'Makeup Application',
       serviceType: 'makeup',
       appointmentDate: '2030-10-17T02:00:00Z',
@@ -498,11 +500,11 @@ test('admin can assign a stylist and confirm the recorded amount through the exi
   fireEvent.click(screen.getByRole('button', { name: 'View details for Makeup Application, Client One' }));
   await waitFor(() =>
     assert.equal(
-      screen.getByLabelText('Assigned stylist').querySelector(`option[value="${S}"]`)?.textContent,
+      screen.getByLabelText('Assigned aesthetician').querySelector(`option[value="${S}"]`)?.textContent,
       'Stylist One',
     ),
   );
-  fireEvent.change(screen.getByLabelText('Assigned stylist'), { target: { value: S } });
+  fireEvent.change(screen.getByLabelText('Assigned aesthetician'), { target: { value: S } });
   fireEvent.change(screen.getByLabelText('Recorded amount (whole pesos)'), {
     target: { value: '450' },
   });
@@ -741,6 +743,8 @@ test('both home dashboards share the booked look; product completion enables a c
   cleanup();
   mount(ClientAppointments);
   fireEvent.click(screen.getByRole('button', { name: 'Past' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Gel Manicure/ }));
+  assert.ok(await screen.findByAltText('Requested Nude Pink Gloss'));
   await screen.findByText('Loved the booked look');
   cleanup();
   actor = A;
@@ -761,7 +765,7 @@ test('service deep links select the correct menu on arrival and on browser histo
   window.history.replaceState(null,'','/services#'+id);
   mount(PublicServices);
   await screen.findByRole('heading',{level:2,name:label});
-  const category=screen.getByRole('link',{name:label,exact:true});
+  const category=screen.getByRole('link',{name:new RegExp('^'+label)});
   assert.equal(category.getAttribute('aria-current'),'page');
   assert.equal(category.getAttribute('href'),'#'+id);
   assert.equal(screen.getByRole('link',{name:'Book '+label}).getAttribute('href'),'/booking?service='+id);
@@ -771,13 +775,25 @@ test('service deep links select the correct menu on arrival and on browser histo
  mount(PublicServices);
  await screen.findByRole('heading',{level:2,name:'Hair Design'});
  window.history.replaceState(null,'','/services#nail-studio');
- fireEvent(window,new Event('popstate'));
+ fireEvent(window,new Event('hashchange'));
  await screen.findByRole('heading',{level:2,name:'Nail Studio'});
  window.history.replaceState(null,'','/');
 });
 
+test('public treatment booking preselects its category and service, then requires an aesthetician',async()=>{
+ mount(PublicServices);
+ const card=screen.getByRole('heading',{name:'Classic Facial'}).closest('article');
+ const href=card.querySelector('a').getAttribute('href');
+ assert.equal(href,'/booking?service=face-laser&treatment=Classic%20Facial%20(60%20min)');
+ cleanup();mount(BookingForm,{},href.split('?')[1],true);
+ await waitFor(()=>assert.equal(screen.getByLabelText('Service',{exact:true}).value,'Classic Facial (60 min)'));
+ fireEvent.click(screen.getByRole('button',{name:'Continue to appointment time'}));
+ assert.equal(screen.getByLabelText(/Preferred Aesthetician/).checkValidity(),false);
+ assert.ok(screen.getByRole('heading',{name:'Choose a treatment'}));
+});
+
 test('admin booking details save notes, reschedule with Philippine time, and cancel while preserving history',async()=>{
- await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceName:'Makeup Application',serviceType:'makeup',appointmentDate:'2030-10-17T02:00:00Z'})});
+ actor=A;await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({clientId:C,serviceName:'Makeup Application',serviceType:'makeup',appointmentDate:'2030-10-17T02:00:00Z'})});
  actor=A;mount(AdminAppointments);
  fireEvent.click(await screen.findByRole('button',{name:'View details for Makeup Application, Client One'}));
  fireEvent.change(screen.getByLabelText('Appointment notes'),{target:{value:'Discuss warm colours before starting.'}});

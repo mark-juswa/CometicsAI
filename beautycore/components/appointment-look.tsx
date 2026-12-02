@@ -11,7 +11,7 @@ export type AppointmentLook = {
   lookDetails?: LookDetails | null;
   imageUrl: string;
 };
-export function AppointmentLookPreview({ look }: { look: AppointmentLook | null | undefined }) {
+export function AppointmentLookPreview({ look, prominent = false }: { look: AppointmentLook | null | undefined; prominent?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   if (!look) return null;
   return (
@@ -19,19 +19,19 @@ export function AppointmentLookPreview({ look }: { look: AppointmentLook | null 
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="flex items-center gap-3 text-left"
+        className="flex flex-wrap items-center gap-3 text-left text-[#4B1D52]"
       >
         <Image
           src={look.imageUrl}
           alt={`Requested ${look.styleName}`}
-          width={80}
-          height={80}
+          width={prominent ? 160 : 80}
+          height={prominent ? 160 : 80}
           unoptimized
-          className="h-20 w-20 rounded object-contain"
+          className={`${prominent ? 'h-40 w-40' : 'h-20 w-20'} rounded-lg border border-[#B89B5E]/50 bg-[#FAF8F5] object-contain`}
         />
         <span>
           <strong className="block">{look.styleName}</strong>
-          <span className="text-sm text-secondary">View requested look</span>
+          <span className="text-sm text-[#3B2342]">{prominent ? 'View full generated photo' : 'View requested look'}</span>
         </span>
       </button>
       <LookInformation

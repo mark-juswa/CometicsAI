@@ -2,6 +2,8 @@
 
 2 December 2026 approved deployment update: the Supervisor authorizes native Runpod HTTPS after temporary Cloudflare tunnel creation returned HTTP 429 twice. Set `RUNPOD_API_TRANSPORT=proxy` and expose `8800/http` alongside password protected `8888/http`. The runtime derives `https://<RUNPOD_POD_ID>-8800.proxy.runpod.net`; no arbitrary endpoint is accepted. The authenticated facade binds on all interfaces; the GPU remains on loopback. Render must first deploy the strict native destination policy. The same signed lease and readiness checks apply, with a proxy heartbeat checking API/GPU processes and ports rather than a nonexistent tunnel. No mode retains the original Cloudflare path for Kaggle compatibility. See spec 0023. The published November 28 image alone does not contain this update; use the separately verified native image digest.
 
+The existing PostgreSQL endpoint CHECK also needs the strict native URL policy. From beautycore/, run `npx tsx scripts/apply-runpod-endpoint-policy.ts --check`; the one-time `--apply` action atomically amends only public.ai_runtime_endpoints_endpoint_check and verifies its exact final definition. It preserves the lease row, other operational guards and all business tables. It is not included in automatic website builds. Kaggle Cloudflare origins remain accepted.
+
 Prepared 28 November 2026. This guide is preparation, not permission to launch, publish an image, connect a server, or spend GPU time.
 
 The website remains on its current deployment. Kaggle remains the testing and backup environment. No Pod, serving process, registration, live LLM request or image generation is started by packaging or the local checks.

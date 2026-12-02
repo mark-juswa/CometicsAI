@@ -5,7 +5,6 @@ import { db, databaseSql } from '@/db';
 import { users, userRoleEnum, type UserRole } from '@/db/schema';
 import { hashPassword, createSession } from '@/lib/auth';
 import { normalizePhilippineMobile, validBirthday } from '@/lib/client-registration';
-import { sendWelcomeSms } from '@/lib/sms';
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +16,7 @@ export async function POST(req: Request) {
     const birthday = typeof body?.birthday === 'string' ? body.birthday.trim() : '';
     const address = typeof body?.address === 'string' ? body.address.trim() : '';
     const phone = typeof body?.phone === 'string' ? normalizePhilippineMobile(body.phone) : null;
-    const smsPromoConsent = body?.smsPromoConsent === true;
+    const smsPromoConsent = false;
     const requestedRole = body?.role as UserRole | undefined;
 
     // ─── Validation ─────────────────────────────────────────────────────────
@@ -69,6 +68,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const verifyEmail = process.env.EMAIL_VERIFY_REGISTRATION === 'true';
+    if (verifyEmail) {
+      const emailMatch = await databaseSql.query(`SELECT 1 FROM registration_email_verifications
+        WHERE email=$1 AND verified_at IS NOT NULL AND expires_at>now()`, [email]);
+      if (!emailMatch.length)
+        return NextResponse.json({ error: 'Verify your email address before creating your account.' }, { status: 400 });
+    }
+
     // ─── Create ─────────────────────────────────────────────────────────────
     const passwordHash = await hashPassword(password);
 
@@ -77,13 +84,19 @@ export async function POST(req: Request) {
     // account without its required client profile.
     await databaseSql.transaction([
       databaseSql.query(
-        "INSERT INTO users (id, name, email, password_hash, role, phone) VALUES ($1, $2, $3, $4, 'client', $5)",
+        verifyEmail
+          ? `INSERT INTO users (id, name, email, password_hash, role, phone)
+             SELECT $1,$2,$3,$4,'client',$5 WHERE EXISTS
+               (SELECT 1 FROM registration_email_verifications
+                WHERE email=$3 AND verified_at IS NOT NULL AND expires_at>now())`
+          : "INSERT INTO users (id, name, email, password_hash, role, phone) VALUES ($1, $2, $3, $4, 'client', $5)",
         [userId, name, email, passwordHash, phone],
       ),
       databaseSql.query(
         'INSERT INTO client_profiles (user_id, birthday, address, sms_promo_consent, sms_promo_consent_at) VALUES ($1, $2::date, $3, $4, $5::timestamptz)',
         [userId, birthday, address, smsPromoConsent, smsPromoConsent ? new Date().toISOString() : null],
       ),
+      ...(verifyEmail ? [databaseSql.query('DELETE FROM registration_email_verifications WHERE email=$1', [email])] : []),
     ]);
 
     await createSession({
@@ -92,8 +105,6 @@ export async function POST(req: Request) {
       name,
       role,
     });
-
-    const smsStatus = await sendWelcomeSms(phone, name);
 
     return NextResponse.json(
       {
@@ -104,7 +115,7 @@ export async function POST(req: Request) {
           role,
           avatar: null,
         },
-        smsStatus,
+        smsStatus: 'unavailable',
       },
       { status: 201 }
     );

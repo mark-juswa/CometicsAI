@@ -1,7 +1,5 @@
-import { neon } from '@neondatabase/serverless';
+﻿import { neon } from '@neondatabase/serverless';
 import { createRequire } from 'node:module';
-import { normalizePhilippineMobile } from '../lib/client-registration.ts';
-import { clickSendAcceptedOneMessage } from '../lib/sms-response.ts';
 
 const require = createRequire(import.meta.url);
 const dateFormat = new Intl.DateTimeFormat('en-PH', {
@@ -57,8 +55,6 @@ function configuredChannels(env) {
   }
   const channels = [];
   if (emailKinds.length) channels.push(['email', emailKinds]);
-  if (env.CLICKSEND_USERNAME && env.CLICKSEND_API_KEY)
-    channels.push(['sms', ['booking_received', 'reminder']]);
   return channels;
 }
 
@@ -89,20 +85,7 @@ async function deliver(channel, job, env, fetcher) {
       return response.ok ? 'accepted' : response.status === 429 ? 'rate_limited' : response.status >= 500 ? 'uncertain' : 'failed';
     }
 
-    const to = normalizePhilippineMobile(job.phone ?? '');
-    if (!to) return 'failed';
-    const status = reminder ? 'Appointment reminder' : confirmed ? 'Booking confirmed' : 'Booking received (pending)';
-    const body = "Andrea's Aesthetic & Wellness: " + status + '. ' + appointmentTime + '.';
-    const credentials = Buffer.from(env.CLICKSEND_USERNAME + ':' + env.CLICKSEND_API_KEY).toString('base64');
-    response = await fetcher('https://rest.clicksend.com/v3/sms/send', {
-      method: 'POST', signal,
-      headers: { Authorization: 'Basic ' + credentials, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: [{ source: 'beautycore', to, body }] }),
-    });
-    if (response.status === 429) return 'rate_limited';
-    if (response.status >= 500) return 'uncertain';
-    if (!response.ok) return 'failed';
-    return clickSendAcceptedOneMessage(await response.json()) ? 'accepted' : 'failed';
+    return 'failed';
   } catch {
     // A timeout or lost response can follow acceptance. Avoid duplicate messages.
     return 'uncertain';
@@ -129,7 +112,8 @@ export async function processBookingMessages(query, { env = process.env, fetcher
 
 export function startBookingMessageWorker() {
   require('@next/env').loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
-  if (process.env.BOOKING_MESSAGES_ENABLED !== 'true' || !configuredChannels(process.env).length) return () => {};
+  const bookingReady = process.env.BOOKING_MESSAGES_ENABLED === 'true' && configuredChannels(process.env).length > 0;
+  if (!bookingReady) return () => {};
 
   let busy = false;
   let warned = false;

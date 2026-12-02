@@ -1,8 +1,8 @@
-# Booking email and SMS
+# Booking and reminder email
 
 BeautyCore queues a booking-received notice when a new appointment is saved. The message reports whether it is confirmed or awaiting salon assignment. A reminder is due one hour before a confirmed appointment. The worker checks the current appointment time, status, and contact details before sending. Appointments made or moved less than one hour ahead receive no one-hour reminder. Existing bookings are not backfilled by migration 0017.
 
-Email is sent to the client's account address. Appointment SMS requires the client's existing SMS opt-in in Profile and a valid Philippine mobile number. Welcome texts still use their separate registration flow.
+Email is sent to the client's account address. SMS delivery has been retired.
 
 ## Set up EmailJS
 
@@ -23,9 +23,8 @@ Set the following in the BeautyCore server environment (Render **Environment** o
 
 - **Booking messages:** BOOKING_MESSAGES_ENABLED=true
 - **EmailJS:** EMAILJS_SERVICE_ID, EMAILJS_PUBLIC_KEY, EMAILJS_PRIVATE_KEY, EMAILJS_BOOKING_TEMPLATE_ID, EMAILJS_REMINDER_TEMPLATE_ID
-- **ClickSend:** CLICKSEND_USERNAME, CLICKSEND_API_KEY. These are the same credentials used for welcome SMS. See [trial credits](https://help.clicksend.com/en/articles/43838-adding-credit-to-your-account).
 
-Use a test client and the test client's email and mobile to validate the templates and delivery. A provider's accepted response means the request was accepted, not that the recipient received it. The worker retries explicit rate limits up to three attempts and does not automatically resend after an ambiguous timeout or server error. The booking record remains independent of delivery.
+Use a test client and the test client's email to validate the templates and delivery. A provider's accepted response means the request was accepted, not that the recipient received it. The worker retries explicit rate limits up to three attempts and does not automatically resend after an ambiguous timeout or server error. The booking record remains independent of delivery.
 
 ## Keep reminders running
 

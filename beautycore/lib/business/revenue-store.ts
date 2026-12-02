@@ -62,7 +62,7 @@ export async function loadRevenueReport(
     coalesce(sum(a.total_price) FILTER(WHERE a.appointment_date>=b.month_start AND a.appointment_date<b.month_end),0)::bigint AS "monthAmount",
     coalesce(sum(a.total_price) FILTER(WHERE a.appointment_date>=b.year_start AND a.appointment_date<b.year_end),0)::bigint AS "yearAmount"
    FROM appointments a CROSS JOIN bounds b WHERE a.status='completed' AND a.appointment_date>=least(b.start_at,b.year_start) AND a.appointment_date<greatest(b.end_at,b.year_end) GROUP BY a.stylist_id
-  ) SELECT u.id,u.name,u.email,u.is_active AS "isActive",
+  ) SELECT u.id,u.name,u.email,u.phone,u.created_at AS "createdAt",u.is_active AS "isActive",
    EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available) AS "workAvailable",
    coalesce((SELECT json_agg(ss.service_type ORDER BY ss.service_type) FROM stylist_specialties ss WHERE ss.stylist_id=u.id),'[]'::json) AS specialties,
    coalesce(e.amount,0)::bigint AS amount,coalesce(e.completed,0)::int AS completed,coalesce(e.unpriced,0)::int AS unpriced,

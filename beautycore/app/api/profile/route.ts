@@ -49,6 +49,8 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: 'Address is too long.' }, { status: 400 });
     if (smsPromoConsent != null && typeof smsPromoConsent !== 'boolean')
       return NextResponse.json({ error: 'Invalid SMS preference.' }, { status: 400 });
+    if (smsPromoConsent === true)
+      return NextResponse.json({ error: 'Text messages are no longer available.' }, { status: 400 });
     const existingUser = isClient && (typeof phone === 'string' || smsPromoConsent === true)
       ? await db.query.users.findFirst({ where: eq(users.id, session.userId), columns: { phone: true } }) : null;
     const submittedPhone = typeof phone === 'string' ? phone.trim() : '';

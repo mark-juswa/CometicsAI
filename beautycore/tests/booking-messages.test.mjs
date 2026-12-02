@@ -1,10 +1,10 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { processBookingMessages } from '../scripts/booking-message-worker.mjs';
 
-test('booking messages persist, respect consent and status, and follow a rescheduled appointment', async () => {
+test('booking and reminder emails follow appointment status and rescheduling', async () => {
   const db = new PGlite();
   const booking = '10000000-0000-4000-8000-000000000001';
   const client = '10000000-0000-4000-8000-000000000002';
@@ -62,14 +62,23 @@ test('booking messages persist, respect consent and status, and follow a resched
       processBookingMessages(query, { env, fetcher, now: at(91) }),
       processBookingMessages(query, { env, fetcher, now: at(91) }),
     ]);
-    assert.equal(calls.length, 4); // Only one email and one SMS were claimed.
+    assert.equal(calls.length, 3); // No SMS is sent even with consent and credentials.
     assert.equal(calls.find(call => call.body.template_id === 'reminder').body.template_params.booking_status, 'Confirmed');
-    assert.equal(calls.find(call => call.body.messages).body.messages[0].to, '+639171234567');
+    assert.ok(calls.every(call => call.url === 'https://api.emailjs.com/api/v1.0/email/send'));
     await query("UPDATE appointments SET appointment_date=$2 WHERE id=$1", [booking, at(240).toISOString()]);
     await query("UPDATE appointments SET status='cancelled' WHERE id=$1", [booking]);
     await processBookingMessages(query, { env, fetcher, now: at(181) });
-    assert.equal(calls.length, 4);
+    assert.equal(calls.length, 3);
   } finally {
     await db.close();
   }
+});
+
+test('SMS credentials alone never trigger a text', async () => {
+  let claimed = false;
+  await processBookingMessages(() => { claimed = true; throw new Error('Unexpected job claim'); }, {
+    env: { BOOKING_MESSAGES_ENABLED: 'true', UNISMS_SECRET_KEY: 'test', UNISMS_SENDER_ID: 'test',
+      PHILSMS_API_TOKEN: 'test', PHILSMS_SENDER_ID: 'test', CLICKSEND_USERNAME: 'test', CLICKSEND_API_KEY: 'test' },
+  });
+  assert.equal(claimed, false);
 });

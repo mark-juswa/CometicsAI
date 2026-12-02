@@ -19,6 +19,7 @@ import {
   Loader2,
   CheckCircle,
   AlertCircle,
+  Star,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -93,7 +94,7 @@ export default function BookingForm() {
   const [stylistId, setStylistId] = useState("");
   const [notes, setNotes] = useState("");
 
-  const [stylists, setStylists] = useState<Array<{ id: string; name: string }>>(
+  const [stylists, setStylists] = useState<Array<{ id: string; name: string; rating: number | null; reviewCount: number }>>(
     [],
   );
   const [stylistsLoading, setStylistsLoading] = useState(false);
@@ -552,10 +553,16 @@ export default function BookingForm() {
                   )}
                   {stylists.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name}
+                      {s.name} · {s.reviewCount ? `★ ${Number(s.rating).toFixed(1)} (${s.reviewCount} ${s.reviewCount === 1 ? 'review' : 'reviews'})` : 'New · No ratings yet'}
                     </option>
                   ))}
                 </select>
+                {stylistId && (() => {
+                  const selected = stylists.find((item) => item.id === stylistId);
+                  return selected ? <p className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-sm font-medium text-[#4B1D52]">
+                    {selected.reviewCount ? <><span className="inline-flex gap-0.5" aria-hidden="true">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={15} color="#9E7B3C" fill={n <= Math.round(Number(selected.rating)) ? '#9E7B3C' : 'none'} />)}</span><span>{Number(selected.rating).toFixed(1)} / 5 · {selected.reviewCount} {selected.reviewCount === 1 ? 'client review' : 'client reviews'}</span></> : 'New · No ratings yet'}
+                  </p> : null;
+                })()}
                 <p className="mt-2 text-xs text-muted">
                   An available aesthetician confirms your booking automatically.
                   Choosing no preference sends a pending request for salon

@@ -630,6 +630,10 @@ test('gallery pagination and Manila saved-date filters return metadata without i
   assert.equal(first.looks.length, 12);
   assert.equal(second.looks.length, 1);
   assert.equal(new Set([...first.looks, ...second.looks].map((row) => row.id)).size, 13);
+  const matching = await (await savedLooks(request('/api/saved-looks?q=Crew'), undefined, false, deps)).json();
+  assert.equal(matching.total, 13);
+  const literalWildcard = await (await savedLooks(request('/api/saved-looks?q=%25'), undefined, false, deps)).json();
+  assert.equal(literalWildcard.total, 0);
   const empty = await (
     await savedLooks(
       request('/api/saved-looks?from=2000-01-01&to=2000-01-02'),

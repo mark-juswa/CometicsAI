@@ -60,10 +60,12 @@ export default function StylistAppointmentsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [dateFilter, setDateFilter] = useState("");
+  const [dateThrough, setDateThrough] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [completionBusy, setCompletionBusy] = useState(false);
-  useEffect(() => setPage(1), [query, range, dateFilter, statusFilter]);
+  useEffect(() => setPage(1), [query, range, dateFilter, dateThrough, statusFilter, categoryFilter]);
 
   const load = () => {
     businessRequest("/api/appointments")
@@ -112,9 +114,11 @@ export default function StylistAppointmentsPage() {
     const q = query.trim().toLowerCase();
     return rows
       .filter((r) => {
-        if (dateFilter && salonDay(new Date(r.appointmentDate)) !== dateFilter)
+        const day = salonDay(new Date(r.appointmentDate));
+        if (dateFilter && day < dateFilter || dateThrough && day > dateThrough)
           return false;
         if (statusFilter !== "all" && r.status !== statusFilter) return false;
+        if (categoryFilter !== "all" && r.serviceType !== categoryFilter) return false;
         const t = new Date(r.appointmentDate).getTime();
         if (range === "upcoming")
           return r.status==="in_progress" || (t>=now-1800000 || !!r.tracking?.arrived_at) && ["pending","confirmed"].includes(r.status);
@@ -133,7 +137,8 @@ export default function StylistAppointmentsPage() {
           new Date(a.appointmentDate).getTime() -
           new Date(b.appointmentDate).getTime(),
       );
-  }, [rows, query, range, now, dateFilter, statusFilter]);
+  }, [rows, query, range, now, dateFilter, dateThrough, statusFilter, categoryFilter]);
+  const categories = [...new Set(rows.map((row) => row.serviceType).filter(Boolean))].sort();
 
   const pages = Math.max(1, Math.ceil(filtered.length / 10)),
     current = Math.min(page, pages),
@@ -248,12 +253,16 @@ export default function StylistAppointmentsPage() {
             />
           </label>
           <label className="text-xs text-muted">
-            Appointment date
+            From date
             <input
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
             />
+          </label>
+          <label className="text-xs text-[#3B2342]">
+            Through date
+            <input type="date" value={dateThrough} onChange={(e) => setDateThrough(e.target.value)} />
           </label>
           <label className="text-xs text-muted">
             Status
@@ -270,16 +279,25 @@ export default function StylistAppointmentsPage() {
               )}
             </select>
           </label>
+          <label className="text-xs text-[#3B2342]">
+            Service category
+            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="all">All categories</option>
+              {categories.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
           <button
             className="portal-button"
             onClick={() => {
               setQuery("");
               setDateFilter("");
+              setDateThrough("");
               setStatusFilter("all");
+              setCategoryFilter("all");
               setRange("upcoming");
             }}
           >
-            Reset
+            Clear Filters
           </button>
         </div>
         {loading ? (

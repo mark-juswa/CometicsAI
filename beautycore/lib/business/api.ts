@@ -133,11 +133,12 @@ export function savedLooks(
       const { page, offset } = paging(params);
       const feature = params.get('feature');
       const type = feature ? featureToType(feature) : null;
+      const keyword = (params.get('q') ?? '').trim().slice(0, 100);
       const from = params.has('from') ? day(params.get('from')) : null;
       const to = params.has('to') ? day(params.get('to')) : null;
       if (from && to && from > to) fail('The end date must be after the start date.');
       return json({
-        ...(await deps.store.listLooks(actor.id, type, offset, from, to)),
+        ...(await deps.store.listLooks(actor.id, type, offset, from, to, keyword)),
         page,
         pageSize: 12,
         clientLimit: deps.settings.clientLimit,

@@ -5,6 +5,7 @@ import { BadgePercent, CalendarDays, Check, Clock3, Pencil, Plus, Search, Scisso
 import { Card } from '@/components/ui';
 import { businessRequest, PortalRequestError } from '@/lib/business/client';
 import type { SalonPromotion, PromotionService } from '@/lib/promotions';
+import { salonDay } from '@/lib/business/dates';
 
 type Service = PromotionService & { durationMinutes?: number };
 type Category = 'All services' | 'Hair Design' | 'Nail Studio' | 'Face & Skin' | 'Spa & Wellness';
@@ -55,6 +56,9 @@ export default function PricingPromotionsPage() {
   const [offerSearch, setOfferSearch] = useState('');
   const [offerStatus, setOfferStatus] = useState<OfferStatus | 'all'>('all');
   const [offerScope, setOfferScope] = useState<OfferScope>('all');
+  const [offerCategory, setOfferCategory] = useState<Category>('All services');
+  const [expiresFrom, setExpiresFrom] = useState('');
+  const [expiresTo, setExpiresTo] = useState('');
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [form, setForm] = useState<PromoForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -113,10 +117,13 @@ export default function PricingPromotionsPage() {
   const activePromotions = promotions.filter((promotion) => promotion.status === 'active').length;
   const upcomingPromotions = promotions.filter((promotion) => promotion.status === 'upcoming').length;
   const offerQuery = offerSearch.trim().toLowerCase();
-  const hasOfferFilters = Boolean(offerQuery || offerStatus !== 'all' || offerScope !== 'all');
+  const hasOfferFilters = Boolean(offerQuery || offerStatus !== 'all' || offerScope !== 'all' || offerCategory !== 'All services' || expiresFrom || expiresTo);
   const filteredOffers = promotions.filter((promotion) => {
     if (offerStatus !== 'all' && promotion.status !== offerStatus) return false;
     if (offerScope !== 'all' && promotion.storewide !== (offerScope === 'storewide')) return false;
+    if (offerCategory !== 'All services' && !promotion.storewide && !promotion.eligibleServices.some((service) => serviceCategory(service) === offerCategory)) return false;
+    const expiry = salonDay(new Date(promotion.expiresAt));
+    if (expiresFrom && expiry < expiresFrom || expiresTo && expiry > expiresTo) return false;
     const serviceNames = promotion.eligibleServices.map((service) => service.name).join(' ');
     return `${promotion.title} ${promotion.description} ${serviceNames}`.toLowerCase().includes(offerQuery);
   });
@@ -125,6 +132,9 @@ export default function PricingPromotionsPage() {
     setOfferSearch('');
     setOfferStatus('all');
     setOfferScope('all');
+    setOfferCategory('All services');
+    setExpiresFrom('');
+    setExpiresTo('');
   }
 
   function changeForm<K extends keyof PromoForm>(key: K, value: PromoForm[K]) {
@@ -273,6 +283,9 @@ export default function PricingPromotionsPage() {
                   <option value="selected">Selected treatments</option>
                 </select>
               </label>
+              <label className="promo-admin-filter-label">Category<select value={offerCategory} onChange={(event) => setOfferCategory(event.target.value as Category)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label className="promo-admin-filter-label">Expires from<input type="date" value={expiresFrom} onChange={(event) => setExpiresFrom(event.target.value)} /></label>
+              <label className="promo-admin-filter-label">Expires through<input type="date" value={expiresTo} onChange={(event) => setExpiresTo(event.target.value)} /></label>
               {hasOfferFilters && <button type="button" className="promo-admin-secondary" onClick={clearOfferFilters}>Clear filters</button>}
             </div>
             {promosLoading ? (
@@ -318,6 +331,7 @@ export default function PricingPromotionsPage() {
           <label className="promo-admin-filter-label" htmlFor="service-category">Category
           <select id="service-category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
           </label>
+          <button type="button" className="promo-admin-secondary" onClick={() => { setSearch(''); setCategory('All services'); }}>Clear filters</button>
         </div>
         <div className="promo-admin-table-scroll">
           <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th></tr></thead>

@@ -25,6 +25,8 @@ export async function GET(request: Request) {
     const duration = serviceDurationMinutes(serviceName, serviceType ?? '');
     const rows = await databaseSql.query(
       `SELECT u.id,u.name,u.avatar,u.is_active AS "isActive",CASE WHEN $1::boolean THEN u.email ELSE NULL END AS email,
+        (SELECT round(avg(r.rating)::numeric, 2)::float8 FROM appointment_reviews r WHERE r.stylist_id=u.id) AS rating,
+        (SELECT count(*)::int FROM appointment_reviews r WHERE r.stylist_id=u.id) AS "reviewCount",
         EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available) AS "workAvailable",
         coalesce(array_agg(DISTINCT ss.service_type) FILTER(WHERE ss.service_type IS NOT NULL),'{}') AS specialties
        FROM users u LEFT JOIN stylist_specialties ss ON ss.stylist_id=u.id

@@ -83,6 +83,8 @@ export type RevenueStylist = {
   id: string;
   name: string;
   email: string;
+  phone: string | null;
+  createdAt: string;
   isActive: boolean;
   workAvailable: boolean;
   specialties: string[];

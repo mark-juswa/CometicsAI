@@ -85,13 +85,14 @@ export function createBusinessStore(query: Query) {
       offset: number,
       from: string | null = null,
       to: string | null = null,
+      keyword = '',
     ) => {
-      const values = [owner, type, from, to];
+      const values = [owner, type, from, to, keyword];
       const where =
-        "g.client_id=$1 AND g.saved_at IS NOT NULL AND ($2::text IS NULL OR g.style_type::text=$2) AND ($3::text IS NULL OR g.saved_at>=($3::date::timestamp AT TIME ZONE 'Asia/Manila')) AND ($4::text IS NULL OR g.saved_at<(($4::date+1)::timestamp AT TIME ZONE 'Asia/Manila'))";
+        "g.client_id=$1 AND g.saved_at IS NOT NULL AND ($2::text IS NULL OR g.style_type::text=$2) AND ($3::text IS NULL OR g.saved_at>=($3::date::timestamp AT TIME ZONE 'Asia/Manila')) AND ($4::text IS NULL OR g.saved_at<(($4::date+1)::timestamp AT TIME ZONE 'Asia/Manila')) AND ($5='' OR position(lower($5) in lower(coalesce(g.style_name,'')))>0)";
       const [rows, counts] = await Promise.all([
         query(
-          `SELECT ${lookFields} FROM ai_generations g WHERE ${where} ORDER BY g.saved_at DESC,g.id DESC LIMIT 12 OFFSET $5`,
+          `SELECT ${lookFields} FROM ai_generations g WHERE ${where} ORDER BY g.saved_at DESC,g.id DESC LIMIT 12 OFFSET $6`,
           [...values, offset],
         ),
         query(`SELECT count(*)::int AS total FROM ai_generations g WHERE ${where}`, values),

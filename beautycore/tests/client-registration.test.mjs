@@ -1,23 +1,27 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { normalizePhilippineMobile, validBirthday } from '../lib/client-registration.ts';
-import { clickSendAcceptedOneMessage } from '../lib/sms-response.ts';
 
-test('SMS response counts only an accepted, unblocked message as queued', () => {
-  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS', data: { queued_count: 1, blocked_count: 0 } }), true);
-  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS', data: { queued_count: 0, blocked_count: 1 } }), false);
-  assert.equal(clickSendAcceptedOneMessage({ response_code: 'INSUFFICIENT_CREDIT', data: { queued_count: 0, blocked_count: 0 } }), false);
-  assert.equal(clickSendAcceptedOneMessage({ response_code: 'SUCCESS' }), false);
-});
-
-test('Philippine mobile input is normalized for SMS delivery', () => {
+test('Philippine mobile input is normalized for client records', () => {
   assert.equal(normalizePhilippineMobile('0917 123 4567'), '+639171234567');
   assert.equal(normalizePhilippineMobile('+63 917-123-4567'), '+639171234567');
   assert.equal(normalizePhilippineMobile('639171234567'), '+639171234567');
   for (const invalid of ['1234567', '0917123456', '+1239171234567', ''])
     assert.equal(normalizePhilippineMobile(invalid), null);
+});
+
+test('email verification migration is additive and repeatable', async () => {
+  const db = new PGlite();
+  try {
+    const migration = readFileSync(new URL('../db/migrations/0020_registration_email_verification.sql', import.meta.url), 'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+    const { rows } = await db.query("SELECT column_name FROM information_schema.columns WHERE table_name='registration_email_verifications'");
+    assert.ok(rows.some(row => row.column_name === 'code_hash'));
+    assert.ok(rows.some(row => row.column_name === 'verified_at'));
+  } finally { await db.close(); }
 });
 
 test('birthday must be a real past or current date', () => {

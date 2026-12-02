@@ -47,7 +47,6 @@ export default function ClientProfilePage() {
   const [phone, setPhone] = useState("");
   const [birthday, setBirthday] = useState("");
   const [address, setAddress] = useState("");
-  const [smsPromoConsent, setSmsPromoConsent] = useState(false);
   const [avatar, setAvatar] = useState("");
   const [hairPreferences, setHair] = useState("");
   const [nailPreferences, setNail] = useState("");
@@ -62,7 +61,6 @@ export default function ClientProfilePage() {
           setPhone(d.user.phone ?? "");
           setBirthday(d.user.profile?.birthday ?? "");
           setAddress(d.user.profile?.address ?? "");
-          setSmsPromoConsent(d.user.profile?.smsPromoConsent ?? false);
           setAvatar(d.user.avatar ?? "");
           setHair(d.user.profile?.hairPreferences ?? "");
           setNail(d.user.profile?.nailPreferences ?? "");
@@ -87,7 +85,6 @@ export default function ClientProfilePage() {
           phone,
           birthday,
           address,
-          smsPromoConsent,
           avatar,
           hairPreferences,
           nailPreferences,
@@ -98,7 +95,6 @@ export default function ClientProfilePage() {
 
       setData(d.user);
       setPhone(d.user.phone ?? "");
-      setSmsPromoConsent(d.user.profile?.smsPromoConsent ?? false);
       await refresh(); // keep the sidebar name in sync
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
@@ -285,13 +281,6 @@ export default function ClientProfilePage() {
             <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={500} autoComplete="street-address" className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none" />
           </div>
 
-          <div className="mt-5 rounded-sm border border-purple-light/20 bg-surface/40 p-4">
-            <label htmlFor="smsPromoConsent" className="flex cursor-pointer items-start gap-3 text-[12px] leading-relaxed text-white">
-              <input id="smsPromoConsent" type="checkbox" checked={smsPromoConsent} onChange={(e) => setSmsPromoConsent(e.target.checked)} className="mt-1 accent-purple-light" />
-              <span>I consent to receive exclusive salon promos, seasonal offers, and appointment updates via SMS/text message.</span>
-            </label>
-            <p className="mt-2 text-[11px] text-muted">Optional. If you change your mobile number, SMS consent is turned off until you opt in again.</p>
-          </div>
         </Card>
 
         {/* Preferences */}

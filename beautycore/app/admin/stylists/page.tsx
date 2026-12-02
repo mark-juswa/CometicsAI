@@ -25,6 +25,7 @@ import {
 import { StylistAccountDialog } from "@/components/stylist-account-dialog";
 import { StylistServiceDialog } from "@/components/stylist-service-dialog";
 import { AestheticianRatings, RatingScore, type AestheticianRating } from "@/components/aesthetician-ratings";
+import { AestheticianRatingHistory } from "@/components/aesthetician-rating-history";
 import { salonDay } from "@/lib/business/dates";
 import type {
   RevenuePeriod,
@@ -52,6 +53,7 @@ export default function AdminStylistsPage() {
   const [history, setHistory] = useState<{ id: string; name: string } | null>(
     null,
   );
+  const [ratingHistory, setRatingHistory] = useState<{ id: string; name: string } | null>(null);
   const [ratings, setRatings] = useState<AestheticianRating[]>([]);
   const ratingsById = useMemo(() => new Map(ratings.map((row) => [row.id, row])), [ratings]);
   const [period, setPeriod] = useState<RevenuePeriod>("month"),
@@ -59,7 +61,9 @@ export default function AdminStylistsPage() {
   const { report, loading, error, refresh } = useRevenueReport(period, date);
   const [search, setSearch] = useState(""),
     [status, setStatus] = useState("all"),
-    [sort, setSort] = useState("earnings");
+    [sort, setSort] = useState("earnings"),
+    [joinedFrom, setJoinedFrom] = useState(""),
+    [joinedTo, setJoinedTo] = useState("");
   const [editor, setEditor] = useState<{
       stylist: RevenueStylist | null;
     } | null>(null),
@@ -70,11 +74,13 @@ export default function AdminStylistsPage() {
       rows
         .filter((row) => {
           const matches =
-            `${row.name} ${row.email} ${row.specialties.map((value) => specialtyNames[value] || value).join(" ")}`
+            `${row.name} ${row.email} ${row.phone ?? ""} ${row.specialties.map((value) => specialtyNames[value] || value).join(" ")}`
               .toLowerCase()
               .includes(search.trim().toLowerCase());
           return (
             matches &&
+            (!joinedFrom || salonDay(new Date(row.createdAt)) >= joinedFrom) &&
+            (!joinedTo || salonDay(new Date(row.createdAt)) <= joinedTo) &&
             (status === "all" ||
               (status === "available" && row.isActive && row.workAvailable) ||
               (status === "unavailable" &&
@@ -93,7 +99,7 @@ export default function AdminStylistsPage() {
             a.name.localeCompare(b.name) ||
             a.id.localeCompare(b.id),
         ),
-    [rows, search, status, sort],
+    [rows, search, status, sort, joinedFrom, joinedTo],
   );
   const teamAmount = rows.reduce((sum, row) => sum + row.amount, 0),
     completed = rows.reduce((sum, row) => sum + row.completed, 0),
@@ -245,23 +251,25 @@ export default function AdminStylistsPage() {
             Refresh
           </button>
         </div>
-        <div className="mb-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_190px_180px]">
-          <label className="relative text-xs text-muted">
+        <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <label className="relative text-xs font-medium text-[#3B2342]">
             <span className="sr-only">Search aestheticians</span>
             <Search
               size={14}
-              className="pointer-events-none absolute left-3 top-[18px] text-muted"
+              className="pointer-events-none absolute left-3 top-[18px] text-[#8A682C]"
             />
             <input
               aria-label="Search aestheticians"
               type="search"
-              placeholder="Search name, email, or specialty"
+              placeholder="Search name, email, phone, or specialty"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
+              className="border-[#B89B5E] bg-[#FAF8F5] pl-9 text-[#4B1D52] placeholder:text-[#7A6680]"
             />
           </label>
-          <label className="text-xs text-muted">
+          <label className="text-xs font-medium text-[#3B2342]">Registered from<input type="date" value={joinedFrom} onChange={(event) => setJoinedFrom(event.target.value)} /></label>
+          <label className="text-xs font-medium text-[#3B2342]">Registered through<input type="date" value={joinedTo} onChange={(event) => setJoinedTo(event.target.value)} /></label>
+          <label className="text-xs font-medium text-[#3B2342]">
             <span className="sr-only">Filter aesthetician status</span>
             <select
               aria-label="Filter aesthetician status"
@@ -274,7 +282,7 @@ export default function AdminStylistsPage() {
               <option value="inactive">Inactive accounts</option>
             </select>
           </label>
-          <label className="text-xs text-muted">
+          <label className="text-xs font-medium text-[#3B2342]">
             <span className="sr-only">Sort aestheticians</span>
             <select
               aria-label="Sort aestheticians"
@@ -286,6 +294,7 @@ export default function AdminStylistsPage() {
               <option value="name">Name A–Z</option>
             </select>
           </label>
+          <button type="button" className="rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold text-[#4B1D52] sm:col-span-2 xl:col-span-3 xl:justify-self-end" onClick={() => { setSearch(""); setStatus("all"); setSort("earnings"); setJoinedFrom(""); setJoinedTo(""); }}>Clear Filters</button>
         </div>
         {loading ? (
           <div className="space-y-3">
@@ -355,8 +364,8 @@ export default function AdminStylistsPage() {
                         <div className="min-w-0">
                           <button
                             type="button"
-                            onClick={() => setHistory(row)}
-                            aria-label={`View services by ${row.name}`}
+                            onClick={() => setRatingHistory({ id: row.id, name: row.name })}
+                            aria-label={`View rating history for ${row.name}`}
                             className="text-left text-sm font-medium text-white underline decoration-gold/40 underline-offset-4 hover:text-gold"
                           >
                             {row.name}
@@ -410,7 +419,11 @@ export default function AdminStylistsPage() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap text-sm">
-                      <RatingScore rating={ratingsById.get(row.id)?.rating ?? null} reviews={ratingsById.get(row.id)?.reviews ?? 0} />
+                      <button type="button" onClick={() => setRatingHistory({ id: row.id, name: row.name })}
+                        aria-label={`View rating history for ${row.name}`}
+                        className="rounded-lg text-left hover:underline focus-visible:outline-2 focus-visible:outline-[#4B1D52]">
+                        <RatingScore rating={ratingsById.get(row.id)?.rating ?? null} reviews={ratingsById.get(row.id)?.reviews ?? 0} />
+                      </button>
                       <span className="block text-xs text-muted">{ratingsById.get(row.id)?.reviews ?? 0} reviews · {ratingsById.get(row.id)?.completed ?? 0} completed overall</span>
                       {(ratingsById.get(row.id)?.reviews ?? 0) > 0 && <span className="block text-xs font-medium text-[#4B1D52]">
                         {Math.round((ratingsById.get(row.id)?.rating ?? 0) * 200) / 10}% Satisfaction
@@ -432,6 +445,11 @@ export default function AdminStylistsPage() {
                       {formatPeso(row.yearAmount)}
                     </td>
                     <td>
+                      <button type="button" onClick={() => setHistory(row)}
+                        aria-label={`View services by ${row.name}`}
+                        className="mr-2 rounded-lg border border-purple-light/20 px-3 py-1.5 text-xs text-secondary hover:border-gold/40 hover:text-gold">
+                        Services
+                      </button>
                       <button
                         type="button"
                         aria-label={`Edit ${row.name}`}
@@ -465,6 +483,7 @@ export default function AdminStylistsPage() {
           </p>
         )}
       </Card>
+      {ratingHistory && <AestheticianRatingHistory aesthetician={ratingHistory} onClose={() => setRatingHistory(null)} />}
       {history && (
         <StylistServiceDialog
           key={history.id}

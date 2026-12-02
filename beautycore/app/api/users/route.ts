@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { eq, sql, desc } from 'drizzle-orm';
 import { databaseSql, db } from '@/db';
-import { users, userRoleEnum, type UserRole } from '@/db/schema';
+import { clientProfiles, users, userRoleEnum, type UserRole } from '@/db/schema';
 import { requireRole } from '@/lib/auth';
 import { BusinessError, UUID, mutationOrigin, object } from '@/lib/business/core';
 
@@ -30,6 +30,7 @@ export async function GET(req: Request) {
         phone: users.phone,
         isActive: users.isActive,
         createdAt: users.createdAt,
+        smsPromoConsent: clientProfiles.smsPromoConsent,
         appointmentCount: sql<number>`(
           select count(*)::int from appointments a where a.client_id = ${users.id}
         )`,
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
         )`,
       })
       .from(users)
+      .leftJoin(clientProfiles, eq(clientProfiles.userId, users.id))
       .where(valid ? eq(users.role, role) : undefined)
       .orderBy(desc(users.createdAt));
 

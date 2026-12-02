@@ -20,6 +20,7 @@ export default function SavedLooksPage() {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [feature, setFeature] = useState("");
+  const [keyword, setKeyword] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [loading, setLoading] = useState(true);
@@ -32,6 +33,7 @@ export default function SavedLooksPage() {
     setError("");
     const params = new URLSearchParams({ page: String(page) });
     if (feature) params.set("feature", feature);
+    if (keyword.trim()) params.set("q", keyword.trim());
     if (from) params.set("from", from);
     if (to) params.set("to", to);
     businessRequest("/api/saved-looks?" + params, { signal: controller.signal })
@@ -48,7 +50,7 @@ export default function SavedLooksPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [page, feature, from, to, refresh]);
+  }, [page, feature, keyword, from, to, refresh]);
   async function remove(look: SavedLook) {
     if (
       !confirm(
@@ -114,6 +116,10 @@ export default function SavedLooksPage() {
         </div>
         <div className="portal-toolbar">
           <label className="text-xs text-secondary">
+            Search style
+            <input type="search" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder="Look name or style" />
+          </label>
+          <label className="text-xs text-secondary">
             Feature
             <select
               value={feature}
@@ -154,6 +160,7 @@ export default function SavedLooksPage() {
             className="portal-button self-end"
             onClick={() => {
               setFeature("");
+              setKeyword("");
               setFrom("");
               setTo("");
               setPage(1);
@@ -182,13 +189,13 @@ export default function SavedLooksPage() {
         <EmptyState
           icon={Heart}
           title={
-            feature || from || to
+            feature || keyword || from || to
               ? "No saved looks match"
               : "Your lookbook starts here"
           }
           body={
-            feature || from || to
-              ? "Try another feature or clear your date filters."
+            feature || keyword || from || to
+              ? "Try another style, feature, or date range."
               : "Save a completed preview from a studio or consultation to keep it here."
           }
           action={

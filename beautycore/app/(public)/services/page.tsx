@@ -8,6 +8,13 @@ import { serviceGroups } from '@/lib/services';
 export default function ServicesPage() {
   const [active, setActive] = useState(serviceGroups[0]?.id ?? '');
   const [livePrices, setLivePrices] = useState<Record<string, string>>({});
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const search = query.trim().toLowerCase();
+  const visibleGroups = serviceGroups
+    .filter((group) => category === 'all' || group.id === category)
+    .map((group) => ({ ...group, categories: group.categories.map((section) => ({ ...section, items: section.items.filter((item) => !search || `${item.name} ${section.title} ${group.label}`.toLowerCase().includes(search)) })).filter((section) => section.items.length > 0) }))
+    .filter((group) => group.categories.length > 0);
 
   useEffect(() => {
     const syncActive = () => {
@@ -42,14 +49,21 @@ export default function ServicesPage() {
 
       <nav className="salon-menu-tabs salon-services-tabs" aria-label="Service categories">
         {serviceGroups.map((group) => (
-          <a key={group.id} href={`#${group.id}`} aria-current={active === group.id ? 'page' : undefined} onClick={() => setActive(group.id)}>
+          <a key={group.id} href={`#${group.id}`} aria-current={active === group.id ? 'page' : undefined} onClick={() => { setActive(group.id); setCategory(group.id); }}>
             {group.label}<span>{String(group.categories.reduce((count, category) => count + category.items.length, 0)).padStart(2, '0')}</span>
           </a>
         ))}
       </nav>
 
+      <div className="salon-section mx-auto grid max-w-5xl gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
+        <label className="text-xs font-medium text-[#3B2342]">Search treatments<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Treatment name or style" className="mt-1 w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-[#4B1D52] placeholder:text-[#7A6680]" /></label>
+        <label className="text-xs font-medium text-[#3B2342]">Category<select value={category} onChange={(event) => { setCategory(event.target.value); if (event.target.value !== 'all') setActive(event.target.value); }} className="mt-1 w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-[#4B1D52]"><option value="all">All categories</option>{serviceGroups.map((group) => <option key={group.id} value={group.id}>{group.label}</option>)}</select></label>
+        <button type="button" className="self-end rounded-lg border border-[#B89B5E] px-4 py-2 text-sm font-semibold text-[#4B1D52]" onClick={() => {setQuery('');setCategory('all');setActive(serviceGroups[0]?.id ?? '');}}>Clear Filters</button>
+      </div>
+
       <div className="salon-menu-sections salon-section salon-services-panel">
-        {serviceGroups.map((group, groupIndex) => (
+        {visibleGroups.length === 0 && <p role="status" className="rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-6 text-[#4B1D52]">No treatments match these filters.</p>}
+        {visibleGroups.map((group, groupIndex) => (
           <section className="salon-menu-section" id={group.id} key={group.id} aria-labelledby={`${group.id}-title`}>
             <div className="salon-menu-heading">
               <div><p className="salon-eyebrow salon-eyebrow-gold">{String(groupIndex + 1).padStart(2, '0')} <span className="salon-eyebrow-divider">|</span> THE ANDREA&apos;S EDIT</p><h2 id={`${group.id}-title`}>{group.label}</h2></div>

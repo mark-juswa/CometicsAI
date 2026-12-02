@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { businessRequest } from '@/lib/business/client';
+import { salonDay } from '@/lib/business/dates';
 
 import { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
@@ -32,6 +33,8 @@ export default function AdminClientsPage() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('newest');
+  const [joinedFrom, setJoinedFrom] = useState('');
+  const [joinedTo, setJoinedTo] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -43,8 +46,13 @@ export default function AdminClientsPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter(r => (!q || `${r.name} ${r.email} ${r.phone||''}`.toLowerCase().includes(q)) && (filter==='all'||filter==='active'&&r.isActive||filter==='inactive'&&!r.isActive||filter==='booked'&&r.appointmentCount>0||filter==='unbooked'&&r.appointmentCount===0)).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='spent'?Number(b.totalSpent)-Number(a.totalSpent):Date.parse(b.createdAt)-Date.parse(a.createdAt));
-  }, [rows, query, filter, sort]);
+    return rows.filter(r => {
+      const day = salonDay(new Date(r.createdAt));
+      return (!q || `${r.name} ${r.email} ${r.phone||''}`.toLowerCase().includes(q))
+        && (filter==='all'||filter==='active'&&r.isActive||filter==='inactive'&&!r.isActive||filter==='booked'&&r.appointmentCount>0||filter==='unbooked'&&r.appointmentCount===0)
+        && (!joinedFrom || day >= joinedFrom) && (!joinedTo || day <= joinedTo);
+    }).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):sort==='spent'?Number(b.totalSpent)-Number(a.totalSpent):Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  }, [rows, query, filter, sort, joinedFrom, joinedTo]);
 
   const initials = (name: string) =>
     name
@@ -68,9 +76,16 @@ export default function AdminClientsPage() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search by name or email…"
-          className="w-full rounded-sm border border-purple-light/20 bg-surface/40 py-2.5 pl-9 pr-4 text-[13px] text-white placeholder-muted focus:border-purple-light focus:outline-none"
+          placeholder="Search name, email, or phone"
+          aria-label="Search clients by name, email, or phone"
+          className="w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] py-2.5 pl-9 pr-4 text-[13px] text-[#4B1D52] placeholder:text-[#7A6680] focus:border-[#4B1D52] focus:outline-none"
         />
+      </div>
+
+      <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label className="text-xs font-medium text-[#3B2342]">Registered from<input type="date" value={joinedFrom} onChange={e => setJoinedFrom(e.target.value)} /></label>
+        <label className="text-xs font-medium text-[#3B2342]">Registered through<input type="date" value={joinedTo} onChange={e => setJoinedTo(e.target.value)} /></label>
+        <button type="button" className="rounded-lg border border-[#B89B5E] px-3 py-2 text-xs font-semibold text-[#4B1D52] sm:col-span-2 lg:col-span-3 lg:justify-self-end" onClick={() => {setQuery('');setFilter('all');setSort('newest');setJoinedFrom('');setJoinedTo('');}}>Clear Filters</button>
       </div>
 
       {loading ? (

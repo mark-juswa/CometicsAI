@@ -16,6 +16,7 @@
 .management-portal :is(.management-page-heading, .portal-hero) {
   margin-bottom: 28px;
   padding: 0 0 24px;
+  border: 0;
   border-bottom: 1px solid var(--portal-line);
   background: transparent;
   border-radius: 0;
@@ -53,7 +54,7 @@
 .management-portal .portal-metric > p { letter-spacing: .06em; }
 .management-portal :is(.portal-help, .portal-panel-heading p) { color: var(--portal-muted); font-size: 12px; line-height: 1.7; }
 .management-portal label { font-size: 12px; font-weight: 500; color: #594c60; }
-.management-portal :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+.management-portal :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
   min-height: 42px;
   border: 1px solid #ded7e3;
   border-radius: 8px;
@@ -62,6 +63,25 @@
   font-size: 13px;
   padding: 10px 12px;
   box-shadow: 0 1px 2px #39263d03;
+}
+/* Component padding must win over the shared control default. */
+.management-portal .promo-admin-search input { padding-inline-start: 38px; }
+.management-portal .promo-admin-search svg { top: 50%; transform: translateY(-50%); }
+.management-portal input.pl-9 { padding-left: 36px; }
+.management-portal input.pl-10 { padding-left: 40px; }
+.management-portal input.pl-11 { padding-left: 44px; }
+.management-portal .promo-admin-filters { align-items: end; }
+.management-portal .promo-admin-filters select {
+  height: 42px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.management-portal .promo-admin-filters .promo-admin-secondary {
+  height: 42px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 8px;
 }
 .management-portal :is(input, select, textarea):focus-visible {
   outline: 3px solid #7f56851a;

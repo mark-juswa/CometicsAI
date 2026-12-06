@@ -138,13 +138,13 @@
   background-color: rgb(53 17 59 / 55%);
 }
 
-.dashboard-theme .portal-workspace > .portal-hero {
+.dashboard-theme:not(.management-portal) .portal-workspace > .portal-hero {
   border-color: var(--portal-line);
   background-color: #eadcf0;
   color: var(--portal-plum);
 }
-.dashboard-theme .portal-workspace > .portal-hero p { color: #67576c; }
-.dashboard-theme .portal-workspace > .portal-hero .portal-eyebrow { color: #846b38; }
+.dashboard-theme:not(.management-portal) .portal-workspace > .portal-hero p { color: #67576c; }
+.dashboard-theme:not(.management-portal) .portal-workspace > .portal-hero .portal-eyebrow { color: #846b38; }
 .dashboard-theme .portal-metric,
 .dashboard-theme .portal-panel,
 .dashboard-theme .portal-panel-heading,
@@ -187,28 +187,29 @@
 .dashboard-theme .portal-workspace .finance-navigation button > svg { color: currentColor; }
 .dashboard-theme .portal-workspace .finance-navigation button[aria-pressed="true"] { background-color: #eee4f1; color: var(--portal-plum); }
 
-.dashboard-theme aside.fixed,
-.dashboard-theme .sticky.top-0.z-40 {
+/* Legacy dark navigation belongs to the client theme. Management has its own rail. */
+.dashboard-theme:not(.management-portal) aside.fixed,
+.dashboard-theme:not(.management-portal) .sticky.top-0.z-40 {
   border-color: rgb(212 188 139 / 32%) !important;
   background-color: var(--portal-plum-deep) !important;
   color: var(--portal-ivory);
 }
-.dashboard-theme aside.fixed { background-color: #2e1036 !important; }
-.dashboard-theme aside nav a,
-.dashboard-theme aside button,
-.dashboard-theme .sticky.top-0.z-40 button { color: var(--portal-ivory); }
-.dashboard-theme aside :is(nav a, button):hover {
+.dashboard-theme:not(.management-portal) aside.fixed { background-color: #2e1036 !important; }
+.dashboard-theme:not(.management-portal) aside nav a,
+.dashboard-theme:not(.management-portal) aside button,
+.dashboard-theme:not(.management-portal) .sticky.top-0.z-40 button { color: var(--portal-ivory); }
+.dashboard-theme:not(.management-portal) aside :is(nav a, button):hover {
   background-color: #61356b !important;
   color: var(--portal-ivory) !important;
 }
-.dashboard-theme aside .text-white,
-.dashboard-theme .sticky.top-0.z-40 .text-white { color: #fffafc !important; }
-.dashboard-theme aside .text-muted { color: #dfd1e3 !important; }
-.dashboard-theme .sticky.top-0.z-40 .text-muted { color: #e6d8ea !important; }
-.dashboard-theme aside .text-gold { color: var(--portal-gold-light) !important; }
-.dashboard-theme aside [class*="bg-purple/25"] { background-color: #61356b !important; }
-.dashboard-theme aside [class*="bg-surface/"] { background-color: rgb(255 255 255 / 9%) !important; }
-.dashboard-theme aside [class*="border-purple-light/"] { border-color: rgb(212 188 139 / 28%) !important; }
+.dashboard-theme:not(.management-portal) aside .text-white,
+.dashboard-theme:not(.management-portal) .sticky.top-0.z-40 .text-white { color: #fffafc !important; }
+.dashboard-theme:not(.management-portal) aside .text-muted { color: #dfd1e3 !important; }
+.dashboard-theme:not(.management-portal) .sticky.top-0.z-40 .text-muted { color: #e6d8ea !important; }
+.dashboard-theme:not(.management-portal) aside .text-gold { color: var(--portal-gold-light) !important; }
+.dashboard-theme:not(.management-portal) aside [class*="bg-purple/25"] { background-color: #61356b !important; }
+.dashboard-theme:not(.management-portal) aside [class*="bg-surface/"] { background-color: rgb(255 255 255 / 9%) !important; }
+.dashboard-theme:not(.management-portal) aside [class*="border-purple-light/"] { border-color: rgb(212 188 139 / 28%) !important; }
 
 /* Editorial service pricing and promotion editor. */
 .dashboard-theme .promo-admin-page { display: grid; gap: 22px; color: var(--portal-ink); }

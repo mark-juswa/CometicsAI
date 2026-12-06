@@ -306,6 +306,7 @@ export function CommissionReport({
       : metricNames[key],
     Number(s?.[key] ?? 0),
   ]);
+  const primaryLabels = new Set([metricNames.totalSales, metricNames.collectedPayments, scope === "stylist" ? "My commission (30%)" : metricNames.commissions, metricNames.companyServiceShare]);
   async function pdf() {
     if (!report) return;
     setExporting(true);
@@ -407,8 +408,8 @@ export function CommissionReport({
       </section>
     );
   return (
-    <section className="portal-panel space-y-5 p-5" aria-label={title}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section className="portal-panel commission-workspace space-y-5 p-4 sm:p-6" aria-label={title}>
+      <div className="report-header">
         <div>
           <p className="portal-eyebrow">Daily view · Asia/Manila</p>
           <h2 className="font-serif text-2xl">{title}</h2>
@@ -417,7 +418,7 @@ export function CommissionReport({
             paid.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="report-actions">
           <button
             type="button"
             className="studio-secondary-button"
@@ -446,7 +447,7 @@ export function CommissionReport({
           </button>
         </div>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <form className="report-filters" onSubmit={(event) => { event.preventDefault(); generate(); }}>
         <label>
           Report period
           <select
@@ -543,12 +544,11 @@ export function CommissionReport({
         )}
         <button
           className="studio-primary-button"
-          type="button"
-          onClick={generate}
+          type="submit"
         >
           Generate report
         </button>
-      </div>
+      </form>
       {error && (
         <p role="alert" className="portal-alert">
           {error}{" "}
@@ -562,7 +562,7 @@ export function CommissionReport({
       ) : (
         report && (
           <>
-            <p className="text-xs text-muted">{metadata.join(" · ")}</p>
+            <p className="report-metadata text-xs text-muted">{applied.from} — {applied.to} · Asia/Manila · {scope === "admin" ? selectedStaff : "My earnings"}</p>
             {report.undatedLegacyServices > 0 && (
               <p role="status" className="text-sm text-warning">
                 {report.undatedLegacyServices} older completed service(s) have
@@ -570,11 +570,11 @@ export function CommissionReport({
                 reporting period.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {summaryRows.map(([label, value]) => (
+            <div className="report-metrics">
+              {summaryRows.filter(([label]) => primaryLabels.has(String(label))).map(([label, value]) => (
                 <div
                   key={String(label)}
-                  className="rounded border border-purple-light/15 p-3"
+                  className="report-metric"
                 >
                   <p className="text-xs text-muted">{String(label)}</p>
                   <p className="mt-1 text-lg text-white">
@@ -589,7 +589,29 @@ export function CommissionReport({
                 </div>
               ))}
             </div>
-            <p className="portal-help">Report preview · {report.dateBasis}</p>
+            <details className="report-additional-totals">
+              <summary>Additional totals and service counts</summary>
+            <div className="report-metrics report-metrics-secondary">
+              {summaryRows.filter(([label]) => !primaryLabels.has(String(label))).map(([label, value]) => (
+                <div
+                  key={String(label)}
+                  className="report-metric"
+                >
+                  <p className="text-xs text-muted">{String(label)}</p>
+                  <p className="mt-1 text-lg text-white">
+                    {counts.has(
+                      Object.keys(metricNames).find(
+                        (k) => metricNames[k] === label,
+                      ) ?? "",
+                    )
+                      ? String(value)
+                      : formatPeso(Number(value))}
+                  </p>
+                </div>
+              ))}
+            </div>
+            </details>
+            <details className="report-additional-totals"><summary>How these totals are calculated</summary><p className="portal-help">{metadata.join(" · ")}</p></details>
             {tables.map((table) => (
               <ReportPreview key={table.title} table={table} />
             ))}
@@ -690,8 +712,8 @@ export function CommissionReport({
 }
 function ReportPreview({ table }: { table: ReportTable }) {
   return (
-    <section className="space-y-2">
-      <h3 className="font-serif text-lg">{table.title}</h3>
+    <details className="report-section" open={table.title === "Eligible service transactions" || table.title === "Totals for each stylist"}>
+      <summary><h3>{table.title}</h3><span>{table.rows.length} records</span></summary>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
@@ -728,6 +750,6 @@ function ReportPreview({ table }: { table: ReportTable }) {
           No records for this period and these filters.
         </p>
       )}
-    </section>
+    </details>
   );
 }

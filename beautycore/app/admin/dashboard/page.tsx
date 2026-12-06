@@ -129,8 +129,6 @@ export default function AdminDashboard() {
       />
 
       <CommissionReport scope="admin" financial compact />
-      <RevenueOverview />
-      <AestheticianRatings />
       {/* Metrics */}
       <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {loading
@@ -286,6 +284,14 @@ export default function AdminDashboard() {
           )}
         </Card>
       </div>
+      <details className="workspace-disclosure">
+        <summary>Revenue trends and comparisons</summary>
+        <div className="workspace-disclosure-body"><RevenueOverview /></div>
+      </details>
+      <details className="workspace-disclosure">
+        <summary>Client feedback and aesthetician ratings</summary>
+        <div className="workspace-disclosure-body"><AestheticianRatings /></div>
+      </details>
     </>
   );
 }

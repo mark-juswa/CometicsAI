@@ -11,6 +11,7 @@ export interface SidebarLink {
   href: string;
   label: string;
   icon: LucideIcon;
+  group?: string;
 }
 
 interface SidebarProps {
@@ -52,9 +53,9 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
     : '··';
 
   const nav = (
-    <div className="flex h-full flex-col">
+    <div className="portal-sidebar-content flex h-full flex-col">
       {/* Wordmark */}
-      <div className="border-b border-purple-light/15 px-6 py-6">
+      <div className="portal-sidebar-brand border-b border-purple-light/15 px-6 py-6">
         <Link href="/" className="flex flex-col leading-tight">
           <span className="font-serif text-base font-semibold tracking-[3px] text-white">
             ANDREA&apos;S
@@ -68,11 +69,14 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
       {/* Links */}
       <nav aria-label={`${portalLabel} navigation`} className="scrollbar-thin flex-1 overflow-y-auto px-3 py-5">
         <ul className="flex flex-col gap-1">
-          {links.map(({ href, label, icon: Icon }) => {
+          {links.map(({ href, label, icon: Icon, group }, index) => {
             // Exact match, or a nested route below this link.
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <li key={href}>
+                {group && group !== links[index - 1]?.group && (
+                  <p className="portal-nav-group">{group}</p>
+                )}
                 <Link
                   href={href}
                   aria-current={active ? 'page' : undefined}
@@ -98,7 +102,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
       </nav>
 
       {/* User footer */}
-      <div className="border-t border-purple-light/15 px-4 pt-4 pb-4">
+      <div className="portal-sidebar-account border-t border-purple-light/15 px-4 pt-4 pb-4">
         <div className="mb-3 flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple text-[11px] font-semibold text-white">
             {initials}
@@ -126,7 +130,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-purple-light/15 bg-card px-4 py-2 lg:hidden">
+      <div className="portal-mobile-bar sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-purple-light/15 bg-card px-4 py-2 lg:hidden">
         <span className="font-serif text-sm font-semibold tracking-[2px] text-white">
           ANDREA&apos;S
         </span>
@@ -141,7 +145,7 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
       </div>
 
       {/* Desktop rail */}
-      <aside className="fixed left-0 top-0 hidden h-dvh w-60 border-r border-purple-light/15 bg-card lg:block">
+      <aside className="portal-desktop-sidebar fixed left-0 top-0 hidden h-dvh w-60 border-r border-purple-light/15 bg-card lg:block">
         {nav}
       </aside>
 

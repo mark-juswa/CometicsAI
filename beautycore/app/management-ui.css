@@ -1,0 +1,246 @@
+/* Admin and aesthetician workspaces. Client pages retain their existing theme. */
+.management-portal {
+  --portal-line: #e6e0e8;
+  --portal-muted: #716777;
+  --color-muted: #716777;
+  --portal-ivory: #fff;
+  --portal-lavender: #f7f6f9;
+  background: var(--portal-lavender);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.management-portal .management-shell {
+  max-width: 1480px;
+  padding-block: 32px 56px;
+}
+.management-portal :is(.management-page-heading, .portal-hero) {
+  margin-bottom: 28px;
+  padding: 0 0 24px;
+  border-bottom: 1px solid var(--portal-line);
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.management-portal :is(.management-page-heading, .portal-hero) h1 {
+  font-size: clamp(26px, 2.5vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -.7px;
+}
+.management-portal :is(.management-page-heading, .portal-hero) p {
+  max-width: 65ch;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--portal-muted);
+}
+.management-portal .portal-eyebrow {
+  margin-bottom: 8px;
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: #856b42;
+}
+.management-portal :is(.management-card, .portal-panel, .portal-metric) {
+  border: 1px solid var(--portal-line);
+  border-radius: 14px;
+  background: #fff;
+  background-image: none;
+  box-shadow: 0 2px 5px #38263d03;
+}
+.management-portal :is(.portal-panel, .management-card) h2 { line-height: 1.35; }
+.management-portal .portal-metrics { gap: 16px; margin-bottom: 24px; }
+.management-portal .portal-metric { padding: 22px; }
+.management-portal .portal-metric strong { color: #3f2448; font-size: 30px; }
+.management-portal .portal-metric-icon { color: #80628a; }
+.management-portal .portal-metric > p { letter-spacing: .06em; }
+.management-portal :is(.portal-help, .portal-panel-heading p) { color: var(--portal-muted); font-size: 12px; line-height: 1.7; }
+.management-portal label { font-size: 12px; font-weight: 500; color: #594c60; }
+.management-portal :is(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+  min-height: 42px;
+  border: 1px solid #ded7e3;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #39263d;
+  font-size: 13px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px #39263d03;
+}
+.management-portal :is(input, select, textarea):focus-visible {
+  outline: 3px solid #7f56851a;
+  outline-offset: 1px;
+  border-color: #9b7ca3;
+}
+.management-portal :is(button, a):focus-visible { outline: 2px solid #795480; outline-offset: 3px; }
+.management-portal :is(.studio-primary-button, .portal-primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid #4b1d52;
+  border-radius: 8px;
+  background: #4b1d52;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.management-portal :is(.studio-secondary-button, .portal-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid #e0d9e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #57405e;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.management-portal :is(.studio-primary-button, .portal-primary):hover:not(:disabled) { background: #61356b; }
+.management-portal :is(.studio-secondary-button, .portal-button):hover:not(:disabled) { background: #f6f2f8; border-color: #c8b7d0; }
+.management-portal button:disabled { opacity: .5; cursor: not-allowed; }
+.management-portal :is(.portal-tabs, .finance-navigation) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 5px;
+  margin-bottom: 24px;
+  border: 1px solid var(--portal-line);
+  border-radius: 10px;
+  background: #eeeaf1;
+  scrollbar-width: thin;
+}
+.management-portal :is(.portal-tabs, .finance-navigation) :is(button, a) {
+  flex: 0 0 auto;
+  gap: 8px;
+  min-height: 39px;
+  padding: 10px 15px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #716575;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.management-portal :is(.portal-tabs, .finance-navigation) [aria-pressed='true'] {
+  border-color: #e4dce8;
+  background: #fff;
+  color: #4b1d52;
+  box-shadow: 0 1px 3px #39263d0a;
+}
+.management-portal .finance-navigation button > svg:last-child { display: none; }
+.management-portal .finance-navigation button > svg:first-child { width: 16px; color: inherit; }
+.management-portal .management-shell table { width: 100%; font-size: 12px; }
+.management-portal .management-shell th {
+  padding: 13px 16px;
+  background: #f8f7fa;
+  color: #74677c;
+  font-size: 10px;
+  letter-spacing: .05em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.management-portal .management-shell td { padding: 16px; border-color: var(--portal-line); vertical-align: middle; }
+.management-portal .management-shell tbody tr { border-color: #eee9f1; }
+.management-portal .management-shell tbody tr:hover { background: #faf8fc; }
+.management-portal :is(.portal-alert, .portal-error) {
+  padding: 14px 18px;
+  border: 1px solid #edccd3;
+  border-radius: 10px;
+  background: #fff5f6;
+  color: #913d53;
+  font-size: 13px;
+}
+.management-portal .portal-alert button { margin-left: 6px; font-weight: 600; text-decoration: underline; }
+.management-portal .portal-desktop-sidebar { z-index: 46; background: #fff !important; border-color: var(--portal-line); }
+.management-portal .portal-sidebar-brand { padding-block: 30px; border-color: var(--portal-line); }
+.management-portal .portal-sidebar-brand a { gap: 7px; }
+.management-portal .portal-sidebar-brand a > span:first-child { font-size: 20px; letter-spacing: 2px; }
+.management-portal .portal-sidebar-brand a > span:last-child { font-size: 9px; letter-spacing: 1.4px; }
+.management-portal .portal-sidebar-content nav { padding: 8px 14px 20px; }
+.portal-nav-group { padding: 20px 12px 8px; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: #928398; }
+.management-portal .portal-sidebar-content nav a { min-height: 44px; padding: 12px; font-size: 12px; border-radius: 8px; }
+.management-portal .portal-sidebar-content nav a[aria-current='page'] { background: #f0e9f4 !important; color: #4b1d52 !important; }
+.management-portal .portal-sidebar-content nav a[aria-current='page'] > span { display: none; }
+.management-portal .portal-sidebar-content nav a:hover { background: #f7f4f9 !important; }
+.management-portal .portal-sidebar-account { border-color: var(--portal-line); padding: 18px; }
+.management-portal .portal-sidebar-account .bg-purple { background-color: #eee5f3 !important; color: #4b1d52 !important; }
+.management-portal .portal-sidebar-account button { border: 1px solid #e4dce8; background: #fff; color: #66456f; font-size: 12px; }
+.management-portal .portal-sidebar-account button:hover { background: #f7f4f9; }
+.management-portal .report-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+.management-portal .report-header h2 { font-size: 24px; letter-spacing: -.4px; }
+.management-portal .report-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.management-portal .report-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  align-items: end;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #ece6ef;
+  border-radius: 10px;
+  background: #faf9fc;
+}
+.management-portal .report-filters label { display: grid; gap: 7px; min-width: 0; }
+.management-portal .report-filters :is(input,select) { width: 100%; }
+.management-portal .portal-filter-grid {
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #ece6ef;
+  border-radius: 10px;
+  background: #faf9fc;
+}
+.management-portal .portal-filter-grid label { display: grid; gap: 7px; }
+.management-portal .portal-panel-heading { padding-bottom: 18px; border-color: var(--portal-line); }
+.management-portal .portal-pagination { padding-top: 18px; border-color: var(--portal-line); color: var(--portal-muted); font-size: 12px; }
+.management-portal .report-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+.management-portal .report-metrics:has(> .report-metric:nth-child(2):last-child) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.management-portal .report-metric { padding: 18px; border: 1px solid var(--portal-line); border-radius: 10px; background: #fff; }
+.management-portal .report-metric > p:last-child { margin-top: 8px; font-size: clamp(20px,1.8vw,27px); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.management-portal .report-metrics-secondary { margin-top: 16px; }
+.management-portal .report-metrics-secondary .report-metric { background: #faf9fc; }
+.management-portal .report-metrics-secondary .report-metric > p:last-child { font-size: 20px; }
+.management-portal .report-metadata { border-left: 2px solid #ded2e5; padding-left: 12px; line-height: 1.8; }
+.management-portal :is(.report-section, .workspace-disclosure) { border: 1px solid var(--portal-line); border-radius: 12px; background: #fff; margin-block: 20px; overflow: hidden; }
+.management-portal :is(.report-section, .workspace-disclosure) > summary {
+  padding: 17px 20px;
+  cursor: pointer;
+  color: #57405e;
+  font-size: 13px;
+  font-weight: 500;
+}
+.management-portal :is(.report-section, .workspace-disclosure) > summary:hover { background: #faf8fc; }
+.management-portal .report-section > summary h3 { display: inline; margin-left: 5px; font: inherit; }
+.management-portal .report-section > summary span { float: right; color: #85748c; font-size: 11px; }
+.management-portal .workspace-disclosure > .workspace-disclosure-body { padding: 20px; border-top: 1px solid var(--portal-line); }
+.management-portal .report-section .portal-empty { margin: 20px; padding: 20px; text-align: center; color: #716777; }
+.management-portal .report-additional-totals { color: #716777; font-size: 12px; }
+.management-portal .report-additional-totals > summary { cursor: pointer; padding-block: 8px; }
+@media (min-width: 1024px) {
+  .management-portal .booking-notification-bar { border-bottom-color: var(--portal-line); background: #fff; }
+}
+@media (max-width: 1023px) {
+  .management-portal .management-shell { padding-block: 24px 40px; }
+  .management-portal .portal-mobile-bar { background: #fff !important; }
+  .management-portal .report-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 600px) {
+  .management-portal :is(.management-page-heading, .portal-hero) { margin-bottom: 20px; padding-bottom: 20px; }
+  .management-portal .report-filters { grid-template-columns: minmax(0,1fr); padding: 14px; }
+  .management-portal .report-actions { width: 100%; }
+  .management-portal .report-actions button { flex: 1 1 auto; padding-inline: 10px; }
+  .management-portal .report-header h2 { font-size: 22px; }
+  .management-portal .report-metric { padding: 14px; }
+  .management-portal .report-metric > p:last-child { font-size: 20px; overflow-wrap: anywhere; }
+  .management-portal .report-section > summary { padding: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .management-portal *, .management-portal *::before, .management-portal *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
+}

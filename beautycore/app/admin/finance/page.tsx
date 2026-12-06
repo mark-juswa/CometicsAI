@@ -86,21 +86,24 @@ export default function AdminFinancePage() {
           </button>
         ))}
       </nav>
-      <div className="mb-6">
+      {active !== "revenue" && active !== "commissions" && <div className="mb-6">
         <h2 className="portal-section-title">{section.title}</h2>
         <p className="portal-help mt-2 max-w-3xl">{section.description}</p>
-      </div>
+      </div>}
       <div key={active}>
         {active === "revenue" ? (
           <>
             <CommissionReport scope="admin" financial />
-            <details className="mt-6">
+            <details className="workspace-disclosure">
               <summary>
                 Historical service value charts by scheduled date
               </summary>
               <RevenueOverview />
             </details>
-            <FinanceInsights />
+            <details className="workspace-disclosure">
+              <summary>Service popularity and booking mix</summary>
+              <div className="workspace-disclosure-body"><FinanceInsights /></div>
+            </details>
           </>
         ) : active === "payments" ? (
           <PaymentHistory />

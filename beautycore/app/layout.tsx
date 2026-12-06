@@ -7,6 +7,7 @@ import './ai-studio.css';
 import './consultation.css';
 import './portal-theme.css';
 import '../components/editorial-offers.css';
+import './management-ui.css';
 
 const inter = Inter({
   subsets: ['latin'],

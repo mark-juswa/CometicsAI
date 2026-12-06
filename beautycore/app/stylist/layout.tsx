@@ -11,7 +11,7 @@ export default function StylistLayout({
 }) {
   return (
     <ProtectedRoute role="stylist">
-      <div className="dashboard-theme dashboard-theme-aesthetician min-h-screen">
+      <div className="dashboard-theme dashboard-theme-aesthetician management-portal min-h-screen">
         <div className="portal-header-stack">
           <StylistSidebar />
           <BookingNotifications />

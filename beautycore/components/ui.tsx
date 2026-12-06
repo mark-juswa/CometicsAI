@@ -13,7 +13,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="management-page-heading mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="font-serif text-3xl text-white">{title}</h1>
         {subtitle && <p className="mt-1.5 text-[13px] text-muted">{subtitle}</p>}
@@ -34,7 +34,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-lg border border-purple-light/15 bg-card p-4 sm:p-6 ${className}`}
+      className={`management-card min-w-0 rounded-lg border border-purple-light/15 bg-card p-4 sm:p-6 ${className}`}
     >
       {children}
     </div>

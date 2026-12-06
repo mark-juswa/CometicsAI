@@ -14,9 +14,11 @@ export function InventoryAlerts() {
             setCount(
               Number(d.stats.low) +
                 Number(d.stats.out) +
-                Number(d.stats.expired) +
-                Number(d.stats.expiring) +
-                (d.servicesAtRisk?.length ?? 0) + (d.shortages?.length ?? 0),
+                Number(d.stats.expiredBatches) +
+                Number(d.stats.nearExpirationBatches) +
+                Number(d.stats.unresolvedIncidents ?? 0) +
+                (d.servicesAtRisk?.length ?? 0) +
+                (d.shortages?.length ?? 0),
             );
         })
         .catch(() => {});

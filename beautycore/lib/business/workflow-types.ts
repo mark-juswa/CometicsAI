@@ -2,6 +2,7 @@ export type ProductUsage = {
   consumeStock?: boolean;
   adjustmentReason?: string|null;
   inventoryId?: string | null;
+  batchId?: string | null;
   productName: string;
   brand: string | null;
   quantity: number | null;

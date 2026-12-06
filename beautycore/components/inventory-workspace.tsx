@@ -3,9 +3,17 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { businessRequest } from "../lib/business/client";
 import { salonDay } from "../lib/business/dates";
 import { INVENTORY_REFERENCE } from "../lib/business/inventory-reference";
+import {
+  downloadReportPdf,
+  downloadXlsx,
+  printReport,
+  type ReportCell,
+  type ReportTable,
+} from "../lib/business/report-files";
 import { PageHeader, formatPeso, formatDate } from "./ui";
 type Product = {
   id: string;
+  productCode?: string;
   productName: string;
   category: string;
   brand: string | null;
@@ -13,6 +21,9 @@ type Product = {
   itemType: "consumable" | "equipment";
   unit: string;
   currentStock: number;
+  availableStock?: number;
+  expiredStock?: number;
+  needsBatchReviewStock?: number;
   minimumThreshold: number;
   maximumStock?: number | null;
   purchaseCost?: number | null;
@@ -149,18 +160,23 @@ function Stock({ item }: { item: Product }) {
   return (
     <div className="space-y-1">
       <span
-        className={`inline-block rounded-full border px-2 py-1 text-xs ${!item.active ? "border-purple-light/30 text-muted" : item.expired || Number(item.currentStock) === 0 ? "border-error/40 text-error" : Number(item.currentStock) <= Number(item.minimumThreshold) ? "border-warning/40 text-warning" : "border-success/30 text-success"}`}
+        className={`inline-block rounded-full border px-2 py-1 text-xs ${!item.active ? "border-purple-light/30 text-muted" : Number(item.availableStock ?? item.currentStock) === 0 ? "border-purple-light/30 text-muted" : Number(item.availableStock ?? item.currentStock) <= Number(item.minimumThreshold) ? "border-warning/40 text-warning" : "border-success/30 text-success"}`}
       >
         {!item.active
           ? "Inactive"
-          : item.expired
-            ? "Expired"
-            : Number(item.currentStock) === 0
-              ? "Out of stock"
-              : Number(item.currentStock) <= Number(item.minimumThreshold)
-                ? "Low stock"
-                : "In stock"}
+          : Number(item.availableStock ?? item.currentStock) === 0
+            ? "Out of stock"
+            : Number(item.availableStock ?? item.currentStock) <=
+                Number(item.minimumThreshold)
+              ? "Low stock"
+              : "In stock"}
       </span>
+      {item.expired && (
+        <p className="text-xs text-error">Contains expired stock</p>
+      )}
+      {Number(item.needsBatchReviewStock ?? 0) > 0 && (
+        <p className="text-xs text-warning">Batch review required</p>
+      )}
       {item.expiringSoon && (
         <p className="text-xs text-warning">Expiring soon</p>
       )}
@@ -610,6 +626,23 @@ export function InventoryWorkspace({
                             <p className="text-xs text-muted">
                               {i.brand || "No brand"} · {i.sku || "No SKU"}
                             </p>
+                            {i.productCode && (
+                              <p className="flex items-center gap-2 text-xs font-mono text-gold">
+                                {i.productCode}
+                                <button
+                                  type="button"
+                                  aria-label={`Copy product code ${i.productCode}`}
+                                  className="font-sans underline"
+                                  onClick={() =>
+                                    void navigator.clipboard.writeText(
+                                      i.productCode!,
+                                    )
+                                  }
+                                >
+                                  Copy
+                                </button>
+                              </p>
+                            )}
                             <p className="text-xs text-muted">
                               {i.category} ·{" "}
                               {i.itemType === "equipment"
@@ -621,10 +654,18 @@ export function InventoryWorkspace({
                       </td>
                       <td className="p-3">
                         <strong>
-                          {Number(i.currentStock)} {i.unit}
+                          {Number(i.availableStock ?? i.currentStock)} {i.unit}{" "}
+                          available
                         </strong>
                         <p className="text-xs text-muted">
-                          Min {Number(i.minimumThreshold)}
+                          Physical {Number(i.currentStock)} {i.unit} · Min{" "}
+                          {Number(i.minimumThreshold)}
+                          {Number(i.expiredStock ?? 0) > 0
+                            ? ` · Expired ${Number(i.expiredStock)} ${i.unit}`
+                            : ""}
+                          {Number(i.needsBatchReviewStock ?? 0) > 0
+                            ? ` · Needs batch review ${Number(i.needsBatchReviewStock)} ${i.unit}`
+                            : ""}
                           {i.maximumStock != null
                             ? " · Target " + Number(i.maximumStock)
                             : ""}
@@ -1246,12 +1287,26 @@ function MovementForm({
     [supplier, setSupplier] = useState(item.supplierId ?? ""),
     [reference, setReference] = useState(""),
     [date, setDate] = useState(salonDay()),
+    [expiration, setExpiration] = useState(""),
+    [batchId, setBatchId] = useState(""),
+    [stockBatches, setStockBatches] = useState<any[]>([]),
     [appointment, setAppointment] = useState(""),
     [appointments, setAppointments] = useState<any[]>([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const requestId = useRef(crypto.randomUUID()),
     lock = useRef(false);
+  useEffect(() => {
+    const c = new AbortController();
+    businessRequest("/api/inventory/batches?productId=" + item.id, {
+      signal: c.signal,
+    })
+      .then((d) => setStockBatches(d.batches))
+      .catch((e) => {
+        if (!c.signal.aborted) setError(e.message);
+      });
+    return () => c.abort();
+  }, [item.id]);
   useEffect(() => {
     if (!["correction", "stock_out", "adjustment"].includes(kind)) return;
     const c = new AbortController();
@@ -1275,37 +1330,65 @@ function MovementForm({
     setBusy(true);
     setError("");
     try {
-      await businessRequest("/api/inventory/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: item.id,
-          requestId: requestId.current,
-          kind,
-          direction:
-            kind === "stock_in"
-              ? "in"
-              : kind === "correction"
-                ? direction
-                : "out",
-          quantity: kind === "adjustment" ? undefined : Number(quantity),
-          adjustedQuantity:
-            kind === "adjustment" ? Number(adjusted) : undefined,
-          previousQuantity:
-            kind === "adjustment" ? Number(item.currentStock) : undefined,
-          unit: item.unit,
-          reason: reason || undefined,
-          unitCost: kind === "stock_in" && cost !== "" ? Number(cost) : null,
-          supplierId: kind === "stock_in" ? supplier || null : null,
-          reference: reference || null,
-          occurredAt: date + "T00:00:00+08:00",
-          appointmentId: ["correction", "stock_out", "adjustment"].includes(
-            kind,
-          )
-            ? appointment || null
-            : null,
-        }),
-      });
+      const batchRequest = kind === "stock_in";
+      await businessRequest(
+        batchRequest ? "/api/inventory/batches" : "/api/inventory/transactions",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            batchRequest
+              ? {
+                  inventoryId: item.id,
+                  quantity: Number(quantity),
+                  unit: item.unit,
+                  dateReceived: date,
+                  expirationDate: expiration || null,
+                  requestId: requestId.current,
+                  unitCost: cost === "" ? null : Number(cost),
+                  supplierId: supplier || null,
+                  reference: reference || null,
+                }
+              : {
+                  id: item.id,
+                  batchId,
+                  requestId: requestId.current,
+                  kind,
+                  direction:
+                    kind === "stock_in"
+                      ? "in"
+                      : kind === "correction"
+                        ? direction
+                        : "out",
+                  quantity:
+                    kind === "adjustment" ? undefined : Number(quantity),
+                  adjustedQuantity:
+                    kind === "adjustment" ? Number(adjusted) : undefined,
+                  previousQuantity:
+                    kind === "adjustment"
+                      ? Number(item.currentStock)
+                      : undefined,
+                  unit: item.unit,
+                  dateReceived: batchRequest ? date : undefined,
+                  expirationDate:
+                    batchRequest && expiration ? expiration : null,
+                  unitCost:
+                    kind === "stock_in" && cost !== "" ? Number(cost) : null,
+                  supplierId: kind === "stock_in" ? supplier || null : null,
+                  reference: reference || null,
+                  reason: reason || undefined,
+                  occurredAt: date + "T00:00:00+08:00",
+                  appointmentId: [
+                    "correction",
+                    "stock_out",
+                    "adjustment",
+                  ].includes(kind)
+                    ? appointment || null
+                    : null,
+                },
+          ),
+        },
+      );
       onSaved("Stock transaction recorded.");
     } catch (e) {
       setError(
@@ -1339,6 +1422,24 @@ function MovementForm({
             )
             .map((k) => ({ value: k, label: caption(k) }))}
         />
+        {kind !== "stock_in" && (
+          <label>
+            Physical batch
+            <select
+              required
+              value={batchId}
+              onChange={(e) => setBatchId(e.target.value)}
+            >
+              <option value="">Select the batch being changed</option>
+              {stockBatches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.batchCode ?? "Legacy stock · needs assignment"} ·{" "}
+                  {b.remainingQuantity} {b.unit} · {b.status}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {kind === "adjustment" ? (
           <Field
             label="Adjusted physical quantity"
@@ -1398,6 +1499,14 @@ function MovementForm({
           type="date"
           required
         />
+        {kind === "stock_in" && (
+          <Field
+            label="Batch expiration date (optional)"
+            value={expiration}
+            onChange={setExpiration}
+            type="date"
+          />
+        )}
         <Field
           label="Receipt / reference (optional)"
           value={reference}
@@ -1509,6 +1618,20 @@ function ProductDetail({
   readOnly: boolean;
   onHistory: () => void;
 }) {
+  const [batches, setBatches] = useState<any[]>([]);
+  const [batchRevision, setBatchRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    businessRequest(
+      `/api/inventory/batches?productId=${encodeURIComponent(item.id)}`,
+      { signal: controller.signal },
+    )
+      .then((data) => {
+        if (!controller.signal.aborted) setBatches(data.batches ?? []);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [item.id, batchRevision]);
   return (
     <div className="space-y-4">
       {item.imageUrl && (
@@ -1519,6 +1642,20 @@ function ProductDetail({
         />
       )}
       <h3 className="font-serif text-xl">{item.productName}</h3>
+      {item.productCode && (
+        <p className="flex items-center gap-2 font-mono text-sm text-gold">
+          Product code: {item.productCode}
+          <button
+            type="button"
+            className="font-sans underline"
+            onClick={() =>
+              void navigator.clipboard.writeText(item.productCode!)
+            }
+          >
+            Copy
+          </button>
+        </p>
+      )}
       <Stock item={item} />
       <p className="text-sm text-secondary">
         {item.description || "No description recorded."}
@@ -1529,7 +1666,10 @@ function ProductDetail({
           Type: item.itemType,
           Brand: item.brand,
           SKU: item.sku,
-          Stock: `${Number(item.currentStock)} ${item.unit}`,
+          "Physical stock": `${Number(item.currentStock)} ${item.unit}`,
+          "Available stock": `${Number(item.availableStock ?? item.currentStock)} ${item.unit}`,
+          "Expired stock": `${Number(item.expiredStock ?? 0)} ${item.unit}`,
+          "Needs batch review": `${Number(item.needsBatchReviewStock ?? 0)} ${item.unit}`,
           Minimum: item.minimumThreshold,
           Target: item.maximumStock,
           Expiration: item.expirationDate,
@@ -1548,12 +1688,154 @@ function ProductDetail({
           </div>
         ))}
       </dl>
+      <section
+        aria-label="Product batches"
+        className="rounded border border-purple-light/15 p-3"
+      >
+        <h4 className="mb-2 text-sm text-white">Stock batches</h4>
+        {batches.length ? (
+          <ul className="space-y-2 text-xs text-secondary">
+            {batches.map((batch) => (
+              <li
+                key={batch.id}
+                className="space-y-2 border-t border-purple-light/10 pt-2"
+              >
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 font-mono">
+                    {batch.batchCode ?? "Needs batch assignment"}
+                    {batch.batchCode && (
+                      <button
+                        type="button"
+                        className="font-sans underline"
+                        aria-label={`Copy batch code ${batch.batchCode}`}
+                        onClick={() =>
+                          void navigator.clipboard.writeText(batch.batchCode)
+                        }
+                      >
+                        Copy
+                      </button>
+                    )}
+                  </span>
+                  <span>
+                    {Number(batch.remainingQuantity)} {batch.unit} ·{" "}
+                    <BatchStatus value={batch.status} />
+                  </span>
+                  <span>
+                    {batch.expirationDate
+                      ? `Expires ${batch.expirationDate}`
+                      : "No expiry recorded"}
+                  </span>
+                </div>
+                {batch.legacyUnassigned && !readOnly && (
+                  <LegacyBatchReconciliation
+                    batch={batch}
+                    onSaved={() => setBatchRevision((r) => r + 1)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-xs text-muted">
+            No batches recorded. Existing stock is retained as unassigned legacy
+            stock until its physical batch is reviewed.
+          </p>
+        )}
+      </section>
       {!readOnly && (
         <button className="studio-secondary-button" onClick={onHistory}>
           Open transaction history
         </button>
       )}
     </div>
+  );
+}
+
+function LegacyBatchReconciliation({
+  batch,
+  onSaved,
+}: {
+  batch: any;
+  onSaved: () => void;
+}) {
+  const [code, setCode] = useState(""),
+    [received, setReceived] = useState(""),
+    [expiration, setExpiration] = useState(""),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await businessRequest("/api/inventory/batches", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          batchId: batch.id,
+          batchCode: code,
+          dateReceived: received,
+          expirationDate: expiration || null,
+        }),
+      });
+      onSaved();
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not assign the physical batch details.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      onSubmit={save}
+      className="grid gap-2 rounded border border-warning/20 p-2 sm:grid-cols-4"
+    >
+      <label>
+        Verified batch code
+        <input
+          className={inputStyle}
+          required
+          placeholder="BATCH-YYYYMMDD-0001"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+        />
+      </label>
+      <label>
+        Date received
+        <input
+          className={inputStyle}
+          required
+          type="date"
+          value={received}
+          onChange={(e) => setReceived(e.target.value)}
+        />
+      </label>
+      <label>
+        Expiration date
+        <input
+          className={inputStyle}
+          type="date"
+          value={expiration}
+          onChange={(e) => setExpiration(e.target.value)}
+        />
+      </label>
+      <button
+        className="studio-secondary-button self-end"
+        type="submit"
+        disabled={busy}
+      >
+        {busy ? "Saving…" : "Assign verified batch"}
+      </button>
+      {error && (
+        <p role="alert" className="sm:col-span-4">
+          {error}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -2013,7 +2295,18 @@ function Reports({
 }) {
   const [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
+    [code, setCode] = useState(""),
     [data, setData] = useState<any>(null),
+    [reportType, setReportType] = useState("all"),
+    [productName, setProductName] = useState(""),
+    [reportCategory, setReportCategory] = useState(""),
+    [receivedFrom, setReceivedFrom] = useState(""),
+    [receivedTo, setReceivedTo] = useState(""),
+    [expirationFrom, setExpirationFrom] = useState(""),
+    [expirationTo, setExpirationTo] = useState(""),
+    [incidents, setIncidents] = useState<any[]>([]),
+    [exporting, setExporting] = useState(false),
+    [batches, setBatches] = useState<any[]>([]),
     [policy, setPolicy] = useState({
       shortagePolicy: "block",
       expiryWarningDays: 30,
@@ -2025,25 +2318,242 @@ function Reports({
   useEffect(() => {
     const c = new AbortController(),
       p = new URLSearchParams();
+    setData(null);
+    setError("");
+    if (code.trim()) p.set("code", code.trim());
+    if (productName.trim()) p.set("q", productName.trim());
+    if (reportCategory.trim()) p.set("category", reportCategory.trim());
+    if (
+      [
+        "Expired",
+        "Near Expiration",
+        "Out of Stock",
+        "Available",
+        "Needs batch assignment",
+      ].includes(reportType)
+    )
+      p.set("batchStatus", reportType);
+    for (const [key, value] of Object.entries({
+      receivedFrom,
+      receivedTo,
+      expirationFrom,
+      expirationTo,
+    }))
+      if (value) p.set(key, value);
     if (from) p.set("from", from);
     if (to) p.set("to", to);
     Promise.all([
       businessRequest("/api/inventory/reports?" + p, { signal: c.signal }),
       businessRequest("/api/inventory/policy", { signal: c.signal }),
+      businessRequest("/api/inventory/incidents", { signal: c.signal }),
     ])
-      .then(([d, s]) => {
+      .then(([d, s, incidentData]) => {
+        if (c.signal.aborted) return;
         setData(d);
         setPolicy(s.policy);
+        setBatches(d.batches ?? []);
+        setIncidents(incidentData.incidents ?? []);
       })
       .catch((e) => {
         if (!c.signal.aborted) setError(e.message);
       });
     return () => c.abort();
-  }, [revision, from, to]);
+  }, [
+    revision,
+    from,
+    to,
+    code,
+    reportType,
+    productName,
+    reportCategory,
+    receivedFrom,
+    receivedTo,
+    expirationFrom,
+    expirationTo,
+  ]);
+  const reportTitle = "Inventory report";
+  const batchRows: ReportCell[][] = [
+    [
+      "Product code",
+      "Product",
+      "Category",
+      "Batch code",
+      "Initial quantity",
+      "Remaining quantity",
+      "Available quantity",
+      "Expired quantity",
+      "Unit",
+      "Date received",
+      "Expiration date",
+      "Status",
+    ],
+    ...batches.map((b) => [
+      b.productCode,
+      b.productName,
+      b.category,
+      b.batchCode ?? "Needs review",
+      Number(b.initialQuantity),
+      Number(b.remainingQuantity),
+      Number(b.availableQuantity),
+      Number(b.expiredQuantity),
+      b.unit,
+      b.dateReceived ?? "Not recorded",
+      b.expirationDate ?? "No expiry recorded",
+      b.status,
+    ]),
+  ];
+  const consumptionRows: ReportCell[][] = [
+    [
+      "Date/time",
+      "Aesthetician",
+      "Staff ID",
+      "Service",
+      "Product name",
+      "Appointment ID",
+      "Transaction ID",
+      "Product code",
+      "Batch code",
+      "Previous quantity",
+      "Quantity consumed",
+      "Remaining quantity",
+      "Unit",
+    ],
+    ...(data?.batchConsumption ?? []).map((r: any) => [
+      r.transactionDate
+        ? new Date(r.transactionDate).toLocaleString("en-PH", {
+            timeZone: "Asia/Manila",
+          })
+        : "",
+      r.staffName,
+      r.staffId,
+      r.serviceName,
+      r.productName,
+      r.appointmentId,
+      r.transactionId,
+      r.productCode,
+      r.batchCode,
+      Number(r.previousQuantity),
+      Number(r.quantity),
+      Number(r.remainingQuantity),
+      r.unit,
+    ]),
+  ];
+  const exportSummary: ReportCell[][] = [
+    ["BeautyCore", reportTitle],
+    ["Snapshot date", salonDay()],
+    ["Period from", from || "All available"],
+    ["Period through", to || "Today"],
+    ["Time zone", "Asia/Manila"],
+    [],
+    ["Inventory metric", "Value"],
+    ["Registered products", Number(data?.stats?.total ?? 0)],
+    ["Product batches", Number(data?.stats?.batches ?? 0)],
+    ["Available batches", Number(data?.stats?.availableBatches ?? 0)],
+    [
+      "Near-expiration batches",
+      Number(data?.stats?.nearExpirationBatches ?? 0),
+    ],
+    ["Expired batches", Number(data?.stats?.expiredBatches ?? 0)],
+    ["Out-of-stock batches", Number(data?.stats?.outOfStockBatches ?? 0)],
+    [
+      "Legacy batches needing review",
+      Number(data?.stats?.needsBatchReview ?? 0),
+    ],
+    [],
+    ["Unit", "Physical quantity", "Available quantity", "Expired quantity"],
+    ...(data?.stats?.quantityByUnit ?? []).map((r: any) => [
+      r.unit ?? "Unspecified",
+      Number(r.physical),
+      Number(r.available),
+      Number(r.expired),
+    ]),
+  ];
+  const reportTables: ReportTable[] = [
+    {
+      title: "Quantity by unit",
+      columns: [
+        "Unit",
+        "Physical",
+        "Available",
+        "Expired",
+        "Needs batch review",
+      ],
+      rows: (data?.stats?.quantityByUnit ?? []).map((r: any) => [
+        r.unit,
+        Number(r.physical),
+        Number(r.available),
+        Number(r.expired),
+        Number(r.needsReview ?? 0),
+      ]),
+    },
+    ...(reportType !== "consumption"
+      ? [
+          {
+            title: "Product batches",
+            columns: batchRows[0].map(String),
+            rows: batchRows.slice(1),
+          },
+        ]
+      : []),
+    {
+      title: "Exact batch consumption",
+      columns: consumptionRows[0].map(String),
+      rows: consumptionRows.slice(1),
+    },
+  ];
+  const printData = {
+    title: reportTitle,
+    metadata: [
+      "Snapshot: " +
+        (data?.generatedAt
+          ? new Date(data.generatedAt).toLocaleString("en-PH", {
+              timeZone: "Asia/Manila",
+            })
+          : salonDay()),
+      "Consumption period: " +
+        (from || "All recorded dates") +
+        " through " +
+        (to || "Today") +
+        " · Asia/Manila",
+      "Report: " +
+        reportType +
+        " · Code: " +
+        (code || "All") +
+        " · Product: " +
+        (productName || "All") +
+        " · Category: " +
+        (reportCategory || "All"),
+      "Received: " +
+        (receivedFrom || "Any") +
+        " to " +
+        (receivedTo || "Any") +
+        " · Expiration: " +
+        (expirationFrom || "Any") +
+        " to " +
+        (expirationTo || "Any"),
+    ],
+    summary: exportSummary.slice(7, 15).filter((r) => r.length === 2),
+    tables: reportTables,
+  };
+  async function exportPdf() {
+    setExporting(true);
+    setError("");
+    try {
+      await downloadReportPdf(
+        "beautycore-inventory-" + salonDay() + ".pdf",
+        printData,
+      );
+    } catch {
+      setError("The inventory PDF could not be created.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <section className="portal-panel space-y-5 p-5">
       <h2 className="font-serif text-xl">Inventory reports & controls</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Field
           label="Report from"
           type="date"
@@ -2051,6 +2561,117 @@ function Reports({
           onChange={setFrom}
         />
         <Field label="Report through" type="date" value={to} onChange={setTo} />
+        <Field label="Product or batch code" value={code} onChange={setCode} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Select
+          label="Inventory report type"
+          value={reportType}
+          onChange={setReportType}
+          options={[
+            { value: "all", label: "All product batches" },
+            { value: "Available", label: "Available batches" },
+            { value: "Near Expiration", label: "Near-expiration batches" },
+            { value: "Expired", label: "Expired batches" },
+            { value: "Out of Stock", label: "Out-of-stock batches" },
+            { value: "Needs batch assignment", label: "Legacy batch review" },
+            { value: "consumption", label: "Product consumption / deductions" },
+          ]}
+        />
+        <Field
+          label="Product name"
+          value={productName}
+          onChange={setProductName}
+        />
+        <Field
+          label="Product category"
+          value={reportCategory}
+          onChange={setReportCategory}
+        />
+        <Field
+          label="Received from"
+          type="date"
+          value={receivedFrom}
+          onChange={setReceivedFrom}
+        />
+        <Field
+          label="Received through"
+          type="date"
+          value={receivedTo}
+          onChange={setReceivedTo}
+        />
+        <Field
+          label="Expiration from"
+          type="date"
+          value={expirationFrom}
+          onChange={setExpirationFrom}
+        />
+        <Field
+          label="Expiration through"
+          type="date"
+          value={expirationTo}
+          onChange={setExpirationTo}
+        />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button
+          className="studio-primary-button"
+          type="button"
+          onClick={onSaved}
+        >
+          Generate report
+        </button>
+        <button
+          className="studio-secondary-button"
+          type="button"
+          disabled={!data || exporting}
+          onClick={exportPdf}
+        >
+          Download PDF
+        </button>
+        <button
+          className="studio-secondary-button"
+          type="button"
+          disabled={!data}
+          onClick={() =>
+            data &&
+            downloadXlsx(`beautycore-inventory-${salonDay()}.xlsx`, [
+              {
+                name: "Summary",
+                rows: [
+                  ...printData.metadata.map((line) => [line]),
+                  ...exportSummary,
+                ],
+              },
+              ...reportTables.map((t) => ({
+                name: t.title.slice(0, 31),
+                rows: [t.columns, ...t.rows],
+              })),
+            ])
+          }
+        >
+          Export Excel (.xlsx)
+        </button>
+        <button
+          className="studio-secondary-button"
+          type="button"
+          disabled={!data}
+          onClick={() => printReport(printData)}
+        >
+          Print report
+        </button>
+      </div>
+      <p className="text-xs text-muted">
+        Report preview uses the current inventory snapshot and the selected
+        consumption period. Batch codes are internal and visible only to
+        authorized staff.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <p>Snapshot: {salonDay()} (Asia/Manila)</p>
+        <p>
+          Registered products: <strong>{data?.stats?.total ?? "—"}</strong> ·
+          Batches: <strong>{data?.stats?.batches ?? "—"}</strong>
+        </p>
       </div>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
@@ -2062,6 +2683,114 @@ function Reports({
         Received-stock costs in this date range; opening balances are excluded.{" "}
         {data?.purchaseExpenses?.unpriced ?? 0} receipts have no recorded cost.
       </p>
+      <h3 className="font-serif text-lg">
+        Expired product incidents awaiting review
+      </h3>
+      {incidents.length ? (
+        incidents.map((r) => (
+          <div
+            key={r.id}
+            className="rounded border border-error/30 p-3 text-sm"
+          >
+            <p>
+              {r.staffName} · {r.serviceName} · {r.productName} ·{" "}
+              {r.productCode} · {r.batchCode}
+            </p>
+            <p>
+              Reported: {r.quantity} {r.unit} ·{" "}
+              {new Date(r.createdAt).toLocaleString("en-PH", {
+                timeZone: "Asia/Manila",
+              })}
+            </p>
+            <p>{r.reason}</p>
+            <p>
+              Appointment {r.appointmentId}. Review the incident before
+              recording a physical stock correction.
+            </p>
+            <IncidentReview id={r.id} onSaved={() => onSaved()} />
+          </div>
+        ))
+      ) : (
+        <p className="text-sm text-muted">
+          No unresolved expired-product incidents.
+        </p>
+      )}
+      <h3 className="font-serif text-lg">Current batch inventory preview</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Product code</th>
+              <th>Batch code</th>
+              <th>Initial</th>
+              <th>Remaining</th>
+              <th>Available</th>
+              <th>Expired</th>
+              <th>Unit</th>
+              <th>Received</th>
+              <th>Expires</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {batches.map((b) => (
+              <tr key={b.id} className="border-t border-purple-light/15">
+                <td className="p-2">{b.productName}</td>
+                <td>{b.productCode}</td>
+                <td>{b.batchCode ?? "Needs assignment"}</td>
+                <td>{Number(b.initialQuantity)}</td>
+                <td>{Number(b.remainingQuantity)}</td>
+                <td>{Number(b.availableQuantity)}</td>
+                <td>{Number(b.expiredQuantity)}</td>
+                <td>{b.unit}</td>
+                <td>{b.dateReceived ?? "—"}</td>
+                <td>{b.expirationDate ?? "—"}</td>
+                <td>
+                  <BatchStatus value={b.status} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3 className="font-serif text-lg">Exact batch consumption preview</h3>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Aesthetician</th>
+              <th>Service</th>
+              <th>Product code</th>
+              <th>Batch code</th>
+              <th>Previous</th>
+              <th>Used</th>
+              <th>Remaining</th>
+              <th>Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data?.batchConsumption ?? []).map((r: any) => (
+              <tr key={r.id} className="border-t border-purple-light/15">
+                <td className="p-2">
+                  {new Date(r.transactionDate).toLocaleString("en-PH", {
+                    timeZone: "Asia/Manila",
+                  })}
+                </td>
+                <td>{r.staffName}</td>
+                <td>{r.serviceName}</td>
+                <td>{r.productCode}</td>
+                <td>{r.batchCode}</td>
+                <td>{Number(r.previousQuantity)}</td>
+                <td>{Number(r.quantity)}</td>
+                <td>{Number(r.remainingQuantity)}</td>
+                <td>{r.unit}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <h3 className="font-serif text-lg">Most frequently consumed products</h3>
       {data?.consumption?.map((r: any) => (
         <div key={r.inventoryId + r.productName + r.unit} className="space-y-1">
@@ -2172,17 +2901,26 @@ function Reports({
         ))}
       </ul>
       <div className="space-y-4 rounded-lg border border-purple-light/25 p-4">
-        <h3 className="font-serif text-lg">Stock recording and shortage policy</h3>
+        <h3 className="font-serif text-lg">
+          Stock recording and shortage policy
+        </h3>
         <Select
           label="Stock deduction at service completion"
           value={policy.consumptionMode}
           onChange={(v) => setPolicy((p) => ({ ...p, consumptionMode: v }))}
           options={[
-            {value: "reported_only", label: "Only products reported as used up (default)"},
-            {value: "configured", label: "All configured service quantities"},
+            {
+              value: "reported_only",
+              label: "Only products reported as used up (default)",
+            },
+            { value: "configured", label: "All configured service quantities" },
           ]}
         />
-        <p className="text-xs text-muted">In reported-only mode, staff list only products that were used up and their quantities. Unlisted products keep their stock. Service requirements remain available for planning.</p>
+        <p className="text-xs text-muted">
+          In reported-only mode, staff list only products that were used up and
+          their quantities. Unlisted products keep their stock. Service
+          requirements remain available for planning.
+        </p>
         <Select
           label="When a completed service lacks supplies"
           value={policy.shortagePolicy}
@@ -2196,7 +2934,7 @@ function Reports({
             {
               value: "consume_available",
               label:
-                "Deduct available stock and record the shortage for admin review",
+                "Record reusable-equipment shortages for review; selected batches still require enough stock",
             },
           ]}
         />
@@ -2240,5 +2978,69 @@ function Reports({
         </button>
       </div>
     </section>
+  );
+}
+
+function IncidentReview({ id, onSaved }: { id: string; onSaved: () => void }) {
+  const [resolution, setResolution] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        try {
+          await businessRequest("/api/inventory/incidents", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, resolution }),
+          });
+          onSaved();
+        } catch (e) {
+          setError(
+            e instanceof Error ? e.message : "Review could not be saved.",
+          );
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <label>
+        Review and resolution
+        <input
+          required
+          maxLength={1000}
+          value={resolution}
+          onChange={(e) => setResolution(e.target.value)}
+        />
+      </label>
+      <button
+        className="studio-secondary-button"
+        disabled={busy || !resolution.trim()}
+      >
+        Mark reviewed
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}
+
+function BatchStatus({ value }: { value: string }) {
+  return (
+    <span
+      className={
+        value === "Expired"
+          ? "text-error"
+          : value === "Near Expiration" || value === "Needs batch assignment"
+            ? "text-warning"
+            : value === "Available"
+              ? "text-success"
+              : "text-muted"
+      }
+    >
+      {value}
+    </span>
   );
 }

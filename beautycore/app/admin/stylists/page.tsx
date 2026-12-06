@@ -1,5 +1,7 @@
 "use client";
 
+import { CommissionReport } from "@/components/commission-report";
+
 import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
@@ -120,7 +122,7 @@ export default function AdminStylistsPage() {
   const yearLabel = reference.getUTCFullYear();
   const figures = [
     {
-      label: "Team service earnings",
+      label: "Team completed-service sales",
       value: formatPeso(teamAmount),
       note: report?.window.label || "Selected period",
       icon: Wallet,
@@ -180,11 +182,12 @@ export default function AdminStylistsPage() {
           {notice}
         </p>
       )}
-      <Card className="mb-5">
+      <CommissionReport scope="admin" />
+      <Card className="mb-5 mt-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="mb-2 text-[10px] font-semibold uppercase tracking-[2px] text-gold">
-              Team earnings
+              Service sales by scheduled date
             </p>
             <h2 className="font-serif text-xl">
               {report?.window.label || "Choose a reporting period"}
@@ -289,7 +292,7 @@ export default function AdminStylistsPage() {
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
-              <option value="earnings">Highest earnings</option>
+              <option value="earnings">Highest service sales</option>
               <option value="completed">Most services</option>
               <option value="name">Name A–Z</option>
             </select>

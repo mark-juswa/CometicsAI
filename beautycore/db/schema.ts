@@ -419,8 +419,152 @@ export const appointmentServiceTracking=pgTable('appointment_service_tracking',{
 export const appointmentActivity=pgTable('appointment_activity',{id:uuid('id').primaryKey().defaultRandom(),appointmentId:uuid('appointment_id').notNull().references(()=>appointments.id,{onDelete:'cascade'}),action:text('action').notNull(),previousStatus:text('previous_status'),status:text('status').notNull(),actorId:uuid('actor_id').references(()=>users.id),source:text('source').notNull(),happenedAt:timestamp('happened_at',{withTimezone:true}).notNull().defaultNow(),explanation:varchar('explanation',{length:1000}),details:jsonb('details').notNull().default({})});
 
 export const inventorySuppliers=pgTable('inventory_suppliers',{id:uuid('id').primaryKey().defaultRandom(),name:varchar('name',{length:160}).notNull(),contact:varchar('contact',{length:160}),email:varchar('email',{length:255}),phone:varchar('phone',{length:64}),address:varchar('address',{length:500}),notes:varchar('notes',{length:1000}),active:boolean('active').notNull().default(true)});
-export const inventoryDetails=pgTable('inventory_details',{inventoryId:uuid('inventory_id').primaryKey().references(()=>inventory.id,{onDelete:'cascade'}),sku:varchar('sku',{length:64}),itemType:text('item_type').notNull().default('consumable'),description:varchar('description',{length:2000}),unit:text('unit').notNull().default('piece'),maximumStock:numeric('maximum_stock',{mode:'number'}),purchaseCost:numeric('purchase_cost',{mode:'number'}),sellingPrice:numeric('selling_price',{mode:'number'}),supplierId:uuid('supplier_id').references(()=>inventorySuppliers.id),location:varchar('location',{length:160}),expirationDate:date('expiration_date'),active:boolean('active').notNull().default(true),imageData:text('image_data')});
+export const inventoryDetails=pgTable('inventory_details',{inventoryId:uuid('inventory_id').primaryKey().references(()=>inventory.id,{onDelete:'cascade'}),productCode:varchar('product_code',{length:32}).notNull().unique().default(sql`'PROD-'||beautycore_inventory_sequence_code('beautycore_product_code_seq')`),sku:varchar('sku',{length:64}),itemType:text('item_type').notNull().default('consumable'),description:varchar('description',{length:2000}),unit:text('unit').notNull().default('piece'),maximumStock:numeric('maximum_stock',{mode:'number'}),purchaseCost:numeric('purchase_cost',{mode:'number'}),sellingPrice:numeric('selling_price',{mode:'number'}),supplierId:uuid('supplier_id').references(()=>inventorySuppliers.id),location:varchar('location',{length:160}),expirationDate:date('expiration_date'),active:boolean('active').notNull().default(true),imageData:text('image_data')});
 export const inventoryPolicy=pgTable('inventory_policy',{id:boolean('id').primaryKey().default(true),consumptionMode:text('consumption_mode').notNull().default('reported_only'),shortagePolicy:text('shortage_policy').notNull().default('block'),expiryWarningDays:integer('expiry_warning_days').notNull().default(30)});
 export const serviceInventoryRequirements=pgTable('service_inventory_requirements',{serviceId:text('service_id').notNull().references(()=>salonServices.id),inventoryId:uuid('inventory_id').notNull().references(()=>inventory.id),quantity:numeric('quantity',{mode:'number'}).notNull()},t=>[primaryKey({columns:[t.serviceId,t.inventoryId]})]);
-export const inventoryTransactionDetails=pgTable('inventory_transaction_details',{transactionId:uuid('transaction_id').primaryKey().references(()=>inventoryTransactions.id),kind:text('kind').notNull(),previousQuantity:numeric('previous_quantity',{mode:'number'}).notNull(),unit:text('unit').notNull(),unitCost:numeric('unit_cost',{mode:'number'}),supplierId:uuid('supplier_id').references(()=>inventorySuppliers.id),supplierName:text('supplier_name'),reference:varchar('reference',{length:160}),occurredAt:timestamp('occurred_at',{withTimezone:true}).notNull(),appointmentId:uuid('appointment_id').references(()=>appointments.id),serviceId:text('service_id').references(()=>salonServices.id),category:text('category').notNull(),brand:text('brand'),reason:varchar('reason',{length:1000}),requestId:uuid('request_id').notNull().unique(),requestData:jsonb('request_data').notNull()});
+export const inventoryTransactionDetails=pgTable('inventory_transaction_details',{transactionId:uuid('transaction_id').primaryKey().references(()=>inventoryTransactions.id),batchId:uuid('batch_id').references(()=>inventoryBatches.id),kind:text('kind').notNull(),previousQuantity:numeric('previous_quantity',{mode:'number'}).notNull(),unit:text('unit').notNull(),unitCost:numeric('unit_cost',{mode:'number'}),supplierId:uuid('supplier_id').references(()=>inventorySuppliers.id),supplierName:text('supplier_name'),reference:varchar('reference',{length:160}),occurredAt:timestamp('occurred_at',{withTimezone:true}).notNull(),appointmentId:uuid('appointment_id').references(()=>appointments.id),serviceId:text('service_id').references(()=>salonServices.id),category:text('category').notNull(),brand:text('brand'),reason:varchar('reason',{length:1000}),requestId:uuid('request_id').notNull().unique(),requestData:jsonb('request_data').notNull()});
 export const inventoryServiceConsumption=pgTable('inventory_service_consumption',{appointmentId:uuid('appointment_id').notNull().references(()=>appointments.id),inventoryId:uuid('inventory_id').notNull().references(()=>inventory.id),serviceId:text('service_id').references(()=>salonServices.id),productName:text('product_name').notNull(),unit:text('unit').notNull(),configuredQuantity:numeric('configured_quantity',{mode:'number'}),requestedQuantity:numeric('requested_quantity',{mode:'number'}).notNull(),deductedQuantity:numeric('deducted_quantity',{mode:'number'}).notNull(),shortage:numeric('shortage',{mode:'number'}).notNull().default(0),equipment:boolean('equipment').notNull().default(false),reason:varchar('reason',{length:1000}),recordedBy:uuid('recorded_by').notNull().references(()=>users.id),createdAt:timestamp('created_at',{withTimezone:true}).notNull().defaultNow()},t=>[primaryKey({columns:[t.appointmentId,t.inventoryId]})]);
+
+// Batch inventory and paid-service earnings. SQL migrations also install the transactional functions.
+export const inventoryBatches = pgTable("inventory_batches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  inventoryId: uuid("inventory_id")
+    .notNull()
+    .references(() => inventory.id),
+  batchCode: varchar("batch_code", { length: 40 }).unique(),
+  initialQuantity: numeric("initial_quantity", { mode: "number" })
+    .notNull()
+    .default(0),
+  remainingQuantity: numeric("remaining_quantity", { mode: "number" })
+    .notNull()
+    .default(0),
+  dateReceived: date("date_received"),
+  expirationDate: date("expiration_date"),
+  legacyUnassigned: boolean("legacy_unassigned").notNull().default(false),
+  createdBy: uuid("created_by").references(() => users.id),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+export const inventoryBatchConsumption = pgTable(
+  "inventory_batch_consumption",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    appointmentId: uuid("appointment_id")
+      .notNull()
+      .references(() => appointments.id),
+    inventoryId: uuid("inventory_id")
+      .notNull()
+      .references(() => inventory.id),
+    batchId: uuid("batch_id")
+      .notNull()
+      .references(() => inventoryBatches.id),
+    transactionId: uuid("transaction_id").references(
+      () => inventoryTransactions.id,
+    ),
+    productCode: varchar("product_code", { length: 32 }).notNull(),
+    batchCode: varchar("batch_code", { length: 40 }).notNull(),
+    previousQuantity: numeric("previous_quantity", {
+      mode: "number",
+    }).notNull(),
+    quantity: numeric("quantity", { mode: "number" }).notNull(),
+    remainingQuantity: numeric("remaining_quantity", {
+      mode: "number",
+    }).notNull(),
+    unit: text("unit").notNull(),
+    recordedBy: uuid("recorded_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+export const inventoryBatchIncidents = pgTable("inventory_batch_incidents", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  appointmentId: uuid("appointment_id")
+    .notNull()
+    .references(() => appointments.id),
+  batchId: uuid("batch_id")
+    .notNull()
+    .references(() => inventoryBatches.id),
+  quantity: numeric("quantity", { mode: "number" }).notNull(),
+  unit: text("unit").notNull(),
+  reason: varchar("reason", { length: 1000 }).notNull(),
+  recordedBy: uuid("recorded_by")
+    .notNull()
+    .references(() => users.id),
+  requestId: uuid("request_id").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolvedBy: uuid("resolved_by").references(() => users.id),
+  resolution: varchar("resolution", { length: 1000 }),
+});
+export const appointmentPricing = pgTable("appointment_pricing", {
+  appointmentId: uuid("appointment_id")
+    .primaryKey()
+    .references(() => appointments.id),
+  originalAmount: integer("original_amount").notNull(),
+  discountAmount: integer("discount_amount").notNull(),
+  reason: varchar("reason", { length: 1000 }).notNull(),
+  recordedBy: uuid("recorded_by")
+    .notNull()
+    .references(() => users.id),
+  recordedAt: timestamp("recorded_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+export const appointmentPricingChanges = pgTable(
+  "appointment_pricing_changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    appointmentId: uuid("appointment_id")
+      .notNull()
+      .references(() => appointments.id),
+    originalAmount: integer("original_amount").notNull(),
+    discountAmount: integer("discount_amount").notNull(),
+    reason: varchar("reason", { length: 1000 }).notNull(),
+    recordedBy: uuid("recorded_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+);
+export const appointmentCommissions = pgTable("appointment_commissions", {
+  appointmentId: uuid("appointment_id")
+    .primaryKey()
+    .references(() => appointments.id),
+  stylistId: uuid("stylist_id")
+    .notNull()
+    .references(() => users.id),
+  originalServiceAmount: integer("original_service_amount").notNull(),
+  discountAmount: integer("discount_amount").notNull().default(0),
+  eligibleServiceAmount: integer("eligible_service_amount").notNull(),
+  isEligible: boolean("is_eligible").notNull().default(true),
+  commissionRate: numeric("commission_rate", {
+    precision: 5,
+    scale: 4,
+    mode: "number",
+  })
+    .notNull()
+    .default(0.3),
+  commissionAmount: numeric("commission_amount", {
+    precision: 14,
+    scale: 2,
+    mode: "number",
+  }).notNull(),
+  companyShare: numeric("company_share", {
+    precision: 14,
+    scale: 2,
+    mode: "number",
+  }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  earnedAt: timestamp("earned_at", { withTimezone: true }).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

@@ -4,16 +4,30 @@ import { businessRequest } from "../lib/business/client";
 import { PRODUCT_UNITS } from "../lib/business/workflow-types";
 type CatalogProduct = {
   id: string;
+  productCode?: string;
   productName: string;
   brand?: string | null;
   unit?: string;
   itemType?: string;
+};
+type InventoryBatch = {
+  id: string;
+  inventoryId: string;
+  batchCode: string | null;
+  remainingQuantity: number;
+  unit: string;
+  expirationDate: string | null;
+  status: string;
+  legacyUnassigned: boolean;
 };
 type Line = {
   configured?: boolean;
   consumeStock?: boolean;
   adjustmentReason?: string;
   inventoryId: string;
+  batchId: string;
+  productCode: string;
+  batchCodeInput?: string;
   productName: string;
   brand: string;
   quantity: string;
@@ -22,6 +36,8 @@ type Line = {
 };
 const blank = (): Line => ({
   inventoryId: "",
+  batchId: "",
+  productCode: "",
   productName: "",
   brand: "",
   quantity: "",
@@ -43,10 +59,13 @@ export function ServiceCompletion({
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [catalog, setCatalog] = useState<CatalogProduct[]>([]);
+  const [batches, setBatches] = useState<InventoryBatch[]>([]);
   const [lines, setLines] = useState<Line[]>([]);
   const [reportedOnly, setReportedOnly] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [incidentReason, setIncidentReason] = useState("");
   const [requirementsLoading, setRequirementsLoading] = useState(false);
   const [requirementsError, setRequirementsError] = useState("");
   const [requirementsRevision, setRequirementsRevision] = useState(0);
@@ -66,17 +85,21 @@ export function ServiceCompletion({
           const onlyReported = data.consumptionMode !== "configured";
           setReportedOnly(onlyReported);
           setLines(
-            onlyReported ? [] : data.requirements.map((r: any) => ({
-              inventoryId: r.id,
-              productName: r.productName,
-              brand: r.brand ?? "",
-              quantity: String(r.estimatedQuantity),
-              unit: r.unit,
-              unitCost: "",
-              configured: true,
-              consumeStock: true,
-              adjustmentReason: "",
-            })),
+            onlyReported
+              ? []
+              : data.requirements.map((r: any) => ({
+                  inventoryId: r.id,
+                  productCode: r.productCode ?? "",
+                  batchId: "",
+                  productName: r.productName,
+                  brand: r.brand ?? "",
+                  quantity: String(r.estimatedQuantity),
+                  unit: r.unit,
+                  unitCost: "",
+                  configured: true,
+                  consumeStock: true,
+                  adjustmentReason: "",
+                })),
           );
         }
       })
@@ -89,14 +112,22 @@ export function ServiceCompletion({
       .finally(() => {
         if (!controller.signal.aborted) setRequirementsLoading(false);
       });
-    businessRequest("/api/inventory?limit=250&active=true", {
-      signal: controller.signal,
-    })
-      .then((data) => setCatalog(data.inventory ?? []))
+    Promise.all([
+      businessRequest("/api/inventory?limit=250&active=true", {
+        signal: controller.signal,
+      }),
+      businessRequest("/api/inventory/batches", { signal: controller.signal }),
+    ])
+      .then(([products, stockBatches]) => {
+        if (!controller.signal.aborted) {
+          setCatalog(products.inventory ?? []);
+          setBatches(stockBatches.batches ?? []);
+        }
+      })
       .catch(() => {
         if (!controller.signal.aborted)
           setCatalogError(
-            "Inventory could not be loaded. You can still enter the actual products by name.",
+            "Inventory could not be loaded. Retry before recording batch consumption.",
           );
       });
     return () => controller.abort();
@@ -106,6 +137,37 @@ export function ServiceCompletion({
       current.map((line, i) => (i === index ? { ...line, ...patch } : line)),
     );
   }
+  async function reportIncident(line: Line) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      await businessRequest("/api/inventory/incidents", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appointmentId: id,
+          batchId: line.batchId,
+          quantity: Number(line.quantity),
+          unit: line.unit,
+          reason: incidentReason,
+          requestId: crypto.randomUUID(),
+        }),
+      });
+      setNotice(
+        "Incident recorded for administrator review. The appointment remains open and no stock was deducted.",
+      );
+      window.dispatchEvent(new Event("inventory-updated"));
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Could not report the incident.",
+      );
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (lock.current || disabled) return;
@@ -114,12 +176,37 @@ export function ServiceCompletion({
     onBusyChange?.(true);
     setError("");
     try {
+      for (const line of lines) {
+        if (!line.consumeStock && !line.configured) continue;
+        if (Number(line.quantity) === 0 && line.configured) continue;
+        const selected = batches.find((b) => b.id === line.batchId);
+        if (!selected || selected.inventoryId !== line.inventoryId)
+          throw Error("Choose a valid product code and the exact batch used.");
+        if (!["Available", "Near Expiration"].includes(selected.status))
+          throw Error("The selected batch is expired or out of stock.");
+        const used = lines
+          .filter((l) => l.batchId === selected.id)
+          .reduce(
+            (sum, l) =>
+              sum + convertedQuantity(l.quantity, l.unit, selected.unit),
+            0,
+          );
+        if (
+          !Number.isFinite(used) ||
+          used <= 0 ||
+          used > selected.remainingQuantity + 0.0000001
+        )
+          throw Error(
+            "Enter a positive quantity within the selected batch’s available stock.",
+          );
+      }
       await businessRequest(`/api/appointments/${id}/complete`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           products: lines.map((line) => ({
             inventoryId: line.inventoryId || null,
+            batchId: line.batchId || null,
             consumeStock: line.consumeStock === true,
             adjustmentReason: line.adjustmentReason || null,
             productName: line.productName,
@@ -164,7 +251,9 @@ export function ServiceCompletion({
     >
       <h3>Complete service</h3>
       <p className="text-sm text-secondary">
-        {reportedOnly ? "Only add products that were used up during this service and their quantities. You do not need to list every product used. Only the reported quantities are deducted when completion is confirmed. Leave this empty if nothing was used up. Reusable tools are not deducted." : "Record the products actually used. Configured consumables are deducted when you confirm completion. Tools are never consumed. Explain actual quantity changes."}
+        {reportedOnly
+          ? "Only add products that were used up during this service and their quantities. You do not need to list every product used. Only the reported quantities are deducted when completion is confirmed. Leave this empty if nothing was used up. Reusable tools are not deducted."
+          : "Record the products actually used. Configured consumables are deducted when you confirm completion. Tools are never consumed. Explain actual quantity changes."}
       </p>
       {requirementsLoading && (
         <p role="status">Loading configured service supplies…</p>
@@ -189,8 +278,106 @@ export function ServiceCompletion({
         >
           <legend>Product {index + 1}</legend>
           <label>
-            Inventory product
+            Product code
+            <input
+              aria-label={`Product code for product ${index + 1}`}
+              list={`inventory-codes-${id}-${index}`}
+              value={line.productCode}
+              onChange={(e) => {
+                const value = e.target.value.trim();
+                const product = catalog.find(
+                  (candidate) =>
+                    candidate.productCode?.toLowerCase() ===
+                    value.toLowerCase(),
+                );
+                update(
+                  index,
+                  product
+                    ? {
+                        inventoryId: product.id,
+                        productCode: product.productCode ?? value,
+                        batchId: "",
+                        batchCodeInput: "",
+                        productName: product.productName,
+                        brand: product.brand ?? "",
+                        unit: product.unit ?? "",
+                        consumeStock: reportedOnly,
+                      }
+                    : { productCode: value, inventoryId: "", batchId: "" },
+                );
+              }}
+              onBlur={async (e) => {
+                const value = e.target.value.trim();
+                if (
+                  !value ||
+                  catalog.some(
+                    (p) => p.productCode?.toLowerCase() === value.toLowerCase(),
+                  )
+                )
+                  return;
+                try {
+                  const found = await businessRequest(
+                    "/api/inventory?q=" +
+                      encodeURIComponent(value) +
+                      "&active=true&limit=25",
+                  );
+                  const product = found.inventory?.find(
+                    (p: CatalogProduct) =>
+                      p.productCode?.toLowerCase() === value.toLowerCase(),
+                  );
+                  if (!product) {
+                    setCatalogError(
+                      "Product code not found. Choose a registered inventory product.",
+                    );
+                    return;
+                  }
+                  setCatalog((current) => [
+                    ...current.filter((p) => p.id !== product.id),
+                    product,
+                  ]);
+                  setLines((current) =>
+                    current.map((line, i) =>
+                      i === index && line.productCode === value
+                        ? {
+                            ...line,
+                            inventoryId: product.id,
+                            productCode: product.productCode,
+                            batchId: "",
+                            batchCodeInput: "",
+                            productName: product.productName,
+                            brand: product.brand ?? "",
+                            unit: product.unit ?? "",
+                            consumeStock: reportedOnly,
+                          }
+                        : line,
+                    ),
+                  );
+                  setCatalogError("");
+                } catch {
+                  setCatalogError(
+                    "Product code could not be checked. Retry when the connection is available.",
+                  );
+                }
+              }}
+              placeholder="Enter a product code"
+              className="mt-1 w-full rounded border border-purple-light/25 bg-deep p-2 text-sm text-white"
+              required={reportedOnly}
+            />
+            <datalist id={`inventory-codes-${id}-${index}`}>
+              {catalog
+                .filter(
+                  (product) =>
+                    !reportedOnly || product.itemType !== "equipment",
+                )
+                .map((product) => (
+                  <option key={product.id} value={product.productCode ?? ""}>
+                    {product.productName}
+                  </option>
+                ))}
+            </datalist>
+            <span>Inventory product</span>
             <select
+              aria-label="Inventory product"
               value={line.inventoryId}
               required={reportedOnly}
               disabled={line.configured}
@@ -202,6 +389,9 @@ export function ServiceCompletion({
                   inventoryId: e.target.value,
                   ...(item
                     ? {
+                        productCode: item.productCode ?? "",
+                        batchId: "",
+                        batchCodeInput: "",
                         productName: item.productName,
                         brand: item.brand ?? "",
                         unit: item.unit ?? "",
@@ -211,32 +401,191 @@ export function ServiceCompletion({
                 });
               }}
             >
-              <option value="">{reportedOnly ? "Choose a product that was used up" : "Unlisted product / enter name"}</option>
-              {catalog.filter(item => !reportedOnly || item.itemType !== "equipment").map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.productName}
-                  {item.brand ? ` (${item.brand})` : ""}
-                </option>
-              ))}
+              <option value="">
+                {reportedOnly
+                  ? "Choose a product that was used up"
+                  : "Unlisted product / enter name"}
+              </option>
+              {catalog
+                .filter(
+                  (item) => !reportedOnly || item.itemType !== "equipment",
+                )
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.productCode ? `${item.productCode} · ` : ""}
+                    {item.productName}
+                    {item.brand ? ` (${item.brand})` : ""}
+                  </option>
+                ))}
             </select>
           </label>
-          {!reportedOnly && <><label>
-            Product name
-            <input
-              required
-              maxLength={255}
-              value={line.productName}
-              onChange={(e) => update(index, { productName: e.target.value })}
-            />
-          </label>
-          <label>
-            Brand
-            <input
-              maxLength={120}
-              value={line.brand}
-              onChange={(e) => update(index, { brand: e.target.value })}
-            />
-          </label></>}
+          {line.inventoryId &&
+            line.consumeStock !== false &&
+            (() => {
+              const selected = batches.find((b) => b.id === line.batchId);
+              const choices = batches
+                .filter(
+                  (b) =>
+                    b.inventoryId === line.inventoryId && !b.legacyUnassigned,
+                )
+                .sort(
+                  (a, b) =>
+                    (a.expirationDate ?? "9999").localeCompare(
+                      b.expirationDate ?? "9999",
+                    ) || String(a.batchCode).localeCompare(String(b.batchCode)),
+                );
+              const used = selected
+                ? lines
+                    .filter((l) => l.batchId === selected.id)
+                    .reduce(
+                      (sum, l) =>
+                        sum +
+                        convertedQuantity(l.quantity, l.unit, selected.unit),
+                      0,
+                    )
+                : 0;
+              return (
+                <div className="space-y-2">
+                  <label>
+                    Exact batch code
+                    <input
+                      aria-label="Exact batch code"
+                      required
+                      list={`batch-codes-${id}-${index}`}
+                      value={
+                        line.batchId
+                          ? (selected?.batchCode ?? "")
+                          : (line.batchCodeInput ?? "")
+                      }
+                      onChange={(e) => {
+                        const code = e.target.value;
+                        const found = choices.find(
+                          (b) =>
+                            b.batchCode?.toLowerCase() ===
+                            code.trim().toLowerCase(),
+                        );
+                        update(index, {
+                          batchId: found?.id ?? "",
+                          batchCodeInput: code,
+                        } as Partial<Line>);
+                      }}
+                    />
+                    <datalist id={`batch-codes-${id}-${index}`}>
+                      {choices
+                        .filter(
+                          (b) =>
+                            b.remainingQuantity > 0 &&
+                            ["Available", "Near Expiration"].includes(b.status),
+                        )
+                        .map((b) => (
+                          <option key={b.id} value={b.batchCode ?? ""}>
+                            {b.remainingQuantity} {b.unit} ·{" "}
+                            {b.expirationDate ?? "No expiry recorded"} ·{" "}
+                            {b.status}
+                          </option>
+                        ))}
+                    </datalist>
+                  </label>
+                  <p className="text-xs text-muted">
+                    Recommended order: nearest expiration first. Select the
+                    exact physical batch used.
+                  </p>
+                  {selected ? (
+                    <div role="status" className="text-sm">
+                      <p
+                        className={
+                          selected.status === "Expired"
+                            ? "text-error"
+                            : selected.status === "Near Expiration"
+                              ? "text-warning"
+                              : selected.status === "Out of Stock"
+                                ? "text-muted"
+                                : "text-success"
+                        }
+                      >
+                        {selected.status} · expires{" "}
+                        {selected.expirationDate ?? "No expiry recorded"}
+                      </p>
+                      <p>
+                        Available batch quantity:{" "}
+                        {["Available", "Near Expiration"].includes(
+                          selected.status,
+                        )
+                          ? selected.remainingQuantity
+                          : 0}{" "}
+                        {selected.unit}
+                      </p>
+                      <p>
+                        Remaining after all reported entries:{" "}
+                        {Number.isFinite(used)
+                          ? Math.round(
+                              (selected.remainingQuantity - used) * 1000,
+                            ) / 1000
+                          : "Invalid quantity"}{" "}
+                        {selected.unit}
+                      </p>
+                      {selected.status === "Expired" && (
+                        <div>
+                          <p role="alert">
+                            This batch cannot be confirmed. If it was already
+                            used, record the incident for administrator review.
+                          </p>
+                          <label>
+                            Incident explanation
+                            <input
+                              maxLength={1000}
+                              value={incidentReason}
+                              onChange={(e) =>
+                                setIncidentReason(e.target.value)
+                              }
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="studio-secondary-button"
+                            disabled={
+                              busy ||
+                              !incidentReason.trim() ||
+                              Number(line.quantity) <= 0
+                            }
+                            onClick={() => reportIncident(line)}
+                          >
+                            Report expired batch use
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-warning">
+                      Enter an existing batch code belonging to this product.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+          {!reportedOnly && (
+            <>
+              <label>
+                Product name
+                <input
+                  required
+                  maxLength={255}
+                  value={line.productName}
+                  onChange={(e) =>
+                    update(index, { productName: e.target.value })
+                  }
+                />
+              </label>
+              <label>
+                Brand
+                <input
+                  maxLength={120}
+                  value={line.brand}
+                  onChange={(e) => update(index, { brand: e.target.value })}
+                />
+              </label>
+            </>
+          )}
           <label>
             {reportedOnly ? "Quantity used up" : "Quantity used"}
             <input
@@ -265,28 +614,32 @@ export function ServiceCompletion({
               ))}
             </select>
           </label>
-          {!reportedOnly && <><label>
-            Material cost per selected unit (PHP)
-            <input
-              type="number"
-              min="0"
-              max="1000000"
-              step="0.01"
-              value={line.unitCost}
-              onChange={(e) => update(index, { unitCost: e.target.value })}
-            />
-          </label>
-          <label className="sm:col-span-2">
-            Reason for actual quantity change (required when different from the
-            estimate)
-            <input
-              maxLength={1000}
-              value={line.adjustmentReason ?? ""}
-              onChange={(e) =>
-                update(index, { adjustmentReason: e.target.value })
-              }
-            />
-          </label></>}
+          {!reportedOnly && (
+            <>
+              <label>
+                Material cost per selected unit (PHP)
+                <input
+                  type="number"
+                  min="0"
+                  max="1000000"
+                  step="0.01"
+                  value={line.unitCost}
+                  onChange={(e) => update(index, { unitCost: e.target.value })}
+                />
+              </label>
+              <label className="sm:col-span-2">
+                Reason for actual quantity change (required when different from
+                the estimate)
+                <input
+                  maxLength={1000}
+                  value={line.adjustmentReason ?? ""}
+                  onChange={(e) =>
+                    update(index, { adjustmentReason: e.target.value })
+                  }
+                />
+              </label>
+            </>
+          )}
           {!reportedOnly && !line.configured && line.inventoryId && (
             <label>
               <input
@@ -351,7 +704,16 @@ export function ServiceCompletion({
           Keep appointment open
         </button>
       </div>
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </form>
   );
+}
+
+function convertedQuantity(value: string, from: string, to: string) {
+  const factors: Record<string, number> = { ml: 1, l: 1000, g: 1, kg: 1000 };
+  const family = (u: string) =>
+    ["ml", "l"].includes(u) ? "volume" : ["g", "kg"].includes(u) ? "mass" : u;
+  if (family(from) !== family(to)) return NaN;
+  return (Number(value) * (factors[from] ?? 1)) / (factors[to] ?? 1);
 }

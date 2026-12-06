@@ -15,3 +15,8 @@ Preserve legacy count units; lock unit/type after movements or service configura
 Administrators manage products, images, suppliers, requirements, policy, receipts, withdrawals, physical-count adjustments, attention views, immutable history and actual-record reports. Staff can inspect supplies and requirements, and report used-up products through the authorized completion form. Clients cannot manage inventory or view private purchase costs. Products with history are archived instead of deleted. Filters cover product, category, stock/type/status, transaction kind, supplier, staff and salon-date ranges. Desktop/mobile layouts must use the existing portal design.
 
 Verify roles, stock bounds, units, expiry, idempotence, races, rollback, report totals, retention, API transport and actual UI interactions using an isolated database. A configured-database upgrade must fingerprint all pre-existing guarded tables before and after its transaction. Visual browser acceptance is separate from DOM tests and must not be claimed when blocked.
+
+
+## December extension
+
+See [the confirmed batch and reporting extension](beautycore-business-reporting.md). Refund functionality is excluded.

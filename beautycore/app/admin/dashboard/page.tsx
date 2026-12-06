@@ -1,5 +1,6 @@
 'use client';
 import { businessRequest } from '@/lib/business/client';
+import { CommissionReport } from '@/components/commission-report';
 import { RevenueOverview } from '@/components/revenue-report';
 import { AestheticianRatings } from '@/components/aesthetician-ratings';
 
@@ -127,6 +128,7 @@ export default function AdminDashboard() {
         subtitle="Everything happening at Andrea's, at a glance."
       />
 
+      <CommissionReport scope="admin" financial compact />
       <RevenueOverview />
       <AestheticianRatings />
       {/* Metrics */}

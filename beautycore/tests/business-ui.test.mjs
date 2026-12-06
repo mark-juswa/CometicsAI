@@ -60,6 +60,8 @@ const { GenerationContext } = await import('../components/generation-provider.ts
 const { GenerationStore } = await import('../lib/ai/generation-store.ts');
 const { default: LoginForm } = await import('../app/(public)/login/login-form.tsx');
 const { inventoryApi } = await import('../lib/business/inventory.ts');
+const { commissionReportApi,appointmentPricingApi } = await import('../lib/business/commission-reports.ts');
+const { CommissionReport } = await import('../components/commission-report.tsx');
 const { ServiceCompletion } = await import('../components/service-completion.tsx');
 const { InventoryWorkspace } = await import('../components/inventory-workspace.tsx');
 const { ServiceControls } = await import('../components/service-controls.tsx');
@@ -250,6 +252,9 @@ async function transport(input, init = {}) {
   if (url.pathname.endsWith('/review'))
     return appointmentReview(req, url.pathname.split('/')[3], deps);
   if (url.pathname === '/api/admin/stylist-performance') return stylistPerformance(req, deps);
+  if(url.pathname==='/api/admin/commissions')return commissionReportApi(req,'admin',extra);
+  if(url.pathname==='/api/stylist/earnings')return commissionReportApi(req,'stylist',extra);
+  if(url.pathname==='/api/admin/appointment-pricing')return appointmentPricingApi(req,extra);
   if(url.pathname.startsWith('/api/inventory'))return inventoryApi(req,url.pathname.split('/')[3]??'products',{query,actor:deps.actor});
   if(url.pathname==='/api/appointments/availability')return bookingAvailability(req,{query});
   if (url.pathname.startsWith('/api/appointments'))
@@ -278,6 +283,8 @@ test.before(async () => {
     '0012_service_statuses.sql',
     '0013_service_lifecycle.sql',
     '0014_service_inventory.sql',
+    '0022_product_batch_codes.sql',
+    '0023_service_commissions.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#e1c9c2' } })
@@ -599,22 +606,22 @@ test('dashboard revenue changes between daily, weekly, monthly and yearly period
 test('stylist earnings roster shows day/month/year values and opens account editing only when requested',async()=>{
  await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Completed cut','hair','2030-10-17 02:00:00','completed',250)",[C,S]);
  actor=A;mount(AdminStylists);
- fireEvent.change(screen.getByLabelText('Stylist earnings reference date'),{target:{value:'2030-10-17'}});
- const staff=await screen.findByText('Stylist One');
+ fireEvent.change(screen.getByLabelText('Aesthetician earnings reference date'),{target:{value:'2030-10-17'}});
+ const staff=await screen.findByRole('button',{name:'View services by Stylist One'});
  await waitFor(()=>assert.equal((staff.closest('tr').textContent.match(/₱250/g)||[]).length,3));
  assert.equal(screen.queryByLabelText('Full name'),null);
  fireEvent.click(screen.getByRole('button',{name:'Yearly',exact:true}));
  await screen.findByRole('heading',{name:'2030',exact:true});
  fireEvent.click(await screen.findByRole('button',{name:'Edit Stylist One'}));
- await screen.findByRole('dialog',{name:'Edit stylist'});
+ await screen.findByRole('dialog',{name:'Edit aesthetician'});
  fireEvent.change(screen.getByLabelText('Full name'),{target:{value:'Stylist Updated'}});
  fireEvent.click(screen.getByRole('button',{name:'Save changes'}));
- await screen.findByText('Stylist details saved.');
- await screen.findByText('Stylist Updated');
+ await screen.findByText('Aesthetician details saved.');
+ await screen.findByRole('button',{name:'View services by Stylist Updated'});
  assert.equal((await query('SELECT name FROM users WHERE id=$1',[S]))[0].name,'Stylist Updated');
  assert.equal((await query('SELECT total_price,status FROM appointments'))[0].total_price,250);
- fireEvent.click(screen.getByRole('button',{name:'Add stylist'}));
- await screen.findByRole('dialog',{name:'Add a stylist'});
+ fireEvent.click(screen.getByRole('button',{name:'Add aesthetician'}));
+ await screen.findByRole('dialog',{name:'Add an aesthetician'});
  assert.ok(screen.getByLabelText(/Temporary password/));
  fireEvent.click(screen.getByRole('button',{name:'Cancel',exact:true}));
  await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
@@ -848,10 +855,10 @@ test('stylist client directory derives searchable summaries only from their own 
  assert.equal(calls.filter(call=>call.path.startsWith('/api/admin/clients')).length,0);
 });
 
-test('public price list hides the mens cut while the booking catalog retains it',async()=>{
+test('public service menu and booking catalog retain the current mens cut',async()=>{
  window.history.replaceState(null,'','/services#hair-design');mount(PublicServices);
  await screen.findByRole('heading',{name:'Hair Design',level:2});
- assert.ok(screen.getByText("Women's Cut & Blowdry"));assert.equal(screen.queryByText("Men's Cut"),null);
+ assert.ok(screen.getByText("Women's Cut & Blowdry"));assert.ok(screen.getByRole('heading',{name:"Men's Cut"}));
  cleanup();mount(BookingForm,{},'service=hair-design',true);
  const service=await screen.findByLabelText('Service',{exact:true});
  await waitFor(()=>assert.ok([...service.options].some(option=>option.value==="Men's Cut")));
@@ -899,7 +906,7 @@ test('admin opens a stylist to inspect completed services and filter their histo
  await screen.findByRole('dialog',{name:'Stylist One'});
  assert.ok(await screen.findByText('Completed cut'));
  assert.equal(screen.queryByText('Pending cut'),null);
- fireEvent.change(screen.getByLabelText('Stylist services from'),{target:{value:'2030-10-18'}});
+ fireEvent.change(screen.getByLabelText('Aesthetician services from'),{target:{value:'2030-10-18'}});
  await screen.findByText('No completed services in this period');
  fireEvent.click(screen.getByRole('button',{name:'All dates'}));
  await screen.findByText('Completed cut');
@@ -1153,6 +1160,7 @@ test('inventory UI adds a real product, records a purchase, configures a service
  cleanup();actor=C;const response=await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceId:service,stylistId:S,appointmentDate:'2030-10-17T02:00:00Z'})});assert.equal(response.status,201);const id=(await response.json()).appointment.id;
  actor=S;mount(ServiceCompletion,{id,onCompleted:()=>{}});fireEvent.click(screen.getByRole('button',{name:'Mark as Completed'}));
  await waitFor(()=>assert.equal(screen.getByLabelText('Quantity used').value,'10'));
+ const [selectedBatch]=await query('SELECT batch_code FROM inventory_batches WHERE inventory_id=$1',[item]);fireEvent.change(await screen.findByLabelText('Exact batch code'),{target:{value:selectedBatch.batch_code}});
  fireEvent.change(screen.getByLabelText('Quantity used'),{target:{value:'8'}});fireEvent.change(screen.getByLabelText(/Reason for actual quantity change/),{target:{value:'Less required for this treatment'}});
  fireEvent.click(screen.getByRole('button',{name:'Confirm completion'}));await waitFor(async()=>assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'completed'));
  assert.equal(Number((await query('SELECT current_stock FROM inventory WHERE id=$1',[item]))[0].current_stock),97);
@@ -1173,6 +1181,7 @@ test('completion lets staff report only a finished product without filling every
  fireEvent.click(screen.getByRole('button',{name:'Add finished product'}));
  await waitFor(()=>assert.ok([...screen.getByLabelText('Inventory product').options].some(x=>x.value===item)));
  fireEvent.change(screen.getByLabelText('Inventory product'),{target:{value:item}});
+ const [selectedBatch]=await query('SELECT batch_code FROM inventory_batches WHERE inventory_id=$1',[item]);fireEvent.change(await screen.findByLabelText('Exact batch code'),{target:{value:selectedBatch.batch_code}});
  fireEvent.change(screen.getByLabelText('Quantity used up'),{target:{value:'1'}});
  assert.equal(screen.queryByLabelText('Product name'),null);assert.equal(screen.queryByLabelText('Material cost per selected unit (PHP)'),null);
  fireEvent.click(screen.getByRole('button',{name:'Confirm completion'}));
@@ -1187,4 +1196,23 @@ test('inventory suppliers, history and reports expose real records while staff h
  fireEvent.click(screen.getByRole('button',{name:'transactions',exact:true}));await screen.findByRole('heading',{name:'Stock and purchase history'});
  fireEvent.click(screen.getByRole('button',{name:'reports',exact:true}));await screen.findByRole('heading',{name:'Inventory reports & controls'});
  cleanup();actor=S;mount(InventoryWorkspace,{readOnly:true});await screen.findByRole('heading',{name:'Salon Supplies'});assert.equal(screen.queryByRole('button',{name:'Add product',exact:true}),null);assert.equal(screen.queryByRole('button',{name:'suppliers',exact:true}),null);
+});
+test('financial preview defaults to daily, reflects staff totals, filters dates and exports the same rows',async(t)=>{
+ actor=A;
+ const [first]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price,completed_at) VALUES($1,$2,'Paid haircut','hair',clock_timestamp(),'completed',999,clock_timestamp()) RETURNING id",[C,S]);
+ await query("SELECT beautycore_record_payment($1,$2,$3,999,'cash',NULL,gen_random_uuid())",[C,first.id,A]);
+ await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price,completed_at) VALUES($1,$2,'Unpaid manicure','nail',clock_timestamp(),'completed',500,clock_timestamp())",[C,S]);
+ mount(CommissionReport,{scope:'admin',financial:true});await screen.findByRole('heading',{name:'Totals for each stylist'});
+ assert.equal(screen.getByLabelText('Report period').value,'day');
+ assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱1,499/);
+ assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱299.70/);
+ assert.match(screen.getByText('Company service share (70%)',{exact:true}).parentElement.textContent,/₱699.30/);
+ let savedBlob;const nativeCreate=URL.createObjectURL,nativeRevoke=URL.revokeObjectURL;
+ Object.defineProperty(URL,'createObjectURL',{configurable:true,value:b=>{savedBlob=b;return 'blob:test';}});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:()=>{}});
+ t.mock.method(dom.window.HTMLAnchorElement.prototype,'click',()=>{});
+ try{fireEvent.click(screen.getByRole('button',{name:'Export Excel (.xlsx)'}));await waitFor(()=>assert.ok(savedBlob));assert.equal(savedBlob.type,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');const bytes=await savedBlob.text();assert.ok(bytes.includes('Paid haircut'));assert.ok(bytes.includes('<v>299.7</v>'));}finally{Object.defineProperty(URL,'createObjectURL',{configurable:true,value:nativeCreate});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:nativeRevoke});}
+ fireEvent.change(screen.getByLabelText('Service category'),{target:{value:'nail'}});fireEvent.click(screen.getByRole('button',{name:'Generate report'}));
+ await waitFor(()=>assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱500/));
+ assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱0/);
+ cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Eligible service transactions'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱299.70/);
 });

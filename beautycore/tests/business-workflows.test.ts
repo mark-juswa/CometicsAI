@@ -87,6 +87,8 @@ test.before(async () => {
     '0012_service_statuses.sql',
     '0013_service_lifecycle.sql',
     '0014_service_inventory.sql',
+    '0022_product_batch_codes.sql',
+    '0023_service_commissions.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   assert.equal(
@@ -110,6 +112,8 @@ test.before(async () => {
     '0012_service_statuses.sql',
     '0013_service_lifecycle.sql',
     '0014_service_inventory.sql',
+    '0022_product_batch_codes.sql',
+    '0023_service_commissions.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   image =

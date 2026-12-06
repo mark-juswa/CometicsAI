@@ -465,3 +465,6 @@ PROPOSED research recommendation at that point: prefer one Runpod Pod for the fi
 ## Runpod server preparation with Kaggle backup, 8 November 2026
 
 CONFIRMED: Supervisor asks to prepare the server for Runpod deployment while retaining Kaggle as backup, then chooses continued local verification. Prepare a separate candidate using existing model/application code and private inputs. Preserve Kaggle sources, guards and artifacts. The first candidate uses RTX 3090 with a separately declared profile and the existing authenticated tunnel/registration contract, without a Render/database/UI change. Do not infer paid resource purchase, completed Linux build, hardware quality acceptance, automatic provider failover or live cutover from local preparation. [Spec](../docs/specs/0019-runpod-serving.md), [evidence](../docs/experiments/runpod-preparation-20261108.md).
+
+
+CONFIRMED 6 December 2026: the user authorizes pushing this enhancement to mark-juswa/CometicsAI. Refund functionality is excluded. Preserve current main; use migrations 0022 and 0023 to avoid existing migration numbers.

@@ -13,6 +13,7 @@ import { PaymentHistory } from "@/components/payment-history";
 import { StylistPerformance } from "@/components/stylist-performance";
 import { DailyServices } from "@/components/daily-services";
 import { RevenueOverview } from "@/components/revenue-report";
+import { CommissionReport } from "@/components/commission-report";
 import { PortalWorkspace } from "@/components/portal-workspace";
 import Link from "next/link";
 const sections = [
@@ -21,7 +22,7 @@ const sections = [
     title: "Revenue overview",
     icon: BarChart3,
     description:
-      "Explore completed-service revenue by day, week, month, or year. Compare periods and inspect the chart for each date.",
+      "Review daily completed sales, actual receipts, outstanding balances, staff commissions and company service share.",
   },
   {
     id: "payments",
@@ -43,6 +44,13 @@ const sections = [
     icon: Users,
     description:
       "Compare completed services and recorded revenue attributed to each aesthetician over a selected date range.",
+  },
+  {
+    id: "commissions",
+    title: "Staff commissions",
+    icon: Users,
+    description:
+      "Review eligible paid service sales, individual 30% commissions and company service shares.",
   },
 ] as const;
 export default function AdminFinancePage() {
@@ -85,15 +93,23 @@ export default function AdminFinancePage() {
       <div key={active}>
         {active === "revenue" ? (
           <>
-            <RevenueOverview />
+            <CommissionReport scope="admin" financial />
+            <details className="mt-6">
+              <summary>
+                Historical service value charts by scheduled date
+              </summary>
+              <RevenueOverview />
+            </details>
             <FinanceInsights />
           </>
         ) : active === "payments" ? (
           <PaymentHistory />
         ) : active === "services" ? (
           <DailyServices />
-        ) : (
+        ) : active === "team" ? (
           <StylistPerformance />
+        ) : (
+          <CommissionReport scope="admin" />
         )}
       </div>
       <p className="portal-help rounded-xl border border-purple-light/15 p-4">
@@ -108,7 +124,12 @@ export default function AdminFinancePage() {
 function FinanceInsights() {
   const [data, setData] = useState<{
     statusBreakdown: { status: string; n: number }[];
-    topServices: { serviceName: string; serviceType?:string; bookings: number; revenue: number }[];
+    topServices: {
+      serviceName: string;
+      serviceType?: string;
+      bookings: number;
+      revenue: number;
+    }[];
   } | null>(null);
   const [error, setError] = useState(""),
     [revision, setRevision] = useState(0);
@@ -160,7 +181,7 @@ function FinanceInsights() {
         <div className="portal-inset space-y-5">
           {data.topServices.length ? (
             data.topServices.map((service, index) => (
-              <div key={service.serviceType+':'+service.serviceName}>
+              <div key={service.serviceType + ":" + service.serviceName}>
                 <div className="mb-2 flex items-start justify-between gap-4 text-sm">
                   <span className="text-secondary">
                     <span className="mr-3 text-xs text-muted">

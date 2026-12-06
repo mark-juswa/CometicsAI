@@ -100,7 +100,7 @@ BEGIN
   RETURN NULL;
  END IF;
  IF d.item_type='equipment' AND (qty<>trunc(qty) OR next_stock<>trunc(next_stock)) THEN RAISE EXCEPTION 'Equipment quantities must be whole numbers' USING ERRCODE='22023';END IF;
- IF kind='service_consumption' AND (coalesce(d.item_type,'consumable')='equipment' OR coalesce(d.active,true)=false OR d.expiration_date<(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date) THEN RAISE EXCEPTION 'product_unavailable' USING ERRCODE='23514';END IF;
+ IF kind='service_consumption' AND (coalesce(d.item_type,'consumable')='equipment' OR coalesce(d.active,true)=false OR (d.expiration_date<(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date AND current_setting('beautycore.batch_completion',true) IS DISTINCT FROM ap::text)) THEN RAISE EXCEPTION 'product_unavailable' USING ERRCODE='23514';END IF;
  IF supplier IS NOT NULL AND NOT EXISTS(SELECT 1 FROM inventory_suppliers WHERE id=supplier AND active) THEN RAISE EXCEPTION 'invalid_supplier' USING ERRCODE='23503';END IF;
  IF cost IS NOT NULL AND (cost<0 OR cost<>round(cost,2)) THEN RAISE EXCEPTION 'invalid_cost' USING ERRCODE='22023';END IF;
  IF ap IS NOT NULL THEN
@@ -267,7 +267,7 @@ BEGIN
    IF qty<=0 THEN RETURN QUERY SELECT 'invalid_quantity';RETURN;END IF;
    reason:=coalesce(reason,'Reported used-up supply after service');
   ELSIF (row.estimate IS NULL OR qty IS DISTINCT FROM row.estimate) AND reason IS NULL THEN RETURN QUERY SELECT 'adjustment_reason';RETURN;END IF;
-  available:=CASE WHEN NOT row.active OR row.expiration_date<(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date THEN 0 ELSE row.current_stock END;
+  available:=CASE WHEN NOT row.active OR (row.expiration_date<(clock_timestamp() AT TIME ZONE 'Asia/Manila')::date AND current_setting('beautycore.batch_completion',true) IS DISTINCT FROM p_id::text) THEN 0 ELSE row.current_stock END;
   missing:=greatest(qty-available,0);
   IF missing>0 AND coalesce(policy,'block')='block' THEN RETURN QUERY SELECT 'inventory_shortage';RETURN;END IF;
   deduct:=CASE WHEN row.item_type='equipment' THEN 0 ELSE least(qty,available) END;

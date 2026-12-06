@@ -175,7 +175,7 @@ export function createBusinessStore(query: Query) {
       )[0],
     complete: async (identity: string, actor: Actor, products: unknown[]) =>
       (
-        await query('SELECT * FROM beautycore_complete_appointment($1,$2,$3,$4::jsonb)', [
+        await query('SELECT * FROM beautycore_complete_appointment_with_batches($1,$2,$3,$4::jsonb)', [
           identity,
           actor.id,
           actor.role,

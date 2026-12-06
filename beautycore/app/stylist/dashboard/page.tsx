@@ -33,6 +33,7 @@ import {
   formatPeso,
 } from "@/components/ui";
 import { salonDay } from "@/lib/business/dates";
+import { CommissionReport } from "@/components/commission-report";
 import type { AppointmentStatus } from "@/db/schema";
 
 interface Row extends ServiceRecord {
@@ -90,7 +91,6 @@ export default function StylistDashboard() {
   const completed = rows.filter((r) => r.status === "completed");
   const uniqueClients = new Set(rows.map((r) => r.client?.id).filter(Boolean))
     .size;
-  const earned = completed.reduce((sum, r) => sum + (r.totalPrice ?? 0), 0);
 
   const metrics = [
     {
@@ -282,25 +282,7 @@ export default function StylistDashboard() {
         </Card>
       </div>
 
-      {/* Earnings note */}
-      {!loading && completed.length > 0 && (
-        <Card className="mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-[1.5px] text-muted">
-                Revenue from Completed Services
-              </p>
-              <p className="font-serif text-3xl text-gold">
-                {formatPeso(earned)}
-              </p>
-            </div>
-            <p className="max-w-xs text-[11px] leading-relaxed text-muted">
-              Across {completed.length} completed appointment
-              {completed.length !== 1 ? "s" : ""} assigned to you.
-            </p>
-          </div>
-        </Card>
-      )}
+      <div className="mt-6"><CommissionReport scope="stylist" /></div>
     </PortalWorkspace>
   );
 }

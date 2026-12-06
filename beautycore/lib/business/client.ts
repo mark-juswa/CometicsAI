@@ -48,6 +48,7 @@ export async function businessRequest(path: string, init: RequestInit = {}) {
         : "The request could not be completed.",
       response.status,
     );
+  if(typeof window!=='undefined' && init.method && !['GET','HEAD'].includes(init.method.toUpperCase()) && (path.startsWith('/api/appointments') || path.startsWith('/api/inventory') || path.startsWith('/api/admin/appointment-pricing') || /^\/api\/admin\/clients\/[^/]+\/payments/.test(path))) window.dispatchEvent(new Event('business-updated'));
   return data;
 }
 export async function saveLook(

@@ -19,7 +19,7 @@ export async function applySavedLookMigrations(
       "0011_booking_services.sql",
     ],
   ];
-  groups.push(["0012_service_statuses.sql"], ["0013_service_lifecycle.sql"], ["0014_service_inventory.sql"]);
+  groups.push(["0012_service_statuses.sql"], ["0013_service_lifecycle.sql"], ["0014_service_inventory.sql"], ["0022_product_batch_codes.sql"], ["0023_service_commissions.sql"]);
   for (const names of additionalOnly
     ? [
         [
@@ -31,6 +31,8 @@ export async function applySavedLookMigrations(
         ["0012_service_statuses.sql"],
         ["0013_service_lifecycle.sql"],
     ["0014_service_inventory.sql"],
+    ["0022_product_batch_codes.sql"],
+    ["0023_service_commissions.sql"],
       ]
     : groups) {
     const statements = names.flatMap((name) =>

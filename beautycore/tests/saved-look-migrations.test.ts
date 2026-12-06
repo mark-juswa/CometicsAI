@@ -132,3 +132,105 @@ test("additional upgrade guard preserves records and rolls back an accidental re
     await pg.close();
   }
 });
+
+test("batch schema upgrade preserves original populated records while adding permanent product codes", async () => {
+  const pg = await fixture();
+  try {
+    let paused = false;
+    await applySavedLookMigrations((statements) => {
+      if (
+        statements.some((s) => s.includes("beautycore_inventory_sequence_code"))
+      )
+        paused = true;
+      return paused
+        ? Promise.resolve()
+        : pg.transaction(async (tx) => {
+            for (const s of statements) await tx.query(s);
+          });
+    });
+    const actor = "55555555-5555-4555-8555-555555555555";
+    await pg.query(
+      "INSERT INTO users(id,email,name,password_hash,role) VALUES($1,'admin@example.invalid','Admin','fixture','admin')",
+      [actor],
+    );
+    const saved = await pg.query<{ id: string }>(
+      "SELECT beautycore_inventory_save($1,NULL,$2::jsonb) AS id",
+      [
+        actor,
+        JSON.stringify({
+          productName: "Preserved shampoo",
+          category: "Hair Care",
+          unit: "ml",
+          currentStock: 42.125,
+          minimumThreshold: 3,
+          itemType: "consumable",
+          active: true,
+        }),
+      ],
+    );
+    const identity = saved.rows[0].id;
+    const before = (
+      await pg.query("SELECT * FROM inventory WHERE id=$1", [identity])
+    ).rows;
+    const statements = readFileSync(
+      "db/migrations/0022_product_batch_codes.sql",
+      "utf8",
+    )
+      .split("--> statement-breakpoint")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const guarded = () =>
+      preservingBusinessRecords(
+        statements,
+        ["inventory_details", "inventory_transaction_details"],
+        {
+          columns: {
+            inventory_details: ["product_code"],
+            inventory_transaction_details: ["batch_id"],
+          },
+          rows: { inventory_details: "inventory_id" },
+        },
+      );
+    for (let n = 0; n < 2; n++)
+      await pg.transaction(async (tx) => {
+        for (const s of guarded()) await tx.query(s);
+      });
+    assert.deepEqual(
+      (await pg.query("SELECT * FROM inventory WHERE id=$1", [identity])).rows,
+      before,
+    );
+    const batch = (
+      await pg.query<{
+        batch_code: string | null;
+        legacy_unassigned: boolean;
+        remaining_quantity: string;
+      }>("SELECT * FROM inventory_batches WHERE inventory_id=$1", [identity])
+    ).rows[0];
+    assert.equal(batch.legacy_unassigned, true);
+    assert.equal(batch.batch_code, null);
+    assert.equal(Number(batch.remaining_quantity), 42.125);
+    assert.match(
+      String(
+        (
+          await pg.query<{ product_code: string }>(
+            "SELECT product_code FROM inventory_details WHERE inventory_id=$1",
+            [identity],
+          )
+        ).rows[0].product_code,
+      ),
+      /^PROD-/,
+    );
+    await assert.rejects(
+      pg.transaction(async (tx) => {
+        for (const s of preservingBusinessRecords(
+          ["UPDATE inventory_details SET description='Accidental change'"],
+          ["inventory_details"],
+          { columns: { inventory_details: ["product_code"] } },
+        ))
+          await tx.query(s);
+      }),
+    );
+  } finally {
+    await pg.close();
+  }
+});

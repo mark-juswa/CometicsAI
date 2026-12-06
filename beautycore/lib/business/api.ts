@@ -418,7 +418,7 @@ function productsInput(value: unknown): ProductUsage[] {
       !object(item) ||
       Object.keys(item).some(
         (key) =>
-          !['inventoryId', 'productName', 'brand', 'quantity', 'unit', 'unitCost', 'consumeStock', 'adjustmentReason'].includes(key),
+          !['inventoryId', 'batchId', 'productName', 'brand', 'quantity', 'unit', 'unitCost', 'consumeStock', 'adjustmentReason'].includes(key),
       )
     )
       fail('Invalid product record.');
@@ -434,6 +434,7 @@ function productsInput(value: unknown): ProductUsage[] {
       consumeStock: item.consumeStock===true,
       adjustmentReason: shortText(item.adjustmentReason,'Quantity adjustment reason',1000),
       inventoryId: item.inventoryId ? id(item.inventoryId) : null,
+      batchId: item.batchId ? id(item.batchId) : null,
       productName: shortText(item.productName, 'Product name', 255, true)!,
       brand: shortText(item.brand, 'Brand', 120),
       quantity,
@@ -455,7 +456,7 @@ async function completeResult(
     if(error.code==='23514'&&/insufficient_stock|product_unavailable/.test(error.message??''))fail('A required product is unavailable or has insufficient stock. No completion or stock changes were saved.',409);
     throw cause;
   }
-  const inventoryErrors:Record<string,string>={equipment_not_consumable:'Reusable equipment cannot be reported as a used-up supply.',inventory_shortage:'Service cannot be completed: a configured product or tool is unavailable, expired, inactive or below the required quantity. Ask an administrator to replenish stock or review the shortage policy.',adjustment_reason:'Explain any change from the configured product quantity.',duplicate_product:'List each inventory product only once.',invalid_quantity:'Enter an actual quantity and its matching unit.'};
+  const inventoryErrors:Record<string,string>={equipment_not_consumable:'Reusable equipment cannot be reported as a used-up supply.',inventory_shortage:'Service cannot be completed: a configured product or tool is unavailable, expired, inactive or below the required quantity. Ask an administrator to replenish stock or review the shortage policy.',adjustment_reason:'Explain any change from the configured product quantity.',duplicate_product:'List each inventory product only once.',invalid_quantity:'Enter an actual quantity and its matching unit.',batch_required:'Choose the exact batch used for each inventory product.',batch_product_mismatch:'The selected batch does not belong to this product.',batch_expired:'Expired batches cannot be consumed.',batch_insufficient:'The selected batch does not have enough available stock.'};
   if(inventoryErrors[String(result.outcome)])fail(inventoryErrors[String(result.outcome)],409);
   if (result.outcome === 'not_found') fail('Appointment not found.', 404);
   if (result.outcome === 'terminal') fail('A cancelled appointment cannot be completed.', 409);

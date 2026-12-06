@@ -80,8 +80,14 @@ async function book() {
 }
 async function complete(appointment: string, products: unknown[] = []) {
   actor = S;
+  if(products.length===0&&(await query('SELECT consumption_mode FROM inventory_policy'))[0].consumption_mode==='configured')products=await query(`SELECT i.id AS "inventoryId",i.product_name AS "productName",r.quantity::float8 AS quantity,d.unit,true AS "consumeStock" FROM service_inventory_requirements r JOIN inventory i ON i.id=r.inventory_id JOIN inventory_details d ON d.inventory_id=i.id WHERE r.service_id=$1 AND d.item_type<>'equipment'`,[service]);
+  const withBatches = await Promise.all((products as Record<string, unknown>[]).map(async (line) => {
+    if (!line.inventoryId || line.batchId || Number(line.quantity ?? 0) <= 0 || line.consumeStock === false) return line;
+    const [batch] = await query("SELECT id FROM inventory_batches WHERE inventory_id=$1 AND NOT legacy_unassigned AND remaining_quantity>0 ORDER BY date_received,id LIMIT 1", [line.inventoryId]);
+    return { ...line, batchId: batch?.id };
+  }));
   return completeAppointment(
-    request("/complete", "POST", { products }),
+    request("/complete", "POST", { products: withBatches }),
     appointment,
     deps,
   );
@@ -194,6 +200,57 @@ test("migration adds no suggested products and supports exact decimal stock with
   );
   assert.equal(rows.length, 1);
   assert.equal(Number(rows[0].quantity), 10.125);
+});
+test("product codes are unique and stock receipts create distinct dated batches with live expiry totals", async () => {
+  const item = await add({ currentStock: 10, expirationDate: null });
+  const first = await query("SELECT d.product_code,b.batch_code,b.remaining_quantity FROM inventory_details d JOIN inventory_batches b ON b.inventory_id=d.inventory_id WHERE d.inventory_id=$1", [item]);
+  assert.match(String(first[0].product_code), /^PROD-\d{4,}$/);
+  assert.match(String(first[0].batch_code), /^BATCH-\d{8}-\d{4,}$/);
+  const requestId=randomUUID();
+  const receipt = await api("batches", "POST", { inventoryId: item, quantity: 50, unit: "ml", dateReceived: "2020-01-01", expirationDate: "2035-01-01", requestId });
+  assert.equal(receipt.status, 201, await receipt.clone().text());
+  const second = (await receipt.json()).batch;
+  const retry=await api("batches","POST",{inventoryId:item,quantity:50,unit:"ml",dateReceived:"2020-01-01",expirationDate:"2035-01-01",requestId});
+  assert.equal(retry.status,201,await retry.clone().text());assert.equal((await retry.json()).batch.batch_id,second.batch_id);
+  assert.match(second.batch_code, /^BATCH-20200101-\d{4,}$/);
+  assert.notEqual(second.batch_code, first[0].batch_code);
+  await api("batches", "POST", { inventoryId: item, quantity: 5, unit: "ml", dateReceived: "1999-01-01", expirationDate: "2000-01-01", requestId: randomUUID() });
+  const list = (await (await api("batches", "GET", undefined, `?productId=${item}`)).json()).batches;
+  assert.ok(list.some((b: any) => b.status === "Expired" && Number(b.remainingQuantity) === 5));
+  const product = (await (await api("products", "GET", undefined, `?q=${first[0].product_code}`)).json()).inventory[0];
+  assert.equal(product.productCode, first[0].product_code);
+  assert.equal(product.currentStock, 65);
+  assert.equal(product.availableStock, 60);
+  assert.equal(product.expiredStock, 5);
+  actor = C;
+  assert.equal((await api("batches")).status, 403);
+});
+test("service completion deducts only the selected batch and rejects expired batches", async () => {
+  const item = await add({ currentStock: 20, expirationDate: null });
+  const [batch] = await query("SELECT id,remaining_quantity FROM inventory_batches WHERE inventory_id=$1 AND NOT legacy_unassigned", [item]);
+  await query("UPDATE inventory_batches SET expiration_date='2000-01-01' WHERE id=$1", [batch.id]);
+  await query("UPDATE inventory_details SET expiration_date=NULL WHERE inventory_id=$1", [item]);
+  await query("UPDATE inventory_policy SET consumption_mode='reported_only'");
+  const appointment = await book();
+  const result = await complete(appointment, [{ inventoryId: item, batchId: batch.id, productName: "Shampoo", quantity: 5, unit: "ml", consumeStock: true }]);
+  assert.equal(result.status, 409);
+  assert.equal(await balance(item), 20);
+  assert.equal((await query("SELECT status FROM appointments WHERE id=$1", [appointment]))[0].status, "confirmed");
+});
+test("one service can consume exact quantities from multiple batches of the same product", async () => {
+  const item=await add({currentStock:20,expirationDate:null});
+  const [first]=await query("SELECT id,batch_code FROM inventory_batches WHERE inventory_id=$1 AND NOT legacy_unassigned",[item]);
+  const receipt=await api("batches","POST",{inventoryId:item,quantity:10,unit:"ml",dateReceived:"2022-01-01",expirationDate:null,requestId:randomUUID()});
+  assert.equal(receipt.status,201,await receipt.clone().text());const second=(await receipt.json()).batch;
+  await query("UPDATE inventory_policy SET consumption_mode='reported_only'");
+  const appointment=await book();
+  const result=await complete(appointment,[{inventoryId:item,batchId:first.id,productName:"Shampoo",quantity:5,unit:"ml",consumeStock:true},{inventoryId:item,batchId:second.batch_id,productName:"Shampoo",quantity:3,unit:"ml",consumeStock:true}]);
+  assert.equal(result.status,200,await result.clone().text());
+  const remaining=await query("SELECT batch_code,remaining_quantity FROM inventory_batches WHERE inventory_id=$1 ORDER BY batch_code",[item]);
+  assert.deepEqual(remaining.map((r)=>Number(r.remaining_quantity)).sort((a,b)=>a-b),[7,15]);
+  const history=await query("SELECT batch_code,quantity,remaining_quantity FROM inventory_batch_consumption WHERE appointment_id=$1 ORDER BY batch_code",[appointment]);
+  assert.deepEqual(history.map((r)=>[r.batch_code,Number(r.quantity)]).sort(),[[first.batch_code,5],[second.batch_code,3]].sort());
+  assert.equal((await query("SELECT count(*)::int AS n FROM inventory_service_consumption WHERE appointment_id=$1",[appointment]))[0].n,1);
 });
 test("admin manages metadata, SKU uniqueness, images and safe stock fields", async () => {
   const image =
@@ -371,31 +428,8 @@ test("insufficient stock blocks the entire completion without partial changes", 
     0,
   );
 });
-test("configured review policy records shortages and never creates negative stock", async () => {
-  const item = await add({ currentStock: 3 });
-  await config(item, 5);
-  actor = A;
-  assert.equal(
-    (
-      await api("policy", "PUT", {
-        shortagePolicy: "consume_available",
-        expiryWarningDays: 30,
-      })
-    ).status,
-    200,
-  );
-  const ap = await book();
-  assert.equal((await complete(ap)).status, 200);
-  assert.equal(await balance(item), 0);
-  assert.equal(
-    Number(
-      (await query("SELECT shortage FROM inventory_service_consumption"))[0]
-        .shortage,
-    ),
-    2,
-  );
-  actor = A;
-  assert.equal((await (await api("summary")).json()).shortages.length, 1);
+test("batch shortages block completion even when the legacy review policy is enabled",async()=>{
+ const item=await add({currentStock:3});await config(item,5);await api('policy','PUT',{shortagePolicy:'consume_available',expiryWarningDays:30});const ap=await book();const response=await complete(ap);assert.equal(response.status,409);assert.equal(await balance(item),3);assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[ap]))[0].status,'confirmed');
 });
 test("expired and inactive items are unavailable for normal service consumption", async () => {
   const item = await add({ expirationDate: "2001-01-01" });
@@ -650,45 +684,16 @@ test("competing completions share stock safely and a multi-product shortage roll
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
   assert.equal(await balance(item), 2);
 });
-test("correcting a recorded shortfall clears the outstanding attention item without rewriting history", async () => {
-  const item = await add({ currentStock: 3 });
-  await config(item, 5);
-  await api("policy", "PUT", {
-    shortagePolicy: "consume_available",
-    expiryWarningDays: 30,
-  });
-  const ap = await book();
-  assert.equal((await complete(ap)).status, 200);
-  actor = A;
-  assert.equal(
-    (await move(item, { kind: "stock_in", direction: "in", quantity: 4 }))
-      .status,
-    201,
-  );
-  assert.equal(
-    (
-      await move(item, {
-        kind: "correction",
-        direction: "out",
-        quantity: 2,
-        appointmentId: ap,
-        reason: "Supplies reconciled",
-      })
-    ).status,
-    201,
-  );
-  assert.equal((await (await api("summary")).json()).shortages.length, 0);
-  assert.equal(
-    Number(
-      (
-        await query(
-          "SELECT shortage FROM inventory_service_consumption WHERE appointment_id=$1",
-          [ap],
-        )
-      )[0].shortage,
-    ),
-    2,
-  );
+test("legacy recorded shortfalls remain visible and can be reconciled without rewriting history",async()=>{
+ const item=await add({currentStock:3});await config(item,5);const ap=await book();
+ // Fixture represents a pre-batch shortfall, retaining its original recorded shortage.
+ await query("SELECT set_config('beautycore.inventory_completion',$1,true)",[ap]);
+ await query('DELETE FROM service_inventory_requirements WHERE service_id=$1',[service]);
+ assert.equal((await complete(ap,[])).status,200);
+ await query("INSERT INTO inventory_service_consumption(appointment_id,inventory_id,product_name,unit,requested_quantity,deducted_quantity,shortage,equipment,recorded_by) VALUES($1,$2,'Shampoo','ml',5,3,2,false,$3)",[ap,item,S]);
+ actor=A;const [b]=await query('SELECT id FROM inventory_batches WHERE inventory_id=$1',[item]);
+ const response=await move(item,{kind:'correction',direction:'out',quantity:2,batchId:b.id,appointmentId:ap,reason:'Legacy supplies reconciled'});assert.equal(response.status,201,await response.clone().text());
+ assert.equal((await(await api('summary')).json()).shortages.length,0);assert.equal(Number((await query('SELECT shortage FROM inventory_service_consumption WHERE appointment_id=$1',[ap]))[0].shortage),2);
 });
 test("attention and disposal reports use actual expiry dates and withdrawal transactions", async () => {
   const date = new Date();
@@ -811,4 +816,26 @@ test("numeric widening preserves existing product and transaction row values on 
   } finally {
     await isolated.close();
   }
+});
+test("multiple entries for one batch are validated together and remain atomic",async()=>{
+ const item=await add({currentStock:10});const [batch]=await query('SELECT id FROM inventory_batches WHERE inventory_id=$1',[item]);await query("UPDATE inventory_policy SET consumption_mode='reported_only'");const ap=await book();
+ const r=await complete(ap,[{inventoryId:item,batchId:batch.id,productName:'Shampoo',quantity:6,unit:'ml',consumeStock:true},{inventoryId:item,batchId:batch.id,productName:'Shampoo',quantity:6,unit:'ml',consumeStock:true}]);assert.equal(r.status,409);assert.equal(await balance(item),10);assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.id]))[0].remaining_quantity),10);assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[ap]))[0].status,'confirmed');
+});
+test("restocks convert units, survive code sequence rollover and synchronize manual batch withdrawals",async()=>{
+ const item=await add({currentStock:10,expirationDate:null});await query("SELECT setval('beautycore_batch_code_seq',9999)");
+ const receipt=await api('batches','POST',{inventoryId:item,quantity:1,unit:'l',dateReceived:'2026-01-01',expirationDate:'2035-01-01',requestId:randomUUID()});assert.equal(receipt.status,201,await receipt.clone().text());const batch=(await receipt.json()).batch;assert.match(batch.batch_code,/-10000$/);assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.batch_id]))[0].remaining_quantity),1000);
+ assert.equal((await move(item,{quantity:5})).status,409);assert.equal((await move(item,{quantity:5,batchId:batch.batch_id})).status,201);assert.equal(await balance(item),1005);assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.batch_id]))[0].remaining_quantity),995);
+ await query("SELECT setval('beautycore_product_code_seq',9999)");const another=await add({currentStock:0});assert.equal((await query('SELECT product_code FROM inventory_details WHERE inventory_id=$1',[another]))[0].product_code,'PROD-10000');
+});
+test("valid restocked batches remain usable when an older batch is expired",async()=>{
+ const item=await add({currentStock:10,expirationDate:'2001-01-01'});
+ const receipt=await api('batches','POST',{inventoryId:item,quantity:20,unit:'ml',dateReceived:'2026-01-01',expirationDate:'2035-01-01',requestId:randomUUID()});assert.equal(receipt.status,201);const batch=(await receipt.json()).batch;
+ await query("UPDATE inventory_policy SET consumption_mode='reported_only'");const ap=await book();const r=await complete(ap,[{inventoryId:item,batchId:batch.batch_id,productName:'Shampoo',quantity:5,unit:'ml',consumeStock:true}]);assert.equal(r.status,200,await r.clone().text());assert.equal(await balance(item),25);
+ actor=A;for(let i=0;i<2;i++){const product=(await(await api('products')).json()).inventory[0];assert.equal(product.availableStock,15);assert.equal(product.expiredStock,10);assert.equal(product.currentStock,25);}
+ const report=await(await api('reports','GET',undefined,'?batchStatus=Expired')).json();assert.equal(report.batches.length,1);assert.equal(report.stats.expiredBatches,1);assert.equal(report.stats.quantityByUnit[0].expired,10);assert.equal(report.stats.quantityByUnit[0].available,0);
+});
+test("expired-use incidents are private, retry safe and preserve stock and appointment status",async()=>{
+ const item=await add({currentStock:10,expirationDate:'2001-01-01'});const [batch]=await query('SELECT id FROM inventory_batches WHERE inventory_id=$1',[item]);const ap=await book();actor=S;
+ const payload={appointmentId:ap,batchId:batch.id,quantity:2,unit:'ml',reason:'Expired label noticed after use',requestId:randomUUID()};let r=await api('incidents','POST',payload);assert.equal(r.status,201,await r.clone().text());r=await api('incidents','POST',payload);assert.equal(r.status,201);assert.equal((await api('incidents')).status,403);assert.equal(await balance(item),10);assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[ap]))[0].status,'confirmed');
+ actor=C;assert.equal((await api('incidents','POST',payload)).status,403);actor=A;const records=await(await api('incidents')).json();assert.equal(records.incidents.length,1);assert.equal((await(await api('summary')).json()).stats.unresolvedIncidents,1);
 });

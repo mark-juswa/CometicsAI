@@ -26,7 +26,11 @@ import {
 } from "@/components/revenue-report";
 import { StylistAccountDialog } from "@/components/stylist-account-dialog";
 import { StylistServiceDialog } from "@/components/stylist-service-dialog";
-import { AestheticianRatings, RatingScore, type AestheticianRating } from "@/components/aesthetician-ratings";
+import {
+  AestheticianRatings,
+  RatingScore,
+  type AestheticianRating,
+} from "@/components/aesthetician-ratings";
 import { AestheticianRatingHistory } from "@/components/aesthetician-rating-history";
 import { salonDay } from "@/lib/business/dates";
 import type {
@@ -52,12 +56,19 @@ const initials = (name: string) =>
     .toUpperCase();
 
 export default function AdminStylistsPage() {
+  const [view, setView] = useState<"team" | "commissions" | "feedback">("team");
   const [history, setHistory] = useState<{ id: string; name: string } | null>(
     null,
   );
-  const [ratingHistory, setRatingHistory] = useState<{ id: string; name: string } | null>(null);
+  const [ratingHistory, setRatingHistory] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
   const [ratings, setRatings] = useState<AestheticianRating[]>([]);
-  const ratingsById = useMemo(() => new Map(ratings.map((row) => [row.id, row])), [ratings]);
+  const ratingsById = useMemo(
+    () => new Map(ratings.map((row) => [row.id, row])),
+    [ratings],
+  );
   const [period, setPeriod] = useState<RevenuePeriod>("month"),
     [date, setDate] = useState(salonDay);
   const { report, loading, error, refresh } = useRevenueReport(period, date);
@@ -122,7 +133,7 @@ export default function AdminStylistsPage() {
   const yearLabel = reference.getUTCFullYear();
   const figures = [
     {
-      label: "Team completed-service sales",
+      label: "Completed-service value",
       value: formatPeso(teamAmount),
       note: report?.window.label || "Selected period",
       icon: Wallet,
@@ -158,7 +169,7 @@ export default function AdminStylistsPage() {
     <>
       <PageHeader
         title="Aestheticians"
-        subtitle="A clear view of your team, their service earnings, and work availability."
+        subtitle="Manage your team, review completed services, and find commissions and client feedback."
         action={
           <button
             type="button"
@@ -173,7 +184,32 @@ export default function AdminStylistsPage() {
           </button>
         }
       />
-      <AestheticianRatings onLoad={setRatings} />
+      <nav className="portal-tabs" aria-label="Aesthetician sections">
+        <button
+          type="button"
+          aria-pressed={view === "team"}
+          onClick={() => setView("team")}
+        >
+          Team directory
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "commissions"}
+          onClick={() => setView("commissions")}
+        >
+          Commissions
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "feedback"}
+          onClick={() => setView("feedback")}
+        >
+          Client feedback
+        </button>
+      </nav>
+      <section hidden={view !== "feedback"} aria-label="Client feedback">
+        <AestheticianRatings onLoad={setRatings} />
+      </section>
       {notice && (
         <p
           role="status"
@@ -182,311 +218,321 @@ export default function AdminStylistsPage() {
           {notice}
         </p>
       )}
-      <CommissionReport scope="admin" />
-      <Card className="mb-5 mt-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[2px] text-gold">
-              Service sales by scheduled date
-            </p>
-            <h2 className="font-serif text-xl">
-              {report?.window.label || "Choose a reporting period"}
-            </h2>
+      {view === "commissions" && <CommissionReport scope="admin" />}
+      <section hidden={view !== "team"} aria-label="Team directory workspace">
+        <Card className="mb-5 mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[2px] text-gold">
+                Service value by scheduled date
+              </p>
+              <h2 className="font-serif text-xl">
+                {report?.window.label || "Choose a reporting period"}
+              </h2>
+            </div>
+            <RevenuePeriodControls
+              label="Aesthetician earnings"
+              period={period}
+              date={date}
+              onPeriod={setPeriod}
+              onDate={setDate}
+              periods={["day", "month", "year"]}
+            />
           </div>
-          <RevenuePeriodControls
-            label="Aesthetician earnings"
-            period={period}
-            date={date}
-            onPeriod={setPeriod}
-            onDate={setDate}
-            periods={["day", "month", "year"]}
-          />
-        </div>
-      </Card>
-      {error && (
-        <p
-          role="alert"
-          className="mb-5 rounded-lg border border-error/30 bg-error/5 p-4 text-sm text-error"
-        >
-          {error}
-          <button type="button" className="portal-button ml-3" onClick={refresh}>
-            Try again
-          </button>
-        </p>
-      )}
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {loading
-          ? Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-32 w-full" />
-            ))
-          : figures.map((figure) => (
-              <Card key={figure.label} className="relative">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted">
-                    {figure.label}
-                  </p>
-                  <figure.icon size={15} className={figure.accent} />
-                </div>
-                <p className={`font-serif text-3xl ${figure.accent}`}>
-                  {report ? figure.value : "—"}
-                </p>
-                <p className="mt-2 text-[11px] text-muted">
-                  {report ? figure.note : "Report unavailable"}
-                </p>
-              </Card>
-            ))}
-      </div>
-      <Card>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 className="font-serif text-xl">Your team</h2>
-            <p className="mt-1 text-xs text-muted">
-              Day, month, and year figures follow the selected reference date.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={loading}
-            onClick={refresh}
-            className="inline-flex items-center gap-2 rounded-lg border border-purple-light/20 px-3 py-2 text-xs text-secondary hover:bg-surface/40"
+        </Card>
+        {error && (
+          <p
+            role="alert"
+            className="mb-5 rounded-lg border border-error/30 bg-error/5 p-4 text-sm text-error"
           >
-            <RefreshCw size={12} />
-            Refresh
-          </button>
-        </div>
-        <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="relative text-xs font-medium text-[#3B2342]">
-            <span className="sr-only">Search aestheticians</span>
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-3 top-[18px] text-[#8A682C]"
-            />
-            <input
-              aria-label="Search aestheticians"
-              type="search"
-              placeholder="Search name, email, phone, or specialty"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="border-[#B89B5E] bg-[#FAF8F5] pl-9 text-[#4B1D52] placeholder:text-[#7A6680]"
-            />
-          </label>
-          <label className="text-xs font-medium text-[#3B2342]">Registered from<input type="date" value={joinedFrom} onChange={(event) => setJoinedFrom(event.target.value)} /></label>
-          <label className="text-xs font-medium text-[#3B2342]">Registered through<input type="date" value={joinedTo} onChange={(event) => setJoinedTo(event.target.value)} /></label>
-          <label className="text-xs font-medium text-[#3B2342]">
-            <span className="sr-only">Filter aesthetician status</span>
-            <select
-              aria-label="Filter aesthetician status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
+            {error}
+            <button
+              type="button"
+              className="portal-button ml-3"
+              onClick={refresh}
             >
-              <option value="all">All staff</option>
-              <option value="available">Available to work</option>
-              <option value="unavailable">Not available</option>
-              <option value="inactive">Inactive accounts</option>
-            </select>
-          </label>
-          <label className="text-xs font-medium text-[#3B2342]">
-            <span className="sr-only">Sort aestheticians</span>
-            <select
-              aria-label="Sort aestheticians"
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-            >
-              <option value="earnings">Highest service sales</option>
-              <option value="completed">Most services</option>
-              <option value="name">Name A–Z</option>
-            </select>
-          </label>
-          <button type="button" className="rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold text-[#4B1D52] sm:col-span-2 xl:col-span-3 xl:justify-self-end" onClick={() => { setSearch(""); setStatus("all"); setSort("earnings"); setJoinedFrom(""); setJoinedTo(""); }}>Clear Filters</button>
-        </div>
-        {loading ? (
-          <div className="space-y-3">
-            {[0, 1, 2].map((index) => (
-              <Skeleton key={index} className="h-20 w-full" />
-            ))}
-          </div>
-        ) : error ? (
-          <p className="rounded-lg border border-purple-light/15 p-5 text-sm text-muted">
-            The team report is unavailable. Choose a valid date or try
-            refreshing.
+              Try again
+            </button>
           </p>
-        ) : !filtered.length ? (
-          <EmptyState
-            icon={Users}
-            title={
-              rows.length
-                ? "No aestheticians match these filters"
-                : "No aestheticians yet"
-            }
-            body={
-              rows.length
-                ? "Try another name, specialty, or status."
-                : "Add an aesthetician to start managing your team and their earnings."
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1020px] text-left">
-              <thead>
-                <tr>
-                  <th>Aesthetician</th>
-                  <th>Specialties</th>
-                  <th>Work status</th>
-                  <th>Client rating</th>
-                  <th className={period === "day" ? "text-gold" : ""}>
-                    Day
-                    <span className="mt-1 block text-[9px] font-normal normal-case tracking-normal text-muted">
-                      {dayLabel}
+        )}
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {loading
+            ? Array.from({ length: 4 }, (_, index) => (
+                <Skeleton key={index} className="h-32 w-full" />
+              ))
+            : figures.map((figure) => (
+                <Card key={figure.label} className="relative">
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted">
+                      {figure.label}
+                    </p>
+                    <figure.icon size={15} className={figure.accent} />
+                  </div>
+                  <p className={`font-serif text-3xl ${figure.accent}`}>
+                    {report ? figure.value : "—"}
+                  </p>
+                  <p className="mt-2 text-[11px] text-muted">
+                    {report ? figure.note : "Report unavailable"}
+                  </p>
+                </Card>
+              ))}
+        </div>
+        <Card>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-xl">Your team</h2>
+              <p className="mt-1 text-xs text-muted">
+                Day, month, and year figures follow the selected reference date.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={refresh}
+              className="inline-flex items-center gap-2 rounded-lg border border-purple-light/20 px-3 py-2 text-xs text-secondary hover:bg-surface/40"
+            >
+              <RefreshCw size={12} />
+              Refresh
+            </button>
+          </div>
+          <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 xl:grid-cols-3">
+            <label className="relative text-xs font-medium text-[#3B2342]">
+              <span className="mb-2 block">Search aestheticians</span>
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 bottom-[13px] text-[#8A682C]"
+              />
+              <input
+                aria-label="Search aestheticians"
+                type="search"
+                placeholder="Search name, email, phone, or specialty"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="border-[#B89B5E] bg-[#FAF8F5] pl-9 text-[#4B1D52] placeholder:text-[#7A6680]"
+              />
+            </label>
+            <label className="text-xs font-medium text-[#3B2342]">
+              Registered from
+              <input
+                type="date"
+                value={joinedFrom}
+                onChange={(event) => setJoinedFrom(event.target.value)}
+              />
+            </label>
+            <label className="text-xs font-medium text-[#3B2342]">
+              Registered through
+              <input
+                type="date"
+                value={joinedTo}
+                onChange={(event) => setJoinedTo(event.target.value)}
+              />
+            </label>
+            <label className="text-xs font-medium text-[#3B2342]">
+              <span className="mb-2 block">Work status</span>
+              <select
+                aria-label="Filter aesthetician status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="all">All staff</option>
+                <option value="available">Available to work</option>
+                <option value="unavailable">Not available</option>
+                <option value="inactive">Inactive accounts</option>
+              </select>
+            </label>
+            <label className="text-xs font-medium text-[#3B2342]">
+              <span className="mb-2 block">Sort team</span>
+              <select
+                aria-label="Sort aestheticians"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="earnings">Highest service sales</option>
+                <option value="completed">Most services</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className="rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-3 py-2 text-xs font-semibold text-[#4B1D52] sm:col-span-2 xl:col-span-3 xl:justify-self-end"
+              onClick={() => {
+                setSearch("");
+                setStatus("all");
+                setSort("earnings");
+                setJoinedFrom("");
+                setJoinedTo("");
+              }}
+            >
+              Clear Filters
+            </button>
+          </div>
+          {loading ? (
+            <div className="space-y-3">
+              {[0, 1, 2].map((index) => (
+                <Skeleton key={index} className="h-20 w-full" />
+              ))}
+            </div>
+          ) : error ? (
+            <p className="rounded-lg border border-purple-light/15 p-5 text-sm text-muted">
+              The team report is unavailable. Choose a valid date or try
+              refreshing.
+            </p>
+          ) : !filtered.length ? (
+            <EmptyState
+              icon={Users}
+              title={
+                rows.length
+                  ? "No aestheticians match these filters"
+                  : "No aestheticians yet"
+              }
+              body={
+                rows.length
+                  ? "Try another name, specialty, or status."
+                  : "Add an aesthetician to start managing your team and their earnings."
+              }
+            />
+          ) : (
+            <div className="admin-team-grid">
+              {filtered.map((row) => (
+                <article
+                  key={row.id}
+                  className="admin-team-card"
+                  aria-label={row.name}
+                >
+                  <div className="admin-team-identity">
+                    <span className="admin-team-avatar" aria-hidden="true">
+                      {initials(row.name)}
                     </span>
-                  </th>
-                  <th className={period === "month" ? "text-gold" : ""}>
-                    Month
-                    <span className="mt-1 block text-[9px] font-normal normal-case tracking-normal text-muted">
-                      {monthLabel}
-                    </span>
-                  </th>
-                  <th className={period === "year" ? "text-gold" : ""}>
-                    Year
-                    <span className="mt-1 block text-[9px] font-normal normal-case tracking-normal text-muted">
-                      {yearLabel}
-                    </span>
-                  </th>
-                  <th>
-                    <span className="sr-only">Manage account</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-purple-light/20 bg-purple/15 text-xs font-semibold text-secondary">
-                          {initials(row.name)}
+                    <div>
+                      <h3>{row.name}</h3>
+                      <p>{row.email}</p>
+                      {row.phone && <p>{row.phone}</p>}
+                    </div>
+                  </div>
+                  <span
+                    className={
+                      "admin-team-status " +
+                      (!row.isActive
+                        ? "is-inactive"
+                        : row.workAvailable
+                          ? "is-available"
+                          : "is-unavailable")
+                    }
+                  >
+                    <span aria-hidden="true">●</span>{" "}
+                    {!row.isActive
+                      ? "Inactive account"
+                      : row.workAvailable
+                        ? "Available to work"
+                        : "Not available"}
+                  </span>
+                  <div className="admin-team-specialties">
+                    {row.specialties.length ? (
+                      row.specialties.map((value) => (
+                        <span className="portal-pill" key={value}>
+                          {specialtyNames[value] || value}
                         </span>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => setRatingHistory({ id: row.id, name: row.name })}
-                            aria-label={`View rating history for ${row.name}`}
-                            className="portal-button text-left text-sm font-medium text-white hover:text-gold"
-                          >
-                            {row.name}
-                          </button>
-                          <p
-                            className="mt-0.5 max-w-[210px] truncate text-[11px] text-muted"
-                            title={row.email}
-                          >
-                            {row.email}
-                          </p>
-                          <p className="mt-1 text-[10px] text-muted">
-                            {row.completed} completed · selected period
-                            {row.unpriced > 0 && (
-                              <span className="text-warning">
-                                {" "}
-                                · {row.unpriced} unpriced
-                              </span>
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="flex max-w-[170px] flex-wrap gap-1.5">
-                        {row.specialties.length ? (
-                          row.specialties.map((value) => (
-                            <span
-                              key={value}
-                              className="rounded-md border border-purple-light/15 bg-purple/10 px-2 py-1 text-[10px] text-secondary"
-                            >
-                              {specialtyNames[value] || value}
-                            </span>
-                          ))
-                        ) : (
-                          <span className="text-xs text-warning">
-                            No specialties assigned
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td>
-                      <span
-                        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] ${!row.isActive ? "border-warning/25 bg-warning/10 text-warning" : row.workAvailable ? "border-success/20 bg-success/10 text-success" : "border-purple-light/20 bg-surface/20 text-muted"}`}
-                      >
-                        <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                        {!row.isActive
-                          ? "Inactive account"
-                          : row.workAvailable
-                            ? "Available"
-                            : "Not available"}
+                      ))
+                    ) : (
+                      <span className="text-xs text-warning">
+                        No specialties assigned
                       </span>
-                    </td>
-                    <td className="whitespace-nowrap text-sm">
-                      <button type="button" onClick={() => setRatingHistory({ id: row.id, name: row.name })}
-                        aria-label={`View rating history for ${row.name}`}
-                        className="portal-button rounded-lg text-left focus-visible:outline-2 focus-visible:outline-[#4B1D52]">
-                        <RatingScore rating={ratingsById.get(row.id)?.rating ?? null} reviews={ratingsById.get(row.id)?.reviews ?? 0} />
-                      </button>
-                      <span className="block text-xs text-muted">{ratingsById.get(row.id)?.reviews ?? 0} reviews · {ratingsById.get(row.id)?.completed ?? 0} completed overall</span>
-                      {(ratingsById.get(row.id)?.reviews ?? 0) > 0 && <span className="block text-xs font-medium text-[#4B1D52]">
-                        {Math.round((ratingsById.get(row.id)?.rating ?? 0) * 200) / 10}% Satisfaction
-                      </span>}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap text-sm tabular-nums ${period === "day" ? "bg-gold/5 font-semibold text-gold" : "text-secondary"}`}
+                    )}
+                  </div>
+                  <div className="admin-team-rating">
+                    <RatingScore
+                      rating={ratingsById.get(row.id)?.rating ?? null}
+                      reviews={ratingsById.get(row.id)?.reviews ?? 0}
+                    />
+                    <span>
+                      {ratingsById.get(row.id)?.reviews ?? 0} client reviews
+                    </span>
+                  </div>
+                  <dl className="admin-team-values">
+                    <div data-selected={period === "day"}>
+                      <dt>
+                        Day <span>{dayLabel}</span>
+                      </dt>
+                      <dd>{formatPeso(row.dayAmount)}</dd>
+                    </div>
+                    <div data-selected={period === "month"}>
+                      <dt>
+                        Month <span>{monthLabel}</span>
+                      </dt>
+                      <dd>{formatPeso(row.monthAmount)}</dd>
+                    </div>
+                    <div data-selected={period === "year"}>
+                      <dt>
+                        Year <span>{yearLabel}</span>
+                      </dt>
+                      <dd>{formatPeso(row.yearAmount)}</dd>
+                    </div>
+                  </dl>
+                  <p className="admin-team-service-count">
+                    {row.completed} completed in the selected period
+                    {row.unpriced > 0
+                      ? " · " + row.unpriced + " awaiting a price"
+                      : ""}
+                  </p>
+                  <div className="admin-team-actions">
+                    <button
+                      type="button"
+                      className="portal-button"
+                      aria-label={"View services by " + row.name}
+                      onClick={() => setHistory(row)}
                     >
-                      {formatPeso(row.dayAmount)}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap text-sm tabular-nums ${period === "month" ? "bg-gold/5 font-semibold text-gold" : "text-secondary"}`}
+                      Services <ArrowUpRight size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="portal-button"
+                      aria-label={"View rating history for " + row.name}
+                      onClick={() =>
+                        setRatingHistory({ id: row.id, name: row.name })
+                      }
                     >
-                      {formatPeso(row.monthAmount)}
-                    </td>
-                    <td
-                      className={`whitespace-nowrap text-sm tabular-nums ${period === "year" ? "bg-gold/5 font-semibold text-gold" : "text-secondary"}`}
+                      Ratings
+                    </button>
+                    <button
+                      type="button"
+                      className="portal-button"
+                      aria-label={"Edit " + row.name}
+                      onClick={() => {
+                        setNotice("");
+                        setEditor({ stylist: row });
+                      }}
                     >
-                      {formatPeso(row.yearAmount)}
-                    </td>
-                    <td>
-                      <button type="button" onClick={() => setHistory(row)}
-                        aria-label={`View services by ${row.name}`}
-                        className="mr-2 rounded-lg border border-purple-light/20 px-3 py-1.5 text-xs text-secondary hover:border-gold/40 hover:text-gold">
-                        Services
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Edit ${row.name}`}
-                        onClick={() => {
-                          setNotice("");
-                          setEditor({ stylist: row });
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-purple-light/20 px-3 py-1.5 text-xs text-secondary hover:border-gold/40 hover:text-gold"
-                      >
-                        <Pencil size={12} />
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                      <Pencil size={14} aria-hidden="true" /> Edit
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+          <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-purple-light/15 pt-4 text-[11px] text-muted">
+            <p>
+              {filtered.length} of {rows.length} aestheticians ·
+              Completed-service revenue · Philippine time
+            </p>
+            <p>
+              Service values are separate from the 30% commissions shown in
+              Commissions.
+            </p>
           </div>
-        )}
-        <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-purple-light/15 pt-4 text-[11px] text-muted">
-          <p>
-            {filtered.length} of {rows.length} aestheticians · Completed-service
-            revenue · Philippine time
-          </p>
-          <p>Payroll and commission are not configured.</p>
-        </div>
-        {!!report?.summary.unassignedAmount && (
-          <p className="mt-2 text-xs text-muted">
-            {formatPeso(report.summary.unassignedAmount)} from unassigned
-            completed services is included in salon revenue separately.
-          </p>
-        )}
-      </Card>
-      {ratingHistory && <AestheticianRatingHistory aesthetician={ratingHistory} onClose={() => setRatingHistory(null)} />}
+          {!!report?.summary.unassignedAmount && (
+            <p className="mt-2 text-xs text-muted">
+              {formatPeso(report.summary.unassignedAmount)} from unassigned
+              completed services is included in salon revenue separately.
+            </p>
+          )}
+        </Card>
+      </section>
+      {ratingHistory && (
+        <AestheticianRatingHistory
+          aesthetician={ratingHistory}
+          onClose={() => setRatingHistory(null)}
+        />
+      )}
       {history && (
         <StylistServiceDialog
           key={history.id}

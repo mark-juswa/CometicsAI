@@ -615,7 +615,7 @@ test('stylist earnings roster shows day/month/year values and opens account edit
  actor=A;mount(AdminStylists);
  fireEvent.change(screen.getByLabelText('Aesthetician earnings reference date'),{target:{value:'2030-10-17'}});
  const staff=await screen.findByRole('button',{name:'View services by Stylist One'});
- await waitFor(()=>assert.equal((staff.closest('tr').textContent.match(/₱250/g)||[]).length,3));
+ await waitFor(()=>assert.equal((staff.closest('article').textContent.match(/₱250/g)||[]).length,3));
  assert.equal(screen.queryByLabelText('Full name'),null);
  fireEvent.click(screen.getByRole('button',{name:'Yearly',exact:true}));
  await screen.findByRole('heading',{name:'2030',exact:true});
@@ -632,6 +632,18 @@ test('stylist earnings roster shows day/month/year values and opens account edit
  assert.ok(screen.getByLabelText(/Temporary password/));
  fireEvent.click(screen.getByRole('button',{name:'Cancel',exact:true}));
  await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
+ fireEvent.change(screen.getByRole('searchbox',{name:'Search aestheticians'}),{target:{value:'nobody'}});
+ await screen.findByText('No aestheticians match these filters');
+ fireEvent.click(screen.getByRole('button',{name:'Clear Filters'}));
+ await screen.findByRole('button',{name:'Edit Stylist Updated'});
+ fireEvent.click(screen.getByRole('button',{name:'Commissions',exact:true}));
+ await screen.findByRole('heading',{name:'Aesthetician commission report'});
+ assert.equal(screen.queryByRole('button',{name:'Edit Stylist Updated'}),null);
+ fireEvent.click(screen.getByRole('button',{name:'Client feedback',exact:true}));
+ await screen.findByRole('heading',{name:'Aesthetician performance'});
+ assert.equal(screen.queryByRole('heading',{name:'Aesthetician commission report'}),null);
+ fireEvent.click(screen.getByRole('button',{name:'Team directory',exact:true}));
+ await screen.findByRole('button',{name:'Edit Stylist Updated'});
 });
 
 test('admin navigation removes Market Trends and keeps Finance and Dashboard', async () => {

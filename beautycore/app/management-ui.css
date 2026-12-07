@@ -263,6 +263,28 @@
 }
 
 /* Aesthetician directories and focused record details. */
+.management-portal .admin-team-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(310px,100%),1fr)); gap: 18px; }
+.management-portal .admin-team-card { display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--portal-line); border-radius: 14px; background: var(--portal-ivory); }
+.management-portal .admin-team-identity { display: flex; align-items: start; gap: 12px; margin-bottom: 16px; }
+.management-portal .admin-team-identity > div { min-width: 0; }
+.management-portal .admin-team-identity h3 { font-family: Georgia,serif; font-size: 20px; line-height: 1.3; }
+.management-portal .admin-team-identity p { font-size: 12px; color: var(--portal-muted); overflow-wrap: anywhere; margin-top: 5px; }
+.management-portal .admin-team-avatar { display: grid; place-items: center; flex-shrink: 0; width: 46px; height: 46px; border-radius: 12px; background: #eee4f1; color: #4b1d52; font-size: 13px; font-weight: 600; }
+.management-portal .admin-team-status { align-self: start; display: flex; gap: 7px; align-items: center; border: 1px solid var(--portal-line); border-radius: 30px; padding: 5px 10px; font-size: 11px; background: #eee4f1; color: #594c5d; }
+.management-portal .admin-team-status.is-available { background: #e8f0e8; color: #365b43; border-color: #c5d7c8; }
+.management-portal .admin-team-status.is-inactive { background: #f5eedf; color: #77591e; border-color: #e1d2ae; }
+.management-portal .admin-team-specialties { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0; }
+.management-portal .admin-team-rating { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 18px; }
+.management-portal .admin-team-rating > span:last-child { font-size: 11px; color: var(--portal-muted); }
+.management-portal .admin-team-values { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--portal-line); }
+.management-portal .admin-team-values > div { padding: 9px 6px; border: 1px solid transparent; border-radius: 8px; }
+.management-portal .admin-team-values > div[data-selected='true'] { background: #f3ebf6; border-color: var(--portal-line); }
+.management-portal .admin-team-values dt { font-size: 10px; font-weight: 600; color: #594c5d; }
+.management-portal .admin-team-values dt span { display: block; margin-top: 3px; font-weight: 400; color: var(--portal-muted); }
+.management-portal .admin-team-values dd { margin-top: 8px; color: #4b1d52; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.management-portal .admin-team-service-count { margin: 12px 0 18px; font-size: 11px; color: var(--portal-muted); }
+.management-portal .admin-team-actions { display: flex; gap: 7px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--portal-line); }
+.management-portal .admin-team-actions .portal-button { flex: 1 1 auto; padding-inline: 10px; }
 .management-portal .workspace-client-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(270px,100%),1fr)); gap: 16px; padding: 20px; }
 .management-portal .workspace-appointment-cards { display: grid; gap: 12px; padding: 20px; }
 .management-portal .workspace-record-card {

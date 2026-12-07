@@ -606,7 +606,7 @@ export function InventoryWorkspace({
                   {items.map((i) => (
                     <tr className="border-t border-purple-light/15" key={i.id}>
                       <td className="p-3">
-                        <div className="flex items-center gap-3">
+                        <div className="inventory-product-info flex min-w-0 items-center gap-3">
                           {i.imageUrl && (
                             <img
                               src={i.imageUrl}
@@ -618,23 +618,23 @@ export function InventoryWorkspace({
                           <div>
                             <button
                               type="button"
-                              className="portal-button text-left text-white"
+                              className="inventory-product-name"
                               onClick={() =>
                                 setModal({ kind: "detail", item: i })
                               }
                             >
                               {i.productName}
                             </button>
-                            <p className="text-xs text-muted">
+                            <p className="inventory-product-meta text-xs text-muted">
                               {i.brand || "No brand"} · {i.sku || "No SKU"}
                             </p>
                             {i.productCode && (
-                              <p className="flex items-center gap-2 text-xs font-mono text-gold">
-                                {i.productCode}
+                              <div className="inventory-product-code text-xs font-mono text-gold">
+                                <code>{i.productCode}</code>
                                 <button
                                   type="button"
                                   aria-label={`Copy product code ${i.productCode}`}
-                                  className="portal-button font-sans"
+                                  className="inventory-product-code-copy font-sans"
                                   onClick={() =>
                                     void navigator.clipboard.writeText(
                                       i.productCode!,
@@ -643,9 +643,9 @@ export function InventoryWorkspace({
                                 >
                                   Copy
                                 </button>
-                              </p>
+                              </div>
                             )}
-                            <p className="text-xs text-muted">
+                            <p className="inventory-product-type text-xs text-muted">
                               {i.category} ·{" "}
                               {i.itemType === "equipment"
                                 ? "Reusable equipment"

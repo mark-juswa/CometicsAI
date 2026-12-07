@@ -364,6 +364,57 @@
 .inventory-workspace .portal-panel table {
   min-width: 760px;
 }
+.inventory-product-info {
+  align-items: flex-start;
+  gap: 5px;
+}
+.inventory-product-name {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+.inventory-product-name:hover {
+  color: #f4ce7a;
+  text-decoration: underline;
+}
+.inventory-product-meta,
+.inventory-product-type {
+  margin: 0 !important;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.inventory-product-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  line-height: 1.4;
+}
+.inventory-product-code code {
+  white-space: nowrap;
+}
+.inventory-workspace .inventory-product-code-copy {
+  min-height: 25px !important;
+  padding: 3px 8px;
+  border: 1px solid #d1a85a4a;
+  border-radius: 7px;
+  background: #d1a85a10;
+  color: #f1cf81;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.inventory-workspace .inventory-product-code-copy:hover {
+  background: #d1a85a22;
+}
 .work-availability-panel {
   position: relative;
   overflow: hidden;

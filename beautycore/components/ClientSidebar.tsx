@@ -12,15 +12,15 @@ import {
 import Sidebar, { type SidebarLink } from './Sidebar';
 
 const links: SidebarLink[] = [
-  { href: '/client/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/client/ai-consultation', label: 'AI Consultation', icon: Sparkles },
-  { href: '/client/nail-studio', label: 'Nail Studio', icon: Hand },
-  { href: '/client/hair-studio', label: 'Hair Studio', icon: Scissors },
-  { href: '/client/makeup-studio', label: 'Makeup Studio', icon: WandSparkles },
-  { href: '/client/saved-looks', label: 'My Saved Looks', icon: Sparkles },
-  { href: '/client/consultation-history', label: 'Consultation History', icon: Sparkles },
-  { href: '/client/appointments', label: 'Appointments', icon: CalendarDays },
-  { href: '/client/profile', label: 'Profile', icon: UserCircle },
+  { href: '/client/dashboard', label: 'Dashboard', group: 'Workspace', icon: LayoutDashboard },
+  { href: '/client/appointments', label: 'Appointments', group: 'Workspace', icon: CalendarDays },
+  { href: '/client/ai-consultation', label: 'AI Consultation', group: 'AI Studios', icon: Sparkles },
+  { href: '/client/nail-studio', label: 'Nail Studio', group: 'AI Studios', icon: Hand },
+  { href: '/client/hair-studio', label: 'Hair Studio', group: 'AI Studios', icon: Scissors },
+  { href: '/client/makeup-studio', label: 'Makeup Studio', group: 'AI Studios', icon: WandSparkles },
+  { href: '/client/saved-looks', label: 'My Saved Looks', group: 'My Looks', icon: Sparkles },
+  { href: '/client/consultation-history', label: 'Consultation History', group: 'My Looks', icon: Sparkles },
+  { href: '/client/profile', label: 'Profile', group: 'Settings', icon: UserCircle },
 ];
 
 export default function ClientSidebar() {

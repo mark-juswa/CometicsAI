@@ -1,3 +1,17 @@
+/* Shared sidebar geometry, branding and account footer for every portal. */
+.dashboard-theme .portal-desktop-sidebar { z-index: 46; background: #2e1036 !important; border-color: var(--portal-line); }
+.dashboard-theme .portal-sidebar-brand { padding-block: 30px; border-color: var(--portal-line); }
+.dashboard-theme .portal-sidebar-brand a { gap: 7px; }
+.dashboard-theme .portal-sidebar-brand a > span:first-child { font-size: 20px; letter-spacing: 2px; }
+.dashboard-theme .portal-sidebar-brand a > span:last-child { font-size: 9px; letter-spacing: 1.4px; }
+.dashboard-theme .portal-sidebar-content nav { padding: 8px 14px 20px; }
+.portal-nav-group { padding: 20px 12px 8px; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: #cbb8d0; }
+.dashboard-theme .portal-sidebar-content nav a { min-height: 44px; padding: 12px; font-size: 12px; border-radius: 8px; }
+.dashboard-theme .portal-sidebar-account { border-color: var(--portal-line); padding: 18px; }
+.dashboard-theme .portal-sidebar-account .bg-purple { background-color: #eee5f3 !important; color: #4b1d52 !important; }
+.dashboard-theme .portal-sidebar-account button { border: 1px solid #e4dce8; background: var(--portal-ivory); color: #66456f; font-size: 12px; }
+.dashboard-theme .portal-sidebar-account button:hover { background: #f7f4f9; }
+
 /* Shared link states for every portal and both desktop/mobile navigation.
    Keep foreground and background together, above legacy utility color rules. */
 .dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link {

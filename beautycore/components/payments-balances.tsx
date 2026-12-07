@@ -137,7 +137,7 @@ export function PaymentsBalances() {
             <div>
               <h3 className="font-serif text-xl">Services awaiting payment</h3>
               <p className="portal-help mt-2">
-                Unpaid and partially paid services across all dates. Verify the
+                Completed services with unpaid or partial balances, across all dates. Verify the
                 money was received before recording it.
               </p>
             </div>
@@ -206,7 +206,7 @@ export function PaymentsBalances() {
           ) : !rows.length ? (
             <EmptyState
               title="No services awaiting payment"
-              body="No priced services have an outstanding balance for these filters."
+              body="No completed, priced services have an outstanding balance for these filters."
             />
           ) : (
             <div className="overflow-x-auto">
@@ -279,7 +279,7 @@ export function PaymentsBalances() {
             />
           )}
           <p className="portal-help mt-5">
-            Cancelled services and services without a confirmed price are
+            Only completed services with a confirmed price are shown. Other services are
             excluded. Set missing prices in{" "}
             <Link href="/admin/appointments" className="underline">
               Appointments

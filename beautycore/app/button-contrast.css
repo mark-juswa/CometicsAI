@@ -7,10 +7,10 @@
       .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
       .bg-gold, .bg-purple, .bg-error)) {
     --button-ink: #4b1d52;
-    --button-paper: #f8f5fa;
+    --button-paper: #faf8f5;
     --button-hover-ink: #35113b;
-    --button-hover-paper: #e8dcec;
-    --button-line: #cbb9d3;
+    --button-hover-paper: #eadced;
+    --button-line: #b89b5e;
     color: var(--button-ink) !important;
     background-color: var(--button-paper) !important;
     background-image: none !important;
@@ -23,7 +23,8 @@
     .studio-primary-button, .portal-primary, .promo-admin-primary, .promo-admin-small-button,
     .cc-primary, .cc-send, .consult-primary, .consult-send, .salon-auth-submit,
     .salon-button-bright, .salon-button-dark, .salon-header-book, .salon-menu-cta,
-    .salon-service-book, .salon-story-cta, .editorial-offer-book, .bg-gold, .bg-purple) {
+    .salon-service-book, .salon-story-cta, .editorial-offer-book, .bg-gold, .bg-purple,
+    [class~="bg-[#4B1D52]"]) {
     --button-ink: #ffffff;
     --button-paper: #4b1d52;
     --button-hover-ink: #ffffff;

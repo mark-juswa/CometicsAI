@@ -5,7 +5,7 @@ import {
   type HistoryDependencies,
 } from "./customer-history";
 
-/** All non-cancelled, priced appointments with money still outstanding. */
+/** Completed, priced appointments with money still outstanding. */
 export function paymentBalances(request: Request, deps: HistoryDependencies) {
   return historyAction(request, deps, "admin", async () => {
     if (request.method !== "GET") fail("Operation not found.", 404);
@@ -25,7 +25,7 @@ export function paymentBalances(request: Request, deps: HistoryDependencies) {
         (a.total_price-coalesce(p.amount,0))::float8 AS "balance"
       FROM appointments a JOIN users cl ON cl.id=a.client_id LEFT JOIN users s ON s.id=a.stylist_id
       LEFT JOIN paid p ON p.appointment_id=a.id
-      WHERE a.status<>'cancelled' AND a.total_price IS NOT NULL AND a.total_price>coalesce(p.amount,0)
+      WHERE a.status='completed' AND a.total_price IS NOT NULL AND a.total_price>coalesce(p.amount,0)
     ), filtered AS (
       SELECT * FROM balances WHERE ($1='' OR position(lower($1) IN lower(concat_ws(' ',"clientName","serviceName","stylistName",id::text)))>0)
       AND ($2='all' OR ($2='unpaid' AND "paidAmount"=0) OR ($2='partial' AND "paidAmount">0))

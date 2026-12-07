@@ -1242,10 +1242,14 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
 });
 
 
-test('Finance balances records partial and final receipts without completing services and enforces admin access',async()=>{
+test('Finance balances lists only completed services, records partial and final receipts and enforces admin access',async()=>{
  const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Unpaid service','hair','2030-10-17 02:00','confirmed',100) RETURNING id",[C,S]);
  await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Cancelled service','hair','2030-10-18 02:00','cancelled',200),($1,$2,'Unpriced service','hair','2030-10-19 02:00','pending',NULL),($1,$2,'Free service','hair','2030-10-20 02:00','confirmed',0)",[C,S]);
+ await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Pending service','hair','2030-10-21 02:00','pending',120),($1,$2,'Confirmed service','hair','2030-10-22 02:00','confirmed',130),($1,$2,'In-progress service','hair','2030-10-23 02:00','in_progress',140),($1,$2,'No-show service','hair','2030-10-24 02:00','no_show',150)",[C,S]);
+ actor=A;assert.equal((await (await transport('/api/admin/payment-balances')).json()).total,0);
+ actor=S;assert.equal((await transport('/api/appointments/'+visit.id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[]})})).status,200);
  for(const role of [null,C,S]) { actor=role;assert.equal((await transport('/api/admin/payment-balances')).status,role===null?401:403); }
+ actor=A;const initial=await (await transport('/api/admin/payment-balances')).json();assert.equal(initial.total,1);assert.equal(initial.outstandingTotal,100);
  actor=A;mount(AdminFinance);
  fireEvent.click(screen.getByRole('button',{name:'Payments & Balances'}));
  await screen.findByText('Unpaid service');assert.equal(screen.queryByText('Cancelled service'),null);assert.equal(screen.queryByText('Unpriced service'),null);assert.equal(screen.queryByText('Free service'),null);
@@ -1261,8 +1265,8 @@ test('Finance balances records partial and final receipts without completing ser
  await pay(40,'Partial receipt');await screen.findByText('Partially paid');
  const partial=await (await transport('/api/admin/payment-balances?status=partial&q=Unpaid')).json();assert.equal(partial.total,1);assert.equal(partial.outstandingTotal,60);assert.equal(partial.appointments[0].paidAmount,40);
  await pay(60,'Balance receipt');await screen.findByText('No services awaiting payment');
- assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[visit.id]))[0].status,'confirmed');
- assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions'))[0].n,0);
+ assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[visit.id]))[0].status,'completed');
+ assert.equal(Number((await query('SELECT commission_amount FROM appointment_commissions WHERE appointment_id=$1',[visit.id]))[0].commission_amount),30);
  assert.equal((await query('SELECT count(*)::int AS n,sum(amount)::int AS amount FROM appointment_payments'))[0].amount,100);
  fireEvent.click(screen.getByRole('button',{name:'Payments Received'}));await screen.findByText('Balance receipt');assert.ok(screen.getByText('Partial receipt'));
 });

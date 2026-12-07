@@ -188,9 +188,6 @@
 .management-portal .portal-sidebar-content nav { padding: 8px 14px 20px; }
 .portal-nav-group { padding: 20px 12px 8px; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: #928398; }
 .management-portal .portal-sidebar-content nav a { min-height: 44px; padding: 12px; font-size: 12px; border-radius: 8px; }
-.management-portal .portal-sidebar-content nav a[aria-current='page'] { background: #f0e9f4 !important; color: #4b1d52 !important; }
-.management-portal .portal-sidebar-content nav a[aria-current='page'] > span { display: none; }
-.management-portal .portal-sidebar-content nav a:hover { background: #f7f4f9 !important; }
 .management-portal .portal-sidebar-account { border-color: var(--portal-line); padding: 18px; }
 .management-portal .portal-sidebar-account .bg-purple { background-color: #eee5f3 !important; color: #4b1d52 !important; }
 .management-portal .portal-sidebar-account button { border: 1px solid #e4dce8; background: #fff; color: #66456f; font-size: 12px; }

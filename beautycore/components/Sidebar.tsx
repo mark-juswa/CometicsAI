@@ -80,19 +80,15 @@ export default function Sidebar({ links, portalLabel }: SidebarProps) {
                 <Link
                   href={href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[12px] font-medium transition-colors ${
-                    active
-                      ? 'bg-purple/25 text-white'
-                      : 'text-muted hover:bg-surface/40 hover:text-secondary'
-                  }`}
+                  className="portal-sidebar-link relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[12px] font-medium transition-colors"
                 >
                   {active && (
                     <motion.span
                       layoutId="sidebar-active"
-                      className="absolute left-0 h-6 w-[3px] rounded-r bg-gold"
+                      className="portal-sidebar-indicator absolute left-0 h-6 w-[3px] rounded-r"
                     />
                   )}
-                  <Icon size={16} className={active ? 'text-gold' : ''} />
+                  <Icon size={16} aria-hidden="true" />
                   {label}
                 </Link>
               </li>

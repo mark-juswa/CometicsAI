@@ -1,0 +1,35 @@
+/* Shared link states for every portal and both desktop/mobile navigation.
+   Keep foreground and background together, above legacy utility color rules. */
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link {
+  background: transparent !important;
+  color: #e8dceb !important;
+}
+.management-portal .portal-sidebar-content nav a.portal-sidebar-link {
+  color: #594c5d !important;
+}
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link:hover,
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link:focus-visible {
+  background: #eadced !important;
+  color: #35113b !important;
+}
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link[aria-current='page'] {
+  background: #4b1d52 !important;
+  color: #ffffff !important;
+}
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link[aria-current='page']:hover,
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link[aria-current='page']:focus-visible {
+  background: #61356b !important;
+  color: #ffffff !important;
+}
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link svg {
+  color: inherit !important;
+  flex-shrink: 0;
+}
+.dashboard-theme .portal-sidebar-content nav a.portal-sidebar-link:focus-visible {
+  outline: 2px solid #b89b5e;
+  outline-offset: 2px;
+}
+.dashboard-theme .portal-sidebar-content nav .portal-sidebar-indicator {
+  display: block;
+  background: #d4bc8b !important;
+}

@@ -1,0 +1,89 @@
+/* Pair button foreground/background states in the existing first layer.
+   Layered important colors take precedence over legacy important utilities.
+   Layout, images, handlers, and the separate sidebar-link states are retained. */
+@layer form-controls {
+  :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
+    a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .bg-gold, .bg-purple, .bg-error)) {
+    --button-ink: #4b1d52;
+    --button-paper: #f8f5fa;
+    --button-hover-ink: #35113b;
+    --button-hover-paper: #e8dcec;
+    --button-line: #cbb9d3;
+    color: var(--button-ink) !important;
+    background-color: var(--button-paper) !important;
+    background-image: none !important;
+    border-color: var(--button-line) !important;
+    opacity: 1 !important;
+    transition-property: transform, box-shadow, border-color !important;
+  }
+
+  :root :is(button, a, [role='button'], [role='tab'], input[type='submit']):is(
+    .studio-primary-button, .portal-primary, .promo-admin-primary, .promo-admin-small-button,
+    .cc-primary, .cc-send, .consult-primary, .consult-send, .salon-auth-submit,
+    .salon-button-bright, .salon-button-dark, .salon-header-book, .salon-menu-cta,
+    .salon-service-book, .salon-story-cta, .editorial-offer-book, .bg-gold, .bg-purple) {
+    --button-ink: #ffffff;
+    --button-paper: #4b1d52;
+    --button-hover-ink: #ffffff;
+    --button-hover-paper: #61356b;
+    --button-line: #4b1d52;
+  }
+
+  /* Selection cards can contain their own light preview panels and badges. */
+  :root :is(button, [role='button'], [role='tab']):is([aria-pressed='true'], [aria-selected='true'], [aria-current='page']) {
+    --button-ink: #35113b;
+    --button-paper: #e4d7eb;
+    --button-hover-ink: #35113b;
+    --button-hover-paper: #dbc9e4;
+    --button-line: #795480;
+    box-shadow: inset 0 0 0 1px #795480;
+  }
+
+  :root :is(button, a, [role='button'], input[type='submit']):is(.bg-error, .promo-admin-delete, .text-error) {
+    --button-ink: #ffffff;
+    --button-paper: #91364b;
+    --button-hover-ink: #ffffff;
+    --button-hover-paper: #74283b;
+    --button-line: #91364b;
+  }
+
+  :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
+    a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .bg-gold, .bg-purple, .bg-error)):is(:hover, :focus-visible):not(:disabled):not([aria-disabled='true']) {
+    color: var(--button-hover-ink) !important;
+    background-color: var(--button-hover-paper) !important;
+    border-color: var(--button-line) !important;
+  }
+
+  /* Prevent nested utility-colored labels/icons from disappearing on a dark action. */
+  :root :is(button, [role='button'], [role='tab'],
+    a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .bg-gold, .bg-purple, .bg-error))
+    :is(svg, .text-white, .text-primary, .text-secondary, .text-muted, .text-gold, .text-gold-light, .text-purple-glow) {
+    color: inherit !important;
+    opacity: 1 !important;
+  }
+
+  :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
+    a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .bg-gold, .bg-purple, .bg-error)):is(:disabled, [aria-disabled='true']) {
+    color: #655b6b !important;
+    background-color: #ece7ef !important;
+    border-color: #d6cddc !important;
+    opacity: 1 !important;
+    cursor: not-allowed;
+  }
+
+  :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
+    a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .bg-gold, .bg-purple, .bg-error)):focus-visible {
+    outline: 2px solid #795480 !important;
+    outline-offset: 3px;
+  }
+}

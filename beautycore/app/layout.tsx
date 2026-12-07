@@ -9,6 +9,7 @@ import './portal-theme.css';
 import '../components/editorial-offers.css';
 import './management-ui.css';
 import '../components/sidebar-navigation.css';
+import './button-contrast.css';
 
 const inter = Inter({
   subsets: ['latin'],

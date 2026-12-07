@@ -59,6 +59,7 @@ const { AuthProvider } = await import('../context/AuthContext.tsx');
 const { GenerationContext } = await import('../components/generation-provider.tsx');
 const { GenerationStore } = await import('../lib/ai/generation-store.ts');
 const { default: LoginForm } = await import('../app/(public)/login/login-form.tsx');
+const { paymentBalances } = await import('../lib/business/payment-balances.ts');
 const { inventoryApi } = await import('../lib/business/inventory.ts');
 const { commissionReportApi,appointmentPricingApi } = await import('../lib/business/commission-reports.ts');
 const { CommissionReport } = await import('../components/commission-report.tsx');
@@ -260,6 +261,7 @@ async function transport(input, init = {}) {
   if (url.pathname.startsWith('/api/appointments'))
     return bookingApi(req, url.pathname.split('/')[3], deps);
   if (url.pathname === '/api/admin/daily-services') return dailyServices(req, deps);
+  if (url.pathname === '/api/admin/payment-balances') return paymentBalances(req,extra);
   if (url.pathname === '/api/admin/payments') return paymentHistory(req,extra);
   if (url.pathname === '/api/admin/stats') return Response.json({
     statusBreakdown:await query('SELECT status,count(*)::int AS n FROM appointments GROUP BY status'),
@@ -828,9 +830,10 @@ test('admin booking details save notes, reschedule with Philippine time, and can
 
 test('finance report navigation keeps receipts, service activity and team reports separate',async()=>{
  actor=A;mount(AdminFinance);
- await screen.findByRole('heading',{name:'Total Revenue'});
- await screen.findByRole('heading',{name:'Service performance'});
- fireEvent.click(screen.getByRole('button',{name:'Payment receipts'}));
+ await screen.findByRole('heading',{name:'Daily financial and sales report'});
+ fireEvent.click(screen.getByRole('button',{name:'Payments & Balances'}));
+ await screen.findByRole('heading',{name:'Services awaiting payment'});
+ fireEvent.click(screen.getByRole('button',{name:'Payments Received'}));
  await screen.findByRole('heading',{name:'Payments received'});
  await waitFor(()=>assert.ok(calls.some(call=>call.path==='/api/admin/payments')));
  assert.equal(screen.queryByRole('heading',{name:'Total Revenue'}),null);
@@ -1236,4 +1239,30 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  await waitFor(()=>assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱500/));
  assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱0/);
  cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Eligible service transactions'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱299.70/);
+});
+
+
+test('Finance balances records partial and final receipts without completing services and enforces admin access',async()=>{
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Unpaid service','hair','2030-10-17 02:00','confirmed',100) RETURNING id",[C,S]);
+ await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Cancelled service','hair','2030-10-18 02:00','cancelled',200),($1,$2,'Unpriced service','hair','2030-10-19 02:00','pending',NULL),($1,$2,'Free service','hair','2030-10-20 02:00','confirmed',0)",[C,S]);
+ for(const role of [null,C,S]) { actor=role;assert.equal((await transport('/api/admin/payment-balances')).status,role===null?401:403); }
+ actor=A;mount(AdminFinance);
+ fireEvent.click(screen.getByRole('button',{name:'Payments & Balances'}));
+ await screen.findByText('Unpaid service');assert.equal(screen.queryByText('Cancelled service'),null);assert.equal(screen.queryByText('Unpriced service'),null);assert.equal(screen.queryByText('Free service'),null);
+ const pay=async(amount,ref)=>{
+   fireEvent.click(await screen.findByRole('button',{name:'Record payment for Client One, Unpaid service'}));
+   await screen.findByRole('dialog',{name:'Record payment · Client One'});
+   fireEvent.change(screen.getByLabelText('Amount received (whole pesos)'),{target:{value:String(amount)}});
+   fireEvent.change(screen.getByLabelText('Receipt/reference (optional)'),{target:{value:ref}});
+   fireEvent.click(screen.getByLabelText('I have verified that this payment was received.'));
+   fireEvent.click(screen.getByRole('button',{name:'Save payment receipt'}));
+   await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
+ };
+ await pay(40,'Partial receipt');await screen.findByText('Partially paid');
+ const partial=await (await transport('/api/admin/payment-balances?status=partial&q=Unpaid')).json();assert.equal(partial.total,1);assert.equal(partial.outstandingTotal,60);assert.equal(partial.appointments[0].paidAmount,40);
+ await pay(60,'Balance receipt');await screen.findByText('No services awaiting payment');
+ assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[visit.id]))[0].status,'confirmed');
+ assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions'))[0].n,0);
+ assert.equal((await query('SELECT count(*)::int AS n,sum(amount)::int AS amount FROM appointment_payments'))[0].amount,100);
+ fireEvent.click(screen.getByRole('button',{name:'Payments Received'}));await screen.findByText('Balance receipt');assert.ok(screen.getByText('Partial receipt'));
 });

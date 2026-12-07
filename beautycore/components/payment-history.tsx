@@ -67,8 +67,8 @@ export function PaymentHistory() {
         <div>
           <h2 className="font-serif text-xl">Payments received</h2>
           <p className="mt-2 text-xs text-muted">
-            Actual receipts recorded against appointments. Open a client record
-            to record a payment.
+            Actual receipts recorded against appointments. Use Awaiting Payment
+            to record a verified payment.
           </p>
         </div>
         <p className="font-serif text-2xl text-gold">{formatPeso(amount)}</p>

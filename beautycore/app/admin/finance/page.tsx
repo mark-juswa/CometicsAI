@@ -9,7 +9,7 @@ import {
   Users,
   ArrowUpRight,
 } from "lucide-react";
-import { PaymentHistory } from "@/components/payment-history";
+import { PaymentsBalances } from "@/components/payments-balances";
 import { StylistPerformance } from "@/components/stylist-performance";
 import { DailyServices } from "@/components/daily-services";
 import { RevenueOverview } from "@/components/revenue-report";
@@ -26,10 +26,10 @@ const sections = [
   },
   {
     id: "payments",
-    title: "Payment receipts",
+    title: "Payments & Balances",
     icon: Receipt,
     description:
-      "Review recorded payment receipts separately from the service amounts shown in revenue reports.",
+      "Find services awaiting payment, record verified receipts, and review payments received.",
   },
   {
     id: "services",
@@ -56,6 +56,16 @@ const sections = [
 export default function AdminFinancePage() {
   const [active, setActive] =
     useState<(typeof sections)[number]["id"]>("revenue");
+  useEffect(() => {
+    const select = () => {
+      const hash = window.location.hash.slice(1);
+      if (sections.some((s) => s.id === hash))
+        setActive(hash as (typeof sections)[number]["id"]);
+    };
+    select();
+    window.addEventListener("hashchange", select);
+    return () => window.removeEventListener("hashchange", select);
+  }, []);
   const section = sections.find((section) => section.id === active)!;
   return (
     <PortalWorkspace className="finance-workspace">
@@ -68,17 +78,29 @@ export default function AdminFinancePage() {
             contribution in one place.
           </p>
         </div>
-        <Link href="/admin/stylists" className="portal-button">
-          Aesthetician earnings
-          <ArrowUpRight size={15} />
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/finance#payments"
+            className="portal-primary"
+            onClick={() => setActive("payments")}
+          >
+            Payments &amp; Balances
+          </Link>
+          <Link href="/admin/stylists" className="portal-button">
+            Aesthetician earnings
+            <ArrowUpRight size={15} />
+          </Link>
+        </div>
       </header>
       <nav className="finance-navigation" aria-label="Finance reports">
         {sections.map((item) => (
           <button
             key={item.id}
             aria-pressed={active === item.id}
-            onClick={() => setActive(item.id)}
+            onClick={() => {
+              setActive(item.id);
+              window.history.replaceState(null, "", "#" + item.id);
+            }}
           >
             <item.icon size={20} />
             <span>{item.title}</span>
@@ -86,10 +108,12 @@ export default function AdminFinancePage() {
           </button>
         ))}
       </nav>
-      {active !== "revenue" && active !== "commissions" && <div className="mb-6">
-        <h2 className="portal-section-title">{section.title}</h2>
-        <p className="portal-help mt-2 max-w-3xl">{section.description}</p>
-      </div>}
+      {active !== "revenue" && active !== "commissions" && (
+        <div className="mb-6">
+          <h2 className="portal-section-title">{section.title}</h2>
+          <p className="portal-help mt-2 max-w-3xl">{section.description}</p>
+        </div>
+      )}
       <div key={active}>
         {active === "revenue" ? (
           <>
@@ -102,11 +126,13 @@ export default function AdminFinancePage() {
             </details>
             <details className="workspace-disclosure">
               <summary>Service popularity and booking mix</summary>
-              <div className="workspace-disclosure-body"><FinanceInsights /></div>
+              <div className="workspace-disclosure-body">
+                <FinanceInsights />
+              </div>
             </details>
           </>
         ) : active === "payments" ? (
-          <PaymentHistory />
+          <PaymentsBalances />
         ) : active === "services" ? (
           <DailyServices />
         ) : active === "team" ? (

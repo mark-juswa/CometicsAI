@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { businessRequest } from "@/lib/business/client";
 import {
   Card,
@@ -57,17 +57,8 @@ export function ClientHistory({ clientId }: { clientId: string }) {
     [to, setTo] = useState(""),
     [page, setPage] = useState(1),
     [total, setTotal] = useState(0),
-    [reload, setReload] = useState(0),
     [loading, setLoading] = useState(true),
-    [error, setError] = useState(""),
-    [message, setMessage] = useState("");
-  const [paymentFor, setPaymentFor] = useState(""),
-    [amount, setAmount] = useState(""),
-    [method, setMethod] = useState("cash"),
-    [reference, setReference] = useState(""),
-    [busy, setBusy] = useState(false);
-  const lock = useRef(false),
-    requestId = useRef("");
+    [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -94,48 +85,11 @@ export function ClientHistory({ clientId }: { clientId: string }) {
     return () => {
       active = false;
     };
-  }, [clientId, q, status, from, to, page, reload]);
-  function choosePayment(row: Appointment) {
-    setPaymentFor(row.id);
-    setAmount(
-      String(Math.max(0, Number(row.totalPrice) - Number(row.paidAmount))),
-    );
-    setMethod("cash");
-    setReference("");
-    requestId.current = crypto.randomUUID();
-  }
-  async function recordPayment(event: React.FormEvent) {
-    event.preventDefault();
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await businessRequest(`/api/admin/clients/${clientId}/payments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          appointmentId: paymentFor,
-          requestId: requestId.current,
-          amount: Number(amount),
-          method,
-          reference,
-        }),
-      });
-      setPaymentFor("");
-      setMessage("Payment receipt recorded.");
-      setReload((x) => x + 1);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not record payment.");
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+  }, [clientId, q, status, from, to, page]);
   return (
     <>
       <Link
-        className="mb-4 inline-block text-sm text-gold underline"
+        className="portal-button mb-4 inline-block text-sm text-gold"
         href="/admin/clients"
       >
         ← All clients
@@ -143,6 +97,11 @@ export function ClientHistory({ clientId }: { clientId: string }) {
       <PageHeader
         title={client?.name || "Client Details"}
         subtitle="Account information, service history, and recorded payments."
+        action={
+          <Link href="/admin/finance#payments" className="portal-button">
+            Manage payments in Finance
+          </Link>
+        }
       />
       {error && (
         <p
@@ -150,11 +109,6 @@ export function ClientHistory({ clientId }: { clientId: string }) {
           className="mb-4 rounded border border-error/30 bg-error/10 p-4 text-sm text-error"
         >
           {error}
-        </p>
-      )}
-      {message && (
-        <p role="status" className="mb-4 text-sm text-success">
-          {message}
         </p>
       )}
       {client && (
@@ -233,13 +187,19 @@ export function ClientHistory({ clientId }: { clientId: string }) {
                 setPage(1);
               }}
             >
-              {["all", "pending", "confirmed", "in_progress", "completed", "no_show", "cancelled"].map(
-                (s) => (
-                  <option value={s} key={s}>
-                    {s === "all" ? "All statuses" : s}
-                  </option>
-                ),
-              )}
+              {[
+                "all",
+                "pending",
+                "confirmed",
+                "in_progress",
+                "completed",
+                "no_show",
+                "cancelled",
+              ].map((s) => (
+                <option value={s} key={s}>
+                  {s === "all" ? "All statuses" : s}
+                </option>
+              ))}
             </select>
           </label>
           <label className="text-xs text-secondary">
@@ -326,81 +286,16 @@ export function ClientHistory({ clientId }: { clientId: string }) {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-muted">Balance</dt>
+                      <dt className="text-muted">Balance due</dt>
                       <dd>
-                        {outstanding === null
-                          ? "Not priced"
-                          : formatPeso(outstanding)}
+                        {row.status !== "completed"
+                          ? "Service not completed"
+                          : outstanding === null
+                            ? "Not priced"
+                            : formatPeso(outstanding)}
                       </dd>
                     </div>
                   </dl>
-                  {row.status !== "cancelled" &&
-                    outstanding !== null &&
-                    outstanding > 0 && (
-                      <button
-                        type="button"
-                        className="studio-secondary-button mt-4"
-                        onClick={() => choosePayment(row)}
-                      >
-                        Record payment
-                      </button>
-                    )}
-                  {paymentFor === row.id && (
-                    <form
-                      onSubmit={recordPayment}
-                      className="mt-4 rounded border border-gold/30 p-4"
-                    >
-                      <p className="mb-3 text-sm text-secondary">
-                        Record a payment already received for this appointment.
-                      </p>
-                      <fieldset
-                        disabled={busy}
-                        className="grid gap-3 sm:grid-cols-3"
-                      >
-                        <label className="text-xs">
-                          Amount (whole pesos)
-                          <input
-                            required
-                            type="number"
-                            min="1"
-                            max={outstanding ?? 0}
-                            step="1"
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                          />
-                        </label>
-                        <label className="text-xs">
-                          Method
-                          <select
-                            value={method}
-                            onChange={(e) => setMethod(e.target.value)}
-                          >
-                            {["cash", "card", "bank", "other"].map((m) => (
-                              <option key={m}>{m}</option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="text-xs">
-                          Receipt/reference (optional)
-                          <input
-                            maxLength={160}
-                            value={reference}
-                            onChange={(e) => setReference(e.target.value)}
-                          />
-                        </label>
-                        <button className="studio-primary-button" type="submit">
-                          {busy ? "Recording…" : "Save payment receipt"}
-                        </button>
-                        <button
-                          className="studio-secondary-button"
-                          type="button"
-                          onClick={() => setPaymentFor("")}
-                        >
-                          Cancel
-                        </button>
-                      </fieldset>
-                    </form>
-                  )}
                 </article>
               );
             })}

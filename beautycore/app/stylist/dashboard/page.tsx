@@ -178,7 +178,7 @@ export default function StylistDashboard() {
             </h2>
             <Link
               href="/stylist/appointments"
-              className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[1.5px] text-gold hover:underline"
+              className="portal-button flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[1.5px] text-gold"
             >
               All
               <ArrowRight size={11} />

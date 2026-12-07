@@ -256,7 +256,7 @@ export function AdminAppointmentDialog({
               {row.client && (
                 <Link
                   href={`/admin/clients/${row.client.id}`}
-                  className="mt-3 inline-flex items-center gap-1.5 text-xs text-gold underline"
+                  className="portal-button mt-3 inline-flex items-center gap-1.5 text-xs text-gold"
                 >
                   View client service history
                   <ExternalLink size={11} />

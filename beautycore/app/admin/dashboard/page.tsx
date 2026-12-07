@@ -163,7 +163,7 @@ export default function AdminDashboard() {
             <h2 className="font-serif text-xl text-white">Recent Appointments</h2>
             <Link
               href="/admin/appointments"
-              className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[1.5px] text-gold hover:underline"
+              className="portal-button flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[1.5px] text-gold"
             >
               Manage
               <ArrowRight size={11} />
@@ -235,7 +235,7 @@ export default function AdminDashboard() {
             </h2>
             <Link
               href="/admin/inventory"
-              className="text-[10px] font-semibold uppercase tracking-[1.5px] text-gold hover:underline"
+              className="portal-button text-[10px] font-semibold uppercase tracking-[1.5px] text-gold"
             >
               All
             </Link>

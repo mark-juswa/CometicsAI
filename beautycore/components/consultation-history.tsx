@@ -187,7 +187,7 @@ export function ConsultationHistory({ sessionId }: { sessionId?: string }) {
       </header>
       {sessionId && (
         <Link
-          className="mb-5 inline-block text-sm text-gold underline"
+          className="portal-button mb-5 inline-block text-sm text-gold"
           href={`/client/consultation-history?${params}`}
         >
           ← All consultations
@@ -279,7 +279,7 @@ export function ConsultationHistory({ sessionId }: { sessionId?: string }) {
           {error}{" "}
           <button
             type="button"
-            className="underline"
+            className="portal-button "
             onClick={() => setRevision((r) => r + 1)}
           >
             Retry

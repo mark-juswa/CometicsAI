@@ -156,7 +156,7 @@ export function PaymentHistory() {
                   <td>
                     <Link
                       href={`/admin/clients/${row.clientId}`}
-                      className="text-gold underline"
+                      className="portal-button text-gold"
                     >
                       {row.clientName}
                     </Link>

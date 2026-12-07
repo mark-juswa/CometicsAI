@@ -239,7 +239,7 @@ export function RevenueOverview() {
           className="rounded border border-error/30 bg-error/5 p-4 text-sm text-error"
         >
           {error}
-          <button type="button" className="ml-3 underline" onClick={refresh}>
+          <button type="button" className="portal-button ml-3" onClick={refresh}>
             Try again
           </button>
         </div>

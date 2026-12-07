@@ -280,7 +280,7 @@ export default function SavedLooksPage() {
                   </a>
                 </div>
                 <button
-                  className="mt-4 w-full text-xs text-muted underline underline-offset-4 hover:text-error disabled:opacity-50"
+                  className="portal-button mt-4 w-full text-xs text-muted hover:text-error disabled:opacity-50"
                   disabled={!!busy}
                   onClick={() => void remove(look)}
                 >

@@ -581,15 +581,19 @@ test('saved image picker previews and loads original image bytes without startin
  assert.equal(calls.filter(call=>call.path.endsWith('/generation')&&call.method==='POST').length,0);
 });
 
-test('admin client history displays real services and records one actual payment receipt',async()=>{
+test('admin client history shows receipts and sends payment entry to Finance',async()=>{
  await transport('/api/appointments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({serviceName:"Women's Cut & Blowdry",serviceType:'hair',appointmentDate:'2030-10-17T02:00:00Z',stylistId:S})});
- actor=A;mount(ClientHistory,{clientId:C});await screen.findByRole('heading',{name:"Women's Cut & Blowdry"});
- assert.ok(screen.getByText('No payment recorded'));
- fireEvent.click(screen.getByRole('button',{name:'Record payment'}));
- fireEvent.change(screen.getByLabelText('Amount (whole pesos)'),{target:{value:'50'}});
- fireEvent.click(screen.getByRole('button',{name:'Save payment receipt'}));
- await screen.findByText('Payment receipt recorded.');
- await waitFor(async()=>assert.equal((await query('SELECT count(*)::int AS n FROM appointment_payments'))[0].n,1));
+ actor=A;const appointment=(await query('SELECT id FROM appointments'))[0];
+ const seeded=await transport('/api/admin/clients/'+C+'/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({appointmentId:appointment.id,requestId:crypto.randomUUID(),amount:50,method:'cash',reference:'Existing receipt'})});assert.equal(seeded.status,201);
+ const writes=calls.filter(call=>call.method==='POST').length;
+ mount(ClientHistory,{clientId:C});await screen.findByRole('heading',{name:"Women's Cut & Blowdry"});
+ await screen.findByText('Existing receipt',{exact:false});
+ assert.equal(screen.queryByRole('button',{name:'Record payment'}),null);
+ assert.equal(screen.queryByRole('button',{name:'Save payment receipt'}),null);
+ assert.equal(screen.getByRole('link',{name:'Manage payments in Finance'}).getAttribute('href'),'/admin/finance#payments');
+ assert.ok(screen.getByRole('link',{name:'Manage payments in Finance'}).classList.contains('portal-button'));
+ assert.ok(screen.getByText('Service not completed'));
+ assert.equal(calls.filter(call=>call.method==='POST').length,writes);
  assert.equal(calls.filter(call=>call.path.startsWith('/api/client-images')).length,0);
 });
 

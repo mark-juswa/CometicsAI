@@ -1,0 +1,9 @@
+# Action buttons and one payment-entry destination
+
+CONFIRMED user requests replacing underlined text actions such as Detailed financial report with proper buttons throughout the portals, and questions the duplicate Record payment action in Admin Clients.
+
+Reused the existing portal-button style on matching literal underlined actions in shared components and Admin, Aesthetician and Client pages. This covers report navigation, back/retry actions, inventory actions and record links. Existing hrefs/handlers and keyboard semantics are retained. Ordinary navigation decoration in Navbar is not an action-link style and remains. The compact totals header wraps its action on narrow screens.
+
+Removed the duplicate payment form and related state/mutation handler from ClientHistory. The page retains its actual receipt history and offers one Manage payments in Finance button to `/admin/finance#payments`. Non-completed appointments show Service not completed in Balance due instead of presenting their quoted price as collectible service debt. Finance remains the payment-entry interface and lists only completed services with outstanding balances. It retains the existing payment API, manual verification requirement, receipt and commission behavior.
+
+VERIFIED TypeScript and diff whitespace checks pass. Two database-backed DOM checks pass: client history displays an existing receipt, has no payment-entry button/form, shows the Finance navigation button and makes no new writes; Finance report navigation still loads balances/receipts/service/team views. Source inspection finds no remaining underline-style action classes in the covered portal/components paths. No live payments, database changes, preset/model changes or palette changes. Real browser visual acceptance remains NEEDS VERIFICATION after deployment.

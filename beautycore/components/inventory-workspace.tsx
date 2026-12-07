@@ -347,7 +347,7 @@ export function InventoryWorkspace({
       {error && (
         <p role="alert" className="portal-alert">
           {error}{" "}
-          <button onClick={refresh} type="button" className="underline">
+          <button onClick={refresh} type="button" className="portal-button ">
             Retry
           </button>
         </p>
@@ -439,7 +439,7 @@ export function InventoryWorkspace({
               </ul>
               <button
                 type="button"
-                className="mt-3 text-xs text-gold underline"
+                className="portal-button mt-3 text-xs text-gold"
                 onClick={() => {
                   setSort("newest");
                   setQ("");
@@ -469,7 +469,7 @@ export function InventoryWorkspace({
               </ul>
               <button
                 type="button"
-                className="mt-3 text-xs text-gold underline"
+                className="portal-button mt-3 text-xs text-gold"
                 onClick={() => {
                   setHistoryProduct("");
                   setTab("transactions");
@@ -616,7 +616,7 @@ export function InventoryWorkspace({
                           <div>
                             <button
                               type="button"
-                              className="text-left text-white underline decoration-purple-light/30"
+                              className="portal-button text-left text-white"
                               onClick={() =>
                                 setModal({ kind: "detail", item: i })
                               }
@@ -632,7 +632,7 @@ export function InventoryWorkspace({
                                 <button
                                   type="button"
                                   aria-label={`Copy product code ${i.productCode}`}
-                                  className="font-sans underline"
+                                  className="portal-button font-sans"
                                   onClick={() =>
                                     void navigator.clipboard.writeText(
                                       i.productCode!,
@@ -1169,7 +1169,7 @@ function ProductForm({
           )}
           <button
             type="button"
-            className="text-xs text-muted underline"
+            className="portal-button text-xs text-muted"
             onClick={() => setImage(null)}
           >
             Remove image
@@ -1647,7 +1647,7 @@ function ProductDetail({
           Product code: {item.productCode}
           <button
             type="button"
-            className="font-sans underline"
+            className="portal-button font-sans"
             onClick={() =>
               void navigator.clipboard.writeText(item.productCode!)
             }
@@ -1706,7 +1706,7 @@ function ProductDetail({
                     {batch.batchCode && (
                       <button
                         type="button"
-                        className="font-sans underline"
+                        className="portal-button font-sans"
                         aria-label={`Copy batch code ${batch.batchCode}`}
                         onClick={() =>
                           void navigator.clipboard.writeText(batch.batchCode)
@@ -2230,7 +2230,7 @@ function Ledger({
                     <p className="text-xs text-muted">{caption(t.kind)}</p>
                     {t.appointmentId && (
                       <a
-                        className="text-xs text-gold underline"
+                        className="portal-button text-xs text-gold"
                         href={"/admin/appointments#booking-" + t.appointmentId}
                       >
                         Related appointment

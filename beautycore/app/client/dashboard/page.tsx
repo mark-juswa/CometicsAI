@@ -273,7 +273,7 @@ export default function ClientDashboard() {
             <h2 className="font-serif text-xl text-white">Upcoming</h2>
             <Link
               href="/client/appointments"
-              className="text-[10px] font-semibold uppercase tracking-[1.5px] text-gold hover:underline"
+              className="portal-button text-[10px] font-semibold uppercase tracking-[1.5px] text-gold"
             >
               View all
             </Link>
@@ -343,7 +343,7 @@ export default function ClientDashboard() {
             <h2 className="font-serif text-xl text-white">Your AI Studio</h2>
             <Link
               href="/client/ai-consultation"
-              className="text-[10px] font-semibold uppercase tracking-[1.5px] text-gold hover:underline"
+              className="portal-button text-[10px] font-semibold uppercase tracking-[1.5px] text-gold"
             >
               Start consultation
             </Link>

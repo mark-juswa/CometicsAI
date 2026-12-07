@@ -90,7 +90,7 @@ export function ReferenceImagePicker({
         {open ? "Close saved images" : "Choose an existing image"}
       </button>
       <Link
-        className="mt-3 block text-sm text-gold underline"
+        className="portal-button mt-3 block text-sm text-gold"
         href="/client/consultation-history"
       >
         View consultation history

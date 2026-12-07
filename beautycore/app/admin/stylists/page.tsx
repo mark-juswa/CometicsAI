@@ -209,7 +209,7 @@ export default function AdminStylistsPage() {
           className="mb-5 rounded-lg border border-error/30 bg-error/5 p-4 text-sm text-error"
         >
           {error}
-          <button type="button" className="ml-3 underline" onClick={refresh}>
+          <button type="button" className="portal-button ml-3" onClick={refresh}>
             Try again
           </button>
         </p>
@@ -369,7 +369,7 @@ export default function AdminStylistsPage() {
                             type="button"
                             onClick={() => setRatingHistory({ id: row.id, name: row.name })}
                             aria-label={`View rating history for ${row.name}`}
-                            className="text-left text-sm font-medium text-white underline decoration-gold/40 underline-offset-4 hover:text-gold"
+                            className="portal-button text-left text-sm font-medium text-white hover:text-gold"
                           >
                             {row.name}
                           </button>
@@ -424,7 +424,7 @@ export default function AdminStylistsPage() {
                     <td className="whitespace-nowrap text-sm">
                       <button type="button" onClick={() => setRatingHistory({ id: row.id, name: row.name })}
                         aria-label={`View rating history for ${row.name}`}
-                        className="rounded-lg text-left hover:underline focus-visible:outline-2 focus-visible:outline-[#4B1D52]">
+                        className="portal-button rounded-lg text-left focus-visible:outline-2 focus-visible:outline-[#4B1D52]">
                         <RatingScore rating={ratingsById.get(row.id)?.rating ?? null} reviews={ratingsById.get(row.id)?.reviews ?? 0} />
                       </button>
                       <span className="block text-xs text-muted">{ratingsById.get(row.id)?.reviews ?? 0} reviews · {ratingsById.get(row.id)?.completed ?? 0} completed overall</span>

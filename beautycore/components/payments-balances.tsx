@@ -281,7 +281,7 @@ export function PaymentsBalances() {
           <p className="portal-help mt-5">
             Only completed services with a confirmed price are shown. Other services are
             excluded. Set missing prices in{" "}
-            <Link href="/admin/appointments" className="underline">
+            <Link href="/admin/appointments" className="portal-button ">
               Appointments
             </Link>
             . Recording payment does not mark a service completed.

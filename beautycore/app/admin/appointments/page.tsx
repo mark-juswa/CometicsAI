@@ -151,7 +151,7 @@ export default function AdminAppointmentsPage() {
       {error && (
         <div role="alert" className="portal-alert">
           {error}{" "}
-          <button onClick={() => void load()} className="underline">
+          <button onClick={() => void load()} className="portal-button ">
             Try again
           </button>
         </div>
@@ -318,7 +318,7 @@ export default function AdminAppointmentsPage() {
         <div className="flex items-center justify-between gap-3 px-5 py-3 text-xs text-muted">
           <p>{filtered.length} matching bookings</p>
           <button
-            className="text-gold hover:underline"
+            className="portal-button text-gold"
             onClick={() => {
               setFilters({ ...DEFAULT_APPOINTMENT_FILTERS });
               setPage(1);

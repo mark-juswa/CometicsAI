@@ -179,7 +179,7 @@ function FinanceInsights() {
       <p role="alert" className="portal-alert">
         {error}{" "}
         <button
-          className="underline"
+          className="portal-button "
           onClick={() => setRevision((value) => value + 1)}
         >
           Retry service insights

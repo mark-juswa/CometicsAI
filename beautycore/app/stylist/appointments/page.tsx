@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceDetailDialog } from "@/components/workspace-detail-dialog";
 import { ServiceControls } from "@/components/service-controls";
 import {
   PortalWorkspace,
@@ -25,7 +26,7 @@ import {
   Clock,
   CheckCircle2,
   Users,
-  ChevronDown,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   PageHeader,
@@ -53,6 +54,7 @@ interface Row extends ServiceRecord {
 type Range = "upcoming" | "past" | "all";
 
 export default function StylistAppointmentsPage() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -65,7 +67,10 @@ export default function StylistAppointmentsPage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [completionBusy, setCompletionBusy] = useState(false);
-  useEffect(() => setPage(1), [query, range, dateFilter, dateThrough, statusFilter, categoryFilter]);
+  useEffect(
+    () => setPage(1),
+    [query, range, dateFilter, dateThrough, statusFilter, categoryFilter],
+  );
 
   const load = () => {
     businessRequest("/api/appointments")
@@ -115,15 +120,27 @@ export default function StylistAppointmentsPage() {
     return rows
       .filter((r) => {
         const day = salonDay(new Date(r.appointmentDate));
-        if (dateFilter && day < dateFilter || dateThrough && day > dateThrough)
+        if (
+          (dateFilter && day < dateFilter) ||
+          (dateThrough && day > dateThrough)
+        )
           return false;
         if (statusFilter !== "all" && r.status !== statusFilter) return false;
-        if (categoryFilter !== "all" && r.serviceType !== categoryFilter) return false;
+        if (categoryFilter !== "all" && r.serviceType !== categoryFilter)
+          return false;
         const t = new Date(r.appointmentDate).getTime();
         if (range === "upcoming")
-          return r.status==="in_progress" || (t>=now-1800000 || !!r.tracking?.arrived_at) && ["pending","confirmed"].includes(r.status);
+          return (
+            r.status === "in_progress" ||
+            ((t >= now - 1800000 || !!r.tracking?.arrived_at) &&
+              ["pending", "confirmed"].includes(r.status))
+          );
         if (range === "past")
-          return r.status!=="in_progress" && (t < now || ["cancelled", "completed", "no_show"].includes(r.status));
+          return (
+            r.status !== "in_progress" &&
+            (t < now ||
+              ["cancelled", "completed", "no_show"].includes(r.status))
+          );
         return true;
       })
       .filter(
@@ -137,13 +154,28 @@ export default function StylistAppointmentsPage() {
           new Date(a.appointmentDate).getTime() -
           new Date(b.appointmentDate).getTime(),
       );
-  }, [rows, query, range, now, dateFilter, dateThrough, statusFilter, categoryFilter]);
-  const categories = [...new Set(rows.map((row) => row.serviceType).filter(Boolean))].sort();
+  }, [
+    rows,
+    query,
+    range,
+    now,
+    dateFilter,
+    dateThrough,
+    statusFilter,
+    categoryFilter,
+  ]);
+  const categories = [
+    ...new Set(rows.map((row) => row.serviceType).filter(Boolean)),
+  ].sort();
 
   const pages = Math.max(1, Math.ceil(filtered.length / 10)),
     current = Math.min(page, pages),
     visible = filtered.slice((current - 1) * 10, current * 10);
+  const selectedAppointment = rows.find((row) => row.id === selectedId);
   const bookingTarget = useBookingTarget(visible, (id) => {
+    setSelectedId(id);
+    setDateThrough("");
+    setCategoryFilter("all");
     setRange("all");
     setQuery("");
     setDateFilter("");
@@ -262,7 +294,11 @@ export default function StylistAppointmentsPage() {
           </label>
           <label className="text-xs text-[#3B2342]">
             Through date
-            <input type="date" value={dateThrough} onChange={(e) => setDateThrough(e.target.value)} />
+            <input
+              type="date"
+              value={dateThrough}
+              onChange={(e) => setDateThrough(e.target.value)}
+            />
           </label>
           <label className="text-xs text-muted">
             Status
@@ -270,20 +306,33 @@ export default function StylistAppointmentsPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              {["all", "pending", "confirmed", "in_progress", "completed", "no_show", "cancelled"].map(
-                (value) => (
-                  <option key={value} value={value}>
-                    {value === "all" ? "All statuses" : value}
-                  </option>
-                ),
-              )}
+              {[
+                "all",
+                "pending",
+                "confirmed",
+                "in_progress",
+                "completed",
+                "no_show",
+                "cancelled",
+              ].map((value) => (
+                <option key={value} value={value}>
+                  {value === "all" ? "All statuses" : value}
+                </option>
+              ))}
             </select>
           </label>
           <label className="text-xs text-[#3B2342]">
             Service category
-            <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
               <option value="all">All categories</option>
-              {categories.map((value) => <option key={value} value={value}>{value}</option>)}
+              {categories.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </label>
           <button
@@ -313,111 +362,48 @@ export default function StylistAppointmentsPage() {
             body="Try another range or reset your filters."
           />
         ) : (
-          visible.map((r) => (
-            <details
-              key={r.id}
-              id={"booking-" + r.id}
-              open={bookingTarget === r.id ? true : undefined}
-              className={`portal-record scroll-mt-36 ${bookingTarget === r.id ? "ring-1 ring-inset ring-gold/60" : ""}`}
-            >
-              <summary
+          <div className="workspace-appointment-cards">
+            {visible.map((r) => (
+              <button
+                key={r.id}
+                id={"booking-" + r.id}
+                type="button"
+                className="workspace-record-card workspace-appointment-card"
                 aria-label={
                   "View visit: " +
                   r.serviceName +
                   ", " +
                   (r.client?.name ?? "Unknown client")
                 }
+                aria-haspopup="dialog"
+                onClick={() => setSelectedId(r.id)}
               >
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="w-24 shrink-0 rounded-lg border border-purple-light/20 bg-surface/30 p-3 text-center">
-                    <p className="text-xs text-muted">
-                      {formatDate(r.appointmentDate)}
-                    </p>
-                    <p className="mt-2 text-sm text-gold">
-                      {formatTime(r.appointmentDate)}
-                    </p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-base text-white">{r.serviceName}</h3>
-                    <p className="mt-1 text-xs text-muted">
-                      {r.client?.name ?? "Unknown client"}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-2">
-                    <StatusBadge status={r.status} />
-                    <span className="text-xs text-muted">
-                      {r.totalPrice === null
-                        ? "Price to be confirmed"
-                        : formatPeso(r.totalPrice)}
-                    </span>
-                  </div>
-                  <ChevronDown size={17} className="text-gold" />
-                </div>
-              </summary>
-              <div className="mt-5 grid gap-5 border-t border-purple-light/15 pt-5 lg:grid-cols-2">
-                <div>
-                  <h4 className="portal-section-title mb-3">Visit details</h4>
-                  <p className="portal-help">
-                    {r.client?.email ?? "No client email available"}
-                  </p>
-                  <AppointmentLookPreview look={r.look} />
-                  <AppointmentServiceRecord record={r} /><ServiceControls id={r.id} status={r.status} appointmentDate={r.appointmentDate} record={r} onUpdated={load} />
-                  {r.notes && (
-                    <p className="mt-4 whitespace-pre-wrap rounded-lg bg-surface/30 p-4 text-sm text-secondary">
-                      {r.notes}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  {["pending", "confirmed", "in_progress"].includes(r.status) ? (
-                    <div className="rounded-lg border border-purple-light/20 p-4">
-                      <h4 className="portal-section-title mb-3">
-                        Manage service
-                      </h4>
-                      <p className="portal-help mb-4">
-                        Record products used when completing the visit.
-                      </p>
-                      <ServiceCompletion
-                        id={r.id}
-                        disabled={!!busy}
-                        onCompleted={load}
-                        onBusyChange={setCompletionBusy}
-                      />
-                      <label className="mt-4 block text-xs text-muted">
-                        Appointment status
-                        <select
-                          aria-label="Appointment status"
-                          value={r.status}
-                          onChange={(e) => {
-                            if (
-                              e.target.value !== "cancelled" ||
-                              confirm(
-                                "Cancel this appointment? This cannot be undone.",
-                              )
-                            )
-                              void setStatus(
-                                r.id,
-                                e.target.value as AppointmentStatus,
-                              );
-                          }}
-                          disabled={!!busy || completionBusy || r.status==="in_progress"}
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="confirmed">Confirmed</option>
-                          <option value="cancelled">Cancelled</option>
-                        </select>
-                      </label>
-                    </div>
-                  ) : (
-                    <p className="portal-help rounded-lg border border-purple-light/15 p-4">
-                      This visit is {r.status}. Its service history is
-                      preserved.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </details>
-          ))
+                <span className="workspace-visit-date">
+                  <CalendarDays size={18} aria-hidden="true" />
+                  <span>{formatDate(r.appointmentDate)}</span>
+                  <strong>{formatTime(r.appointmentDate)}</strong>
+                </span>
+                <span className="workspace-visit-summary">
+                  <span role="heading" aria-level={3}>
+                    {r.serviceName}
+                  </span>
+                  <span>{r.client?.name ?? "Unknown client"}</span>
+                  <span className="workspace-card-action">
+                    View appointment{" "}
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </span>
+                </span>
+                <span className="workspace-visit-status">
+                  <StatusBadge status={r.status} />
+                  <span>
+                    {r.totalPrice === null
+                      ? "Price to be confirmed"
+                      : formatPeso(r.totalPrice)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
         )}
         <PortalPagination
           page={current}
@@ -426,6 +412,123 @@ export default function StylistAppointmentsPage() {
           onChange={setPage}
         />
       </section>
+      {selectedAppointment && (
+        <WorkspaceDetailDialog
+          key={selectedAppointment.id}
+          title={selectedAppointment.serviceName}
+          eyebrow="Appointment details"
+          busy={!!busy || completionBusy}
+          onClose={() => setSelectedId(null)}
+        >
+          <div className="workspace-detail-summary">
+            <span>
+              {selectedAppointment.client?.name ?? "Unknown client"} ·{" "}
+              {formatDate(selectedAppointment.appointmentDate)} ·{" "}
+              {formatTime(selectedAppointment.appointmentDate)}
+            </span>
+            <StatusBadge status={selectedAppointment.status} />
+          </div>
+          <div className="workspace-client-totals">
+            <div>
+              <span>Service category</span>
+              <strong className="capitalize">
+                {selectedAppointment.serviceType}
+              </strong>
+            </div>
+            <div>
+              <span>Recorded service amount</span>
+              <strong>
+                {selectedAppointment.totalPrice === null
+                  ? "Price to be confirmed"
+                  : formatPeso(selectedAppointment.totalPrice)}
+              </strong>
+            </div>
+            <div>
+              <span>Booking reference</span>
+              <strong className="break-all">{selectedAppointment.id}</strong>
+            </div>
+          </div>
+          {actionError && (
+            <p role="alert" className="portal-alert">
+              {actionError}
+            </p>
+          )}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <h4 className="portal-section-title mb-3">Visit details</h4>
+              <p className="portal-help">
+                {selectedAppointment.client?.email ??
+                  "No client email available"}
+              </p>
+              <AppointmentLookPreview look={selectedAppointment.look} />
+              <AppointmentServiceRecord record={selectedAppointment} />
+              <ServiceControls
+                id={selectedAppointment.id}
+                status={selectedAppointment.status}
+                appointmentDate={selectedAppointment.appointmentDate}
+                record={selectedAppointment}
+                onUpdated={load}
+              />
+              {selectedAppointment.notes && (
+                <p className="mt-4 whitespace-pre-wrap rounded-lg bg-surface/30 p-4 text-sm text-secondary">
+                  {selectedAppointment.notes}
+                </p>
+              )}
+            </div>
+            <div>
+              {["pending", "confirmed", "in_progress"].includes(
+                selectedAppointment.status,
+              ) ? (
+                <div className="rounded-lg border border-purple-light/20 p-4">
+                  <h4 className="portal-section-title mb-3">Manage service</h4>
+                  <p className="portal-help mb-4">
+                    Record products used when completing the visit.
+                  </p>
+                  <ServiceCompletion
+                    id={selectedAppointment.id}
+                    disabled={!!busy}
+                    onCompleted={load}
+                    onBusyChange={setCompletionBusy}
+                  />
+                  <label className="mt-4 block text-xs text-muted">
+                    Appointment status
+                    <select
+                      aria-label="Appointment status"
+                      value={selectedAppointment.status}
+                      onChange={(e) => {
+                        if (
+                          e.target.value !== "cancelled" ||
+                          confirm(
+                            "Cancel this appointment? This cannot be undone.",
+                          )
+                        )
+                          void setStatus(
+                            selectedAppointment.id,
+                            e.target.value as AppointmentStatus,
+                          );
+                      }}
+                      disabled={
+                        !!busy ||
+                        completionBusy ||
+                        selectedAppointment.status === "in_progress"
+                      }
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="confirmed">Confirmed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
+                  </label>
+                </div>
+              ) : (
+                <p className="portal-help rounded-lg border border-purple-light/15 p-4">
+                  This visit is {selectedAppointment.status}. Its service
+                  history is preserved.
+                </p>
+              )}
+            </div>
+          </div>
+        </WorkspaceDetailDialog>
+      )}
     </PortalWorkspace>
   );
 }

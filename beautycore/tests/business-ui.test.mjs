@@ -457,8 +457,9 @@ test('look-aware booking and assigned stylist preview complete against the same 
   await screen.findByRole('heading', { name: 'Gel Manicure' });
   fireEvent.click(screen.getByLabelText('View visit: Gel Manicure, Client One'));
   fireEvent.click(screen.getByRole('button', { name: /View requested look/ }));
-  assert.ok(screen.getByRole('dialog').hasAttribute('open'));
-  assert.match(screen.getByRole('dialog').textContent, /Nude Pink Gloss/);
+  assert.ok(screen.getByRole('dialog', { name: 'Requested Nude Pink Gloss' }).hasAttribute('open'));
+  assert.match(screen.getByRole('dialog', { name: 'Requested Nude Pink Gloss' }).textContent, /Nude Pink Gloss/);
+  fireEvent.click(screen.getByRole('button', { name: '← Back', exact: true }));
   fireEvent.click(screen.getByRole('button', { name: 'Mark as Completed' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Confirm completion' }));
   await waitFor(async () =>
@@ -852,6 +853,21 @@ test('stylist client directory derives searchable summaries only from their own 
  await screen.findByText('No clients found');
  fireEvent.change(screen.getByLabelText('Search clients'),{target:{value:'client@example.invalid'}});
  await screen.findByText('Client One');
+ const clientCard=screen.getByRole('button',{name:'View client: Client One'});
+ clientCard.focus();fireEvent.click(clientCard);
+ const clientDialog=await screen.findByRole('dialog',{name:'Client One'});
+ assert.match(clientDialog.textContent,/client@example.invalid/);
+ assert.match(clientDialog.textContent,/Your appointment history with this client/);
+ assert.equal(clientDialog.textContent.includes('Other Client'),false);
+ assert.equal(document.body.style.overflow,'hidden');
+ fireEvent(clientDialog,new dom.window.Event('cancel',{cancelable:true}));
+ await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
+ assert.ok(document.activeElement===clientCard);
+ assert.equal(screen.getByLabelText('Search clients').value,'client@example.invalid');
+ assert.equal(document.body.style.overflow,'');
+ fireEvent.click(clientCard);await screen.findByRole('dialog',{name:'Client One'});
+ fireEvent.click(screen.getByRole('button',{name:'Close details'}));
+ await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
  assert.equal(calls.filter(call=>call.path.startsWith('/api/admin/clients')).length,0);
 });
 
@@ -977,8 +993,13 @@ test('a stylist booking link opens the requested visit even when it is on a late
   if(index===11)target=rows[0].id;
  }
  actor=S;window.history.replaceState(null,'','/stylist/appointments#booking-'+target);mount(StylistPage);
- await screen.findByRole('heading',{name:'Scheduled visit 12'});
- await waitFor(()=>assert.equal(document.getElementById('booking-'+target).open,true));
+ await screen.findByRole('heading',{name:'Scheduled visit 12',level:2});
+ await screen.findByRole('dialog',{name:'Scheduled visit 12'});
+ assert.equal(document.getElementById('booking-'+target).tagName,'BUTTON');
+ fireEvent.click(screen.getByRole('button',{name:'Close details'}));
+ await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
+ fireEvent.click(screen.getByRole('button',{name:'View visit: Scheduled visit 12, Client One'}));
+ await screen.findByRole('dialog',{name:'Scheduled visit 12'});
  assert.match(screen.getByRole('navigation',{name:'Pagination'}).textContent,/Page 2 of 2/);
 });
 

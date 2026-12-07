@@ -261,3 +261,73 @@
 @media (prefers-reduced-motion: reduce) {
   .management-portal *, .management-portal *::before, .management-portal *::after { scroll-behavior: auto !important; transition-duration: 0s !important; animation-duration: 0s !important; }
 }
+
+/* Aesthetician directories and focused record details. */
+.management-portal .workspace-client-cards { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(270px,100%),1fr)); gap: 16px; padding: 20px; }
+.management-portal .workspace-appointment-cards { display: grid; gap: 12px; padding: 20px; }
+.management-portal .workspace-record-card {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #e4dce8;
+  border-radius: 12px;
+  padding: 20px;
+  background: #fff;
+  color: #39263d;
+  text-align: left;
+  transition: border-color .15s, box-shadow .15s;
+}
+.management-portal .workspace-record-card:hover { border-color: #a88db0; box-shadow: 0 4px 15px #4b1d5209; }
+.management-portal .workspace-record-card:focus-visible { outline: 2px solid #795480; outline-offset: 3px; }
+.management-portal .workspace-client-card { display: flex; flex-direction: column; align-items: start; gap: 8px; }
+.management-portal .workspace-client-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #f0e9f4; color: #4b1d52; font-weight: 600; margin-bottom: 6px; }
+.management-portal .workspace-client-name { font-size: 16px; font-weight: 600; }
+.management-portal .workspace-client-email { font-size: 12px; color: #716777; overflow-wrap: anywhere; }
+.management-portal .workspace-client-stats { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%; border-top: 1px solid #eee9f1; padding-top: 14px; margin-top: 8px; font-size: 11px; color: #716777; }
+.management-portal .workspace-client-stats strong { display: block; color: #4b1d52; font-size: 13px; }
+.management-portal .workspace-card-action { display: flex; align-items: center; gap: 6px; color: #6d4678; font-size: 12px; font-weight: 500; margin-top: 12px; }
+.management-portal .workspace-appointment-card { display: flex; align-items: center; gap: 20px; }
+.management-portal .workspace-visit-date { display: grid; justify-items: center; gap: 5px; flex: 0 0 120px; padding: 12px; border-radius: 9px; background: #f8f5fa; font-size: 11px; color: #716777; }
+.management-portal .workspace-visit-date strong { font-size: 13px; color: #4b1d52; }
+.management-portal .workspace-visit-summary { display: grid; gap: 6px; flex: 1; min-width: 0; }
+.management-portal .workspace-visit-summary > [role='heading'] { font-size: 16px; color: #4b1d52; font-weight: 600; }
+.management-portal .workspace-visit-summary > span:nth-child(2) { color: #716777; font-size: 12px; }
+.management-portal .workspace-visit-status { display: grid; justify-items: end; gap: 10px; font-size: 12px; }
+.management-portal .workspace-detail-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(960px,calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e4dce8;
+  border-radius: 18px;
+  padding: 0;
+  background: #fff;
+  color: #39263d;
+  box-shadow: 0 24px 100px #35113b33;
+}
+.management-portal .workspace-detail-dialog::backdrop { background: #24102980; }
+.management-portal .workspace-detail-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 22px 26px; border-bottom: 1px solid #e6e0e8; background: #fff; }
+.management-portal .workspace-detail-header h2 { font-family: Georgia,serif; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
+.management-portal .workspace-detail-header .portal-button { flex-shrink: 0; width: 40px; padding: 8px; }
+.management-portal .workspace-detail-body { padding: 26px; }
+.management-portal .workspace-detail-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid #eee9f1; font-size: 13px; }
+.management-portal .workspace-client-contact { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; }
+.management-portal .workspace-client-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin: 24px 0; }
+.management-portal .workspace-client-totals > div { display: grid; gap: 8px; padding: 16px; background: #f8f5fa; border-radius: 10px; font-size: 12px; color: #716777; }
+.management-portal .workspace-client-totals strong { color: #4b1d52; font-size: 16px; }
+.management-portal .workspace-client-history { margin-top: 16px; }
+.management-portal .workspace-client-history li { display: flex; gap: 16px; justify-content: space-between; padding: 18px 0; border-top: 1px solid #eee9f1; }
+.management-portal .workspace-client-history li > div { display: grid; gap: 8px; font-size: 12px; }
+.management-portal .workspace-client-history li > div:last-child { justify-items: end; text-align: right; }
+@media (max-width: 600px) {
+  .management-portal :is(.workspace-client-cards,.workspace-appointment-cards) { padding: 14px; }
+  .management-portal .workspace-appointment-card { flex-wrap: wrap; gap: 14px; padding: 16px; }
+  .management-portal .workspace-visit-date { flex-basis: 96px; }
+  .management-portal .workspace-visit-status { width: 100%; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee9f1; padding-top: 14px; }
+  .management-portal .workspace-detail-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .management-portal :is(.workspace-detail-header,.workspace-detail-body) { padding: 20px; }
+  .management-portal .workspace-client-totals { grid-template-columns: minmax(0,1fr); }
+}

@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceDetailDialog } from "@/components/workspace-detail-dialog";
 import { PortalWorkspace, PortalMetrics } from "@/components/portal-workspace";
 import { businessRequest } from "@/lib/business/client";
 
@@ -7,14 +8,15 @@ import {
   Search,
   Users,
   Mail,
-  CalendarDays,
   Repeat,
   CheckCircle2,
   Wallet,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   PageHeader,
-  Card,
+  StatusBadge,
+  formatTime,
   EmptyState,
   Skeleton,
   formatDate,
@@ -46,6 +48,7 @@ interface ClientSummary {
  * directory — they should only know about people they actually serve.
  */
 export default function StylistClientsPage() {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -111,6 +114,13 @@ export default function StylistClientsPage() {
             : Date.parse(b.lastVisit) - Date.parse(a.lastVisit),
       );
   }, [clients, query, sort]);
+
+  const selectedClient = clients.find((client) => client.id === selectedId);
+  const clientVisits = rows
+    .filter((row) => row.client?.id === selectedId)
+    .sort(
+      (a, b) => Date.parse(b.appointmentDate) - Date.parse(a.appointmentDate),
+    );
 
   const initials = (name: string) =>
     name
@@ -204,62 +214,101 @@ export default function StylistClientsPage() {
             body="Your assigned clients will appear here. Try another search."
           />
         ) : (
-          <div className="portal-table-scroll">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th>Client</th>
-                  <th>Bookings</th>
-                  <th>Latest scheduled visit</th>
-                  <th>Services</th>
-                  <th>Completed-service amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-purple/40 text-xs text-gold">
-                          {initials(c.name)}
-                        </div>
-                        <div>
-                          <strong>{c.name}</strong>
-                          <span className="mt-1 block text-xs text-muted">
-                            {c.email}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <strong>{c.visits}</strong>
-                      <span>assigned to you</span>
-                    </td>
-                    <td>
-                      <strong>{formatDate(c.lastVisit)}</strong>
-                    </td>
-                    <td>
-                      <div className="flex min-w-40 max-w-72 flex-wrap gap-1.5">
-                        {c.services.map((name) => (
-                          <span key={name} className="portal-pill">
-                            {name}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td>
-                      <strong className="text-gold">
-                        {formatPeso(c.totalSpent)}
-                      </strong>
-                      <span>Recorded completed amounts</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="workspace-client-cards">
+            {filtered.map((client) => (
+              <button
+                key={client.id}
+                type="button"
+                className="workspace-record-card workspace-client-card"
+                aria-label={"View client: " + client.name}
+                aria-haspopup="dialog"
+                onClick={() => setSelectedId(client.id)}
+              >
+                <span className="workspace-client-avatar">
+                  {initials(client.name)}
+                </span>
+                <span className="workspace-client-name">{client.name}</span>
+                <span className="workspace-client-email">{client.email}</span>
+                <span className="workspace-client-stats">
+                  <span>
+                    <strong>{client.visits}</strong> assigned bookings
+                  </span>
+                  <span>
+                    Latest scheduled visit
+                    <strong>{formatDate(client.lastVisit)}</strong>
+                  </span>
+                </span>
+                <span className="workspace-card-action">
+                  View client details{" "}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </span>
+              </button>
+            ))}
           </div>
         )}
       </section>
+      {selectedClient && (
+        <WorkspaceDetailDialog
+          key={selectedClient.id}
+          title={selectedClient.name}
+          eyebrow="Client information"
+          onClose={() => setSelectedId(null)}
+        >
+          <p className="workspace-client-contact">
+            <Mail size={16} aria-hidden="true" />
+            {selectedClient.email}
+          </p>
+          <div className="workspace-client-totals">
+            <div>
+              <span>Assigned bookings</span>
+              <strong>{selectedClient.visits}</strong>
+            </div>
+            <div>
+              <span>Completed-service amount</span>
+              <strong>{formatPeso(selectedClient.totalSpent)}</strong>
+            </div>
+            <div>
+              <span>Latest scheduled visit</span>
+              <strong>{formatDate(selectedClient.lastVisit)}</strong>
+            </div>
+          </div>
+          <h3 className="portal-section-title">Services</h3>
+          <div className="my-3 flex flex-wrap gap-2">
+            {selectedClient.services.map((service) => (
+              <span key={service} className="portal-pill">
+                {service}
+              </span>
+            ))}
+          </div>
+          <h3 className="portal-section-title mt-6">
+            Your appointment history with this client
+          </h3>
+          <p className="portal-help mt-2">
+            Only visits assigned to you are shown.
+          </p>
+          <ul className="workspace-client-history">
+            {clientVisits.map((visit) => (
+              <li key={visit.id}>
+                <div>
+                  <strong>{visit.serviceName}</strong>
+                  <span>
+                    {formatDate(visit.appointmentDate)} ·{" "}
+                    {formatTime(visit.appointmentDate)}
+                  </span>
+                </div>
+                <div>
+                  <StatusBadge status={visit.status} />
+                  <span>
+                    {visit.totalPrice === null
+                      ? "Price unconfirmed"
+                      : formatPeso(visit.totalPrice)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </WorkspaceDetailDialog>
+      )}
     </PortalWorkspace>
   );
 }

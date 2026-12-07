@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { businessRequest } from "@/lib/business/client";
 import { salonDay } from "@/lib/business/dates";
 import { revenueWindow } from "@/lib/business/revenue-periods";
@@ -64,26 +64,29 @@ export function CommissionReport({
   compact = false,
 }: Props) {
   const today = salonDay();
-  const [period, setPeriod] = useState<keyof typeof periods>("day"),
+  const [period, setPeriod] = useState<keyof typeof periods>(
+      scope === "stylist" ? "month" : "day",
+    ),
     [reference, setReference] = useState(today),
     [customFrom, setCustomFrom] = useState(today),
     [customTo, setCustomTo] = useState(today);
   const [stylist, setStylist] = useState(""),
     [serviceType, setServiceType] = useState(""),
     [paymentStatus, setPaymentStatus] = useState("");
-  const [applied, setApplied] = useState({
-    from: today,
+  const [applied, setApplied] = useState(() => ({
+    from: scope === "stylist" ? revenueWindow("month", today).from : today,
     to: today,
     stylistId: "",
     serviceType: "",
     paymentStatus: "",
-  });
+  }));
   const [report, setReport] = useState<any>(null),
     [roster, setRoster] = useState<any[]>([]),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(true),
     [revision, setRevision] = useState(0),
     [exporting, setExporting] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [pricing, setPricing] = useState<any>(null),
     [original, setOriginal] = useState(""),
     [discount, setDiscount] = useState(""),
@@ -148,7 +151,7 @@ export function CommissionReport({
         to: range.to,
         stylistId: scope === "admin" ? stylist : "",
         serviceType,
-        paymentStatus: financial ? paymentStatus : "",
+        paymentStatus: financial || scope === "stylist" ? paymentStatus : "",
       });
       setRevision((n) => n + 1);
     } catch (e) {
@@ -306,7 +309,6 @@ export function CommissionReport({
       : metricNames[key],
     Number(s?.[key] ?? 0),
   ]);
-  const primaryLabels = new Set([metricNames.totalSales, metricNames.collectedPayments, scope === "stylist" ? "My commission (30%)" : metricNames.commissions, metricNames.companyServiceShare]);
   async function pdf() {
     if (!report) return;
     setExporting(true);
@@ -372,9 +374,9 @@ export function CommissionReport({
   if (compact)
     return (
       <section className="portal-panel mb-6 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center justify-between">
           <h2 className="font-serif text-xl">Daily business totals</h2>
-          <a className="portal-button text-sm text-gold" href="/admin/finance">
+          <a className="text-sm text-gold underline" href="/admin/finance">
             Detailed financial report
           </a>
         </div>
@@ -408,8 +410,8 @@ export function CommissionReport({
       </section>
     );
   return (
-    <section className="portal-panel commission-workspace space-y-5 p-4 sm:p-6" aria-label={title}>
-      <div className="report-header">
+    <section className="portal-panel space-y-5 p-5" aria-label={title}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="portal-eyebrow">Daily view · Asia/Manila</p>
           <h2 className="font-serif text-2xl">{title}</h2>
@@ -418,7 +420,7 @@ export function CommissionReport({
             paid.
           </p>
         </div>
-        <div className="report-actions">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
             className="studio-secondary-button"
@@ -447,7 +449,7 @@ export function CommissionReport({
           </button>
         </div>
       </div>
-      <form className="report-filters" onSubmit={(event) => { event.preventDefault(); generate(); }}>
+      <div className="flex flex-wrap items-end gap-3">
         <label>
           Report period
           <select
@@ -528,7 +530,7 @@ export function CommissionReport({
             ))}
           </select>
         </label>
-        {financial && (
+        {(financial || scope === "stylist") && (
           <label>
             Payment status
             <select
@@ -544,11 +546,12 @@ export function CommissionReport({
         )}
         <button
           className="studio-primary-button"
-          type="submit"
+          type="button"
+          onClick={generate}
         >
           Generate report
         </button>
-      </form>
+      </div>
       {error && (
         <p role="alert" className="portal-alert">
           {error}{" "}
@@ -562,7 +565,7 @@ export function CommissionReport({
       ) : (
         report && (
           <>
-            <p className="report-metadata text-xs text-muted">{applied.from} — {applied.to} · Asia/Manila · {scope === "admin" ? selectedStaff : "My earnings"}</p>
+            <p className="text-xs text-muted">{metadata.join(" · ")}</p>
             {report.undatedLegacyServices > 0 && (
               <p role="status" className="text-sm text-warning">
                 {report.undatedLegacyServices} older completed service(s) have
@@ -570,11 +573,11 @@ export function CommissionReport({
                 reporting period.
               </p>
             )}
-            <div className="report-metrics">
-              {summaryRows.filter(([label]) => primaryLabels.has(String(label))).map(([label, value]) => (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {summaryRows.map(([label, value]) => (
                 <div
                   key={String(label)}
-                  className="report-metric"
+                  className="rounded border border-purple-light/15 p-3"
                 >
                   <p className="text-xs text-muted">{String(label)}</p>
                   <p className="mt-1 text-lg text-white">
@@ -589,32 +592,87 @@ export function CommissionReport({
                 </div>
               ))}
             </div>
-            <details className="report-additional-totals">
-              <summary>Additional totals and service counts</summary>
-            <div className="report-metrics report-metrics-secondary">
-              {summaryRows.filter(([label]) => !primaryLabels.has(String(label))).map(([label, value]) => (
-                <div
-                  key={String(label)}
-                  className="report-metric"
-                >
-                  <p className="text-xs text-muted">{String(label)}</p>
-                  <p className="mt-1 text-lg text-white">
-                    {counts.has(
-                      Object.keys(metricNames).find(
-                        (k) => metricNames[k] === label,
-                      ) ?? "",
-                    )
-                      ? String(value)
-                      : formatPeso(Number(value))}
-                  </p>
+            <p className="portal-help">Report preview · {report.dateBasis}</p>
+            {scope === "stylist" && (
+              <section
+                className="earnings-history-panel"
+                aria-labelledby="earnings-history-title"
+              >
+                <div className="earnings-history-heading">
+                  <div>
+                    <p className="portal-eyebrow">Completed work</p>
+                    <h3 id="earnings-history-title">
+                      My service and earnings history
+                    </h3>
+                    <p>
+                      Choose any service to review its full date, client, sales,
+                      and commission details. The list follows the selected
+                      date, category, and payment filters.
+                    </p>
+                  </div>
+                  <span className="portal-pill">
+                    {report.sales?.length ?? 0} services
+                  </span>
                 </div>
+                {report.sales?.length ? (
+                  <div className="earnings-history-list">
+                    {report.sales.map((r: any) => {
+                      return (
+                        <button
+                          type="button"
+                          key={r.appointmentId}
+                          onClick={() => setSelectedTransaction(r)}
+                          className="earnings-history-row"
+                        >
+                          <span className="earnings-history-date">
+                            {date(r.serviceDate)}
+                          </span>
+                          <span className="earnings-history-service">
+                            <strong>{r.serviceName}</strong>
+                            <small>
+                              {r.clientName} · {r.paymentStatus}
+                              {r.hasCommission
+                                ? ` · Commission earned ${date(r.earnedAt)}`
+                                : " · No commission recorded"}
+                            </small>
+                          </span>
+                          <span className="earnings-history-amount">
+                            <strong>
+                              {r.finalAmount === null
+                                ? "Price unconfirmed"
+                                : formatPeso(r.finalAmount)}
+                            </strong>
+                            <small>
+                              {r.hasCommission
+                                ? `Commission ${formatPeso(r.commissionAmount)}`
+                                : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
+                            </small>
+                          </span>
+                          <span aria-hidden="true" className="text-gold">
+                            View details ↗
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="portal-empty">
+                    No completed services match this period and these filters.
+                  </p>
+                )}
+              </section>
+            )}
+            {tables
+              .filter(
+                (table) =>
+                  !(
+                    scope === "stylist" &&
+                    table.title === "Eligible service transactions"
+                  ),
+              )
+              .map((table) => (
+                <ReportPreview key={table.title} table={table} />
               ))}
-            </div>
-            </details>
-            <details className="report-additional-totals"><summary>How these totals are calculated</summary><p className="portal-help">{metadata.join(" · ")}</p></details>
-            {tables.map((table) => (
-              <ReportPreview key={table.title} table={table} />
-            ))}
             {financial && (
               <>
                 <h3 className="font-serif text-lg">
@@ -707,13 +765,137 @@ export function CommissionReport({
           </>
         )
       )}
+      {selectedTransaction && (
+        <EarningDetailDialog
+          transaction={selectedTransaction}
+          onClose={() => setSelectedTransaction(null)}
+        />
+      )}
     </section>
+  );
+}
+function EarningDetailDialog({
+  transaction: r,
+  onClose,
+}: {
+  transaction: any;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="earning-detail-dialog"
+      aria-labelledby="earning-detail-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) ref.current?.close();
+      }}
+    >
+      <div className="appointment-detail-head">
+        <div>
+          <p className="portal-eyebrow">Service history</p>
+          <h2 id="earning-detail-title">{r.serviceName}</h2>
+        </div>
+        <button
+          type="button"
+          aria-label="Close details"
+          onClick={() => ref.current?.close()}
+        >
+          ×
+        </button>
+      </div>
+      <div className="appointment-detail-body">
+        <p className="portal-help">
+          Completed service, payment, and commission details
+        </p>
+        <dl className="earning-detail-grid">
+          <div>
+            <dt>Service date</dt>
+            <dd>{date(r.serviceDate)}</dd>
+          </div>
+          <div>
+            <dt>Client</dt>
+            <dd>{r.clientName || "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Service total</dt>
+            <dd>
+              {r.finalAmount === null
+                ? "Price unconfirmed"
+                : formatPeso(r.finalAmount)}
+            </dd>
+          </div>
+          <div>
+            <dt>Payment status</dt>
+            <dd>{r.paymentStatus}</dd>
+          </div>
+          <div>
+            <dt>Paid to date</dt>
+            <dd>{formatPeso(r.paidAmount)}</dd>
+          </div>
+          <div>
+            <dt>Outstanding balance</dt>
+            <dd>
+              {r.outstandingAmount === null
+                ? "Not priced"
+                : formatPeso(r.outstandingAmount)}
+            </dd>
+          </div>
+          {Number(r.discountAmount) > 0 && (
+            <div>
+              <dt>Recorded discount</dt>
+              <dd>{formatPeso(r.discountAmount)}</dd>
+            </div>
+          )}
+          {r.hasCommission && (
+            <>
+              <div>
+                <dt>Commission earned</dt>
+                <dd>{date(r.earnedAt)}</dd>
+              </div>
+              <div>
+                <dt>Paid eligible sales</dt>
+                <dd>{formatPeso(r.eligibleAmount)}</dd>
+              </div>
+              <div>
+                <dt>Your commission · 30%</dt>
+                <dd className="text-gold">{formatPeso(r.commissionAmount)}</dd>
+              </div>
+            </>
+          )}
+        </dl>
+        <p className="portal-help">
+          Commission is calculated after the service is complete and fully paid.
+          Services with an outstanding balance remain in your service history;
+          their commission becomes eligible when fully paid.
+        </p>
+        <p className="portal-help">Appointment reference: {r.appointmentId}</p>
+      </div>
+      <div className="appointment-detail-actions">
+        <button
+          type="button"
+          className="portal-button"
+          onClick={() => ref.current?.close()}
+        >
+          Done
+        </button>
+      </div>
+    </dialog>
   );
 }
 function ReportPreview({ table }: { table: ReportTable }) {
   return (
-    <details className="report-section" open={table.title === "Eligible service transactions" || table.title === "Totals for each stylist"}>
-      <summary><h3>{table.title}</h3><span>{table.rows.length} records</span></summary>
+    <section className="space-y-2">
+      <h3 className="font-serif text-lg">{table.title}</h3>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
@@ -750,6 +932,6 @@ function ReportPreview({ table }: { table: ReportTable }) {
           No records for this period and these filters.
         </p>
       )}
-    </details>
+    </section>
   );
 }

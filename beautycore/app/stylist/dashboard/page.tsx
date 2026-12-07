@@ -122,7 +122,7 @@ export default function StylistDashboard() {
   const firstName = user?.name?.split(" ")[0] ?? "";
 
   return (
-    <PortalWorkspace>
+    <PortalWorkspace className="stylist-dashboard-workspace">
       {error && (
         <p role="alert" className="mb-4 text-sm text-error">
           {error}

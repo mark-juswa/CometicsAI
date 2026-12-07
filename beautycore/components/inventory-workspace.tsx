@@ -334,7 +334,9 @@ export function InventoryWorkspace({
     refresh();
   };
   return (
-    <div className="space-y-6">
+    <div
+      className={`inventory-workspace space-y-6 ${readOnly ? "inventory-workspace-readonly" : "inventory-workspace-admin"}`}
+    >
       <PageHeader
         title={readOnly ? "Salon Supplies" : "Inventory & Supplies"}
         subtitle="Service supplies, reusable equipment, stock movements and replenishment."

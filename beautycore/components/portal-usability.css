@@ -1,0 +1,497 @@
+.service-category-nav button:hover:not([aria-pressed="true"]) {
+  background: #241632;
+  color: #fff;
+}
+.service-reference-layout > section > .grid .portal-panel {
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+.service-reference-layout > section > .grid .portal-panel:hover {
+  transform: translateY(-2px);
+  border-color: #b8904e66;
+}
+.service-reference-layout .portal-inset li {
+  min-height: 42px;
+}
+.service-reference-layout .portal-inset li > span:first-child {
+  max-width: 70%;
+}
+.service-reference-layout .portal-inset li > span:last-child {
+  text-align: center;
+  min-width: 74px;
+}
+.service-reference-layout input[type="search"] {
+  min-height: 48px !important;
+}
+.service-category-nav button:focus-visible {
+  outline: 2px solid #eab308;
+  outline-offset: 2px;
+}
+
+.finance-workspace .portal-hero {
+  background:
+    radial-gradient(ellipse at 90% 15%, #664a2630, transparent 38%),
+    linear-gradient(115deg, #302040, #1a102b 75%);
+}
+.finance-workspace .finance-navigation button {
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+}
+.finance-workspace .finance-navigation button:hover {
+  transform: translateY(-2px);
+  border-color: #b8904e88;
+  background: #29183b;
+}
+.finance-workspace .finance-navigation button[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 1px #d1a85a38,
+    0 10px 25px #09041044;
+}
+.finance-workspace details > summary {
+  cursor: pointer;
+  padding: 14px 18px;
+  border: 1px solid var(--portal-line);
+  border-radius: 10px;
+  background: #1d102d;
+  color: #e7d7a8;
+}
+.finance-workspace details[open] > summary {
+  border-radius: 10px 10px 0 0;
+}
+.finance-workspace .business-panel {
+  box-shadow: 0 14px 36px #09041030;
+}
+.finance-workspace table {
+  min-width: 720px;
+}
+.earnings-history-panel {
+  border: 1px solid var(--portal-line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(145deg, #20132f, #180d26);
+}
+.earnings-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--portal-line);
+}
+.earnings-history-heading h3 {
+  color: #fff;
+  font:
+    24px Georgia,
+    serif;
+}
+.earnings-history-heading p:not(.portal-eyebrow) {
+  margin-top: 6px;
+  color: #ab95be;
+  font-size: 12px;
+}
+.earnings-history-row {
+  width: 100%;
+  min-height: 76px;
+  display: grid;
+  grid-template-columns:
+    minmax(140px, 0.8fr) minmax(180px, 1.5fr) minmax(165px, 1fr)
+    auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+  text-align: left;
+  border-bottom: 1px solid var(--portal-line);
+  background: transparent;
+  transition: background 0.16s ease;
+}
+.earnings-history-row:last-child {
+  border-bottom: 0;
+}
+.earnings-history-row:hover {
+  background: #34214788;
+}
+.earnings-history-date {
+  color: #d5c3e0;
+  font-size: 12px;
+}
+.earnings-history-service strong,
+.earnings-history-amount strong {
+  display: block;
+  color: #fff;
+  font-size: 13px;
+}
+.earnings-history-service small,
+.earnings-history-amount small {
+  display: block;
+  margin-top: 4px;
+  color: #a891bc;
+  font-size: 11px;
+}
+.earnings-history-amount {
+  text-align: right;
+}
+.earnings-history-row > span:last-child {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.appointment-filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(120px, 1fr)) auto;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--portal-line);
+  border-radius: 14px;
+  background: #180d26;
+}
+.appointment-filter-reset {
+  align-self: end;
+}
+.appointment-filters label {
+  display: block;
+  color: #ad97c0;
+  font-size: 11px;
+}
+.appointment-filters label input,
+.appointment-filters label select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.appointment-search {
+  position: relative;
+}
+.appointment-search svg {
+  position: absolute;
+  left: 13px;
+  top: 19px;
+  color: #ac94be;
+}
+.appointment-search input {
+  padding-left: 38px !important;
+}
+.appointment-summary-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--portal-line);
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    transform 0.18s ease;
+}
+.appointment-summary-card:hover {
+  border-color: #b8904e88;
+  background: #211332;
+  transform: translateY(-1px);
+}
+.appointment-summary-open {
+  display: flex;
+  flex: 1 1 420px;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 2px;
+  text-align: left;
+}
+.appointment-summary-open > span:first-child {
+  display: block;
+  min-width: 0;
+}
+.appointment-summary-open strong {
+  display: block;
+}
+.appointment-open-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  color: #e4c577;
+  font-size: 11px;
+}
+.appointment-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid #eb57574d;
+  border-radius: 8px;
+  background: #eb575710;
+  color: #f78b8b;
+  font-size: 11px;
+}
+.appointment-cancel:hover:not(:disabled) {
+  background: #eb575724;
+}
+.appointment-detail-dialog,
+.earning-detail-dialog {
+  width: min(680px, calc(100vw - 28px));
+  max-height: min(86vh, 820px);
+  padding: 0;
+  overflow: auto;
+  color: #fff;
+  border: 1px solid #b8904e66;
+  border-radius: 18px;
+  background: #180d26;
+  box-shadow: 0 24px 90px #000a;
+}
+.appointment-detail-dialog::backdrop,
+.earning-detail-dialog::backdrop {
+  background: #08040dbb;
+  backdrop-filter: blur(4px);
+}
+.appointment-detail-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--portal-line);
+  background: linear-gradient(110deg, #2a1a3b, #180d26);
+}
+.appointment-detail-head h2 {
+  font:
+    26px Georgia,
+    serif;
+  color: #fff;
+}
+.appointment-detail-head .portal-eyebrow {
+  margin-bottom: 6px !important;
+}
+.appointment-detail-head > button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--portal-line);
+  border-radius: 50%;
+  color: #d8c8e2;
+  font-size: 24px;
+  line-height: 1;
+}
+.appointment-detail-body {
+  display: grid;
+  gap: 20px;
+  padding: 24px 26px;
+}
+.appointment-detail-grid,
+.earning-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.appointment-detail-grid > div,
+.earning-detail-grid > div {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--portal-line);
+  border-radius: 11px;
+  background: #211431;
+}
+.appointment-detail-grid span,
+.earning-detail-grid dt {
+  display: block;
+  margin-bottom: 6px;
+  color: #aa94bb;
+  font-size: 11px;
+}
+.appointment-detail-grid strong,
+.earning-detail-grid dd {
+  color: #fff;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.appointment-detail-body section h3 {
+  color: #e4c577;
+  font:
+    18px Georgia,
+    serif;
+}
+.appointment-detail-body section p {
+  margin-top: 8px;
+  color: #cab7d8;
+  font-size: 13px;
+}
+.appointment-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 26px;
+  border-top: 1px solid var(--portal-line);
+}
+.earning-detail-grid {
+  margin: 6px 0;
+}
+.inventory-workspace .portal-alert,
+.inventory-workspace .portal-notice {
+  border-radius: 12px;
+}
+.inventory-workspace .portal-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border: 1px solid var(--portal-line);
+  border-radius: 12px;
+  background: #160b24f2;
+  backdrop-filter: blur(12px);
+}
+.inventory-workspace .portal-tabs button {
+  padding: 10px 14px;
+  text-transform: capitalize;
+}
+.inventory-workspace .portal-panel {
+  border-radius: 16px;
+  box-shadow: 0 10px 26px #09041026;
+}
+.inventory-workspace-admin > .grid > .portal-panel {
+  min-height: 88px;
+  padding: 16px 18px;
+  background: linear-gradient(145deg, #241535, #180d26);
+}
+.inventory-workspace-admin > .grid > .portal-panel p:last-child {
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-workspace .portal-panel h2 {
+  line-height: 1.3;
+}
+.inventory-workspace .portal-panel table {
+  min-width: 760px;
+}
+.work-availability-panel {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 95% 0%, #d6ad4b10, transparent 34%),
+    linear-gradient(135deg, #21132f, #180d26) !important;
+  box-shadow: 0 12px 32px #0904102c;
+}
+.work-availability-panel > div:first-child {
+  align-items: flex-start;
+}
+.work-availability-panel fieldset > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  list-style: none;
+}
+.work-availability-panel fieldset > details > summary::-webkit-details-marker {
+  display: none;
+}
+.work-availability-panel fieldset > details > summary::after {
+  content: "＋";
+  color: #e4c577;
+  font-size: 18px;
+}
+.work-availability-panel fieldset > details[open] > summary::after {
+  content: "−";
+}
+.work-availability-panel fieldset > details[open] {
+  border-color: #b8904e66;
+  background: #180d26;
+}
+.work-availability-panel input[type="checkbox"] {
+  accent-color: #eab308;
+  width: 18px;
+  height: 18px;
+}
+.work-availability-panel input[type="time"] {
+  margin-top: 5px;
+}
+.work-availability-panel button[role="switch"] {
+  box-shadow: 0 0 0 4px #ffffff05;
+}
+.stylist-dashboard-workspace > .portal-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 20%, #d2a94f18, transparent 34%),
+    linear-gradient(115deg, #302040, #1a102b 75%);
+}
+.stylist-dashboard-workspace > .portal-hero::after {
+  content: "";
+  position: absolute;
+  right: 7%;
+  bottom: -75px;
+  width: 200px;
+  height: 200px;
+  border: 1px solid #d1a85a20;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 24px #d1a85a08,
+    0 0 0 48px #d1a85a05;
+  pointer-events: none;
+}
+.stylist-dashboard-workspace > .portal-metrics .portal-metric {
+  min-height: 145px;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+.stylist-dashboard-workspace > .portal-metrics .portal-metric:hover {
+  transform: translateY(-2px);
+  border-color: #b8904e66;
+}
+.stylist-dashboard-workspace .grid > .rounded-sm {
+  border-radius: 12px;
+}
+.stylist-dashboard-workspace .grid > section,
+.stylist-dashboard-workspace .grid > div > section {
+  min-width: 0;
+}
+
+@container (max-width: 650px) {
+  .appointment-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .appointment-search {
+    grid-column: 1/-1;
+  }
+  .earnings-history-row {
+    grid-template-columns: 1fr auto;
+    gap: 8px 14px;
+    padding: 16px;
+  }
+  .earnings-history-service {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .earnings-history-amount {
+    text-align: left;
+  }
+  .earnings-history-row > span:last-child {
+    justify-self: end;
+  }
+  .appointment-summary-open {
+    flex-basis: 100%;
+  }
+  .appointment-cancel {
+    margin-left: auto;
+  }
+  .appointment-detail-head,
+  .appointment-detail-body,
+  .appointment-detail-actions {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .appointment-detail-grid,
+  .earning-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .work-availability-panel {
+    padding: 18px !important;
+  }
+  .work-availability-panel > div:first-child {
+    align-items: stretch;
+  }
+  .work-availability-panel button[role="switch"] {
+    justify-content: center;
+    width: 100%;
+}

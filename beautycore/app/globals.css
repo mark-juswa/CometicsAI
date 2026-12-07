@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./form-controls.css";
 @import "../components/portal-workspace.css";
+@import "../components/portal-usability.css";
 @import "../components/booking-notifications.css";
 
 @layer components {

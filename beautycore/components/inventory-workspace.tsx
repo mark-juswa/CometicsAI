@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { businessRequest } from "../lib/business/client";
 import { stockQuantityStep } from "../lib/business/stock-quantity";
 import { salonDay } from "../lib/business/dates";
@@ -97,6 +97,53 @@ const kinds = [
   "damaged",
   "expired",
   "initial_stock",
+];
+const transactionHelp = [
+  {
+    kind: "stock_in",
+    title: "Stock in — receive products",
+    meaning:
+      "Adds newly received stock as a new batch. Enter the quantity received, not the new total.",
+    example: "100 pieces + 20 received = 120 pieces.",
+  },
+  {
+    kind: "stock_out",
+    title: "Stock out — withdraw products",
+    meaning:
+      "Removes the quantity entered from the selected batch, such as supplies taken out for another purpose. Service completion already records consumed products automatically.",
+    example: "100 pieces − 1 withdrawn = 99 pieces.",
+  },
+  {
+    kind: "adjustment",
+    title: "Adjustment — correct a physical count",
+    meaning:
+      "Sets the product's total recorded stock to the actual quantity you counted. Enter the new total, not the difference. The selected batch absorbs the change; other batches keep their balances.",
+    example:
+      "If recorded stock is 99.999 pieces but the actual count is 99, enter 99 in Adjusted physical quantity.",
+  },
+  {
+    kind: "correction",
+    title: "Correction — fix recorded service usage",
+    meaning:
+      "Links a stock change to a completed appointment. Choose Return to stock if too much was deducted, or Additional consumption if too little was deducted. A completed appointment and explanation are required.",
+    example:
+      "If 3 pieces were deducted but only 2 were used, return 1 piece to stock.",
+  },
+  {
+    kind: "damaged",
+    title: "Damaged — remove damaged stock",
+    meaning:
+      "Deducts products physically removed because they are broken, spilled or otherwise damaged. Select their batch and enter the quantity removed.",
+    example: "100 pieces − 2 damaged pieces = 98 pieces.",
+  },
+  {
+    kind: "expired",
+    title: "Expired — remove expired stock",
+    meaning:
+      "Records physical removal of expired products from a batch. Expired stock is already excluded from usable stock; this transaction updates the physical count when it is disposed of.",
+    example:
+      "10 expired pieces disposed of reduces that batch's physical stock by 10.",
+  },
 ];
 const caption = (s: string) => s.replaceAll("_", " "),
   money = (v: number | null | undefined) =>
@@ -1536,6 +1583,8 @@ function MovementForm({
   requiresExpiration: boolean;
   onSaved: (s: string) => void;
 }) {
+  const [showHelp, setShowHelp] = useState(false);
+  const helpId = useId();
   const [kind, setKind] = useState("stock_in"),
     [quantity, setQuantity] = useState(""),
     [adjusted, setAdjusted] = useState(String(item.currentStock)),
@@ -1667,6 +1716,64 @@ function MovementForm({
           {Number(item.currentStock)} {item.unit}
         </strong>
       </p>
+      <div className="mb-4">
+        <button
+          type="button"
+          className="portal-button"
+          aria-expanded={showHelp}
+          aria-controls={helpId}
+          onClick={() => setShowHelp((open) => !open)}
+        >
+          How this works
+          <span aria-hidden="true">{showHelp ? "−" : "+"}</span>
+        </button>
+        <section
+          id={helpId}
+          hidden={!showHelp}
+          aria-labelledby={`${helpId}-title`}
+          className="mt-3 rounded-xl border border-[#dfd1e4] bg-[#f3ebf6] p-4 text-[#4b1d52]"
+        >
+          <h3 id={`${helpId}-title`} className="font-serif text-lg">
+            Transaction types explained
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-[#594c5d]">
+            Choose the type that matches why stock is changing. Quantities use
+            the product's stock unit. Select a physical batch for withdrawals,
+            adjustments and corrections, and explain the change in Reason.
+          </p>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            {transactionHelp.map((help) => (
+              <div
+                key={help.kind}
+                className={`rounded-lg border p-3 ${kind === help.kind ? "border-[#8c5b96] bg-[#e5d8ec]" : "border-[#dfd1e4] bg-[#faf8f5]"}`}
+              >
+                <dt className="text-sm font-semibold">
+                  {help.title}
+                  {kind === help.kind && (
+                    <span className="ml-2 text-xs font-normal">(Selected)</span>
+                  )}
+                </dt>
+                <dd className="mt-2 text-xs leading-relaxed text-[#594c5d]">
+                  {help.meaning}
+                  <p className="mt-2 font-medium text-[#4b1d52]">
+                    Example: {help.example}
+                  </p>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs leading-relaxed text-[#594c5d]">
+            <strong>Automatic history entries:</strong> Initial stock is
+            recorded when opening stock is added to a new product. Service
+            consumption is recorded when a completed service deducts its
+            products. Avoid entering the same service usage again as Stock out.
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-[#594c5d]">
+            Stock changes are saved only when you click Confirm transaction.
+            Each saved change keeps its own history entry.
+          </p>
+        </section>
+      </div>
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
         <Select
           label="Transaction type"

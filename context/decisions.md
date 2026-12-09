@@ -1,5 +1,9 @@
 # Decision history
 
+## Stock transaction help, 9 December 2026
+
+CONFIRMED: explain transaction types inside the existing stock card through a How this works toggle. Show examples, distinguish a new total count from a quantity being added/removed, and explain that service usage is already recorded automatically on completion.
+
 ## Booking specialties and count-based inventory units, 9 December 2026
 
 CONFIRMED: the booking dropdown must use the chosen catalog service's saved specialty and availability. Nail services list nail-qualified aestheticians; the same applies to every other service type. Whole stock units use integer quantities, so 100 pieces minus 1 is exactly 99. Preserve measured volume/mass fractions. Do not guess corrections to historical consumption; retain its original ledger and use recorded physical stock adjustments for earlier fractional count balances.

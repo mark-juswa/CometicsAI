@@ -175,9 +175,13 @@
   background-image: none;
 }
 .dashboard-theme .portal-panel-heading { background-color: #f3ebf6; }
+.dashboard-theme .portal-metric {
+  background-color: var(--portal-plum);
+  color: var(--portal-ivory);
+}
 .dashboard-theme .portal-metric p,
-.dashboard-theme .portal-metric > span { color: #594c5d; }
-.dashboard-theme .portal-metric strong { color: var(--portal-plum); }
+.dashboard-theme .portal-metric > span { color: #f1e8f2; }
+.dashboard-theme .portal-metric strong { color: var(--portal-ivory); }
 .dashboard-theme .portal-workspace .lookbook-feature { background-color: var(--portal-plum-deep); background-image: none; color: #f6f1e7; }
 .dashboard-theme .portal-workspace .history-card h2 { color: var(--portal-plum); }
 .dashboard-theme .portal-workspace .service-category-nav button,

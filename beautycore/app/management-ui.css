@@ -46,12 +46,28 @@
   background-image: none;
   box-shadow: 0 2px 5px #38263d03;
 }
+.management-portal .portal-metric {
+  background-color: #4b1d52;
+  color: #faf8f5;
+}
 .management-portal :is(.portal-panel, .management-card) h2 { line-height: 1.35; }
 .management-portal .portal-metrics { gap: 16px; margin-bottom: 24px; }
 .management-portal .portal-metric { padding: 22px; }
-.management-portal .portal-metric strong { color: #3f2448; font-size: 30px; }
+.management-portal .portal-metric strong { color: #faf8f5; font-size: 30px; }
+.management-portal .portal-metric p,
+.management-portal .portal-metric > span { color: #f1e8f2; }
 .management-portal .portal-metric-icon { color: #80628a; }
 .management-portal .portal-metric > p { letter-spacing: .06em; }
+.management-portal .inventory-workspace-admin > .grid > .inventory-summary-card {
+  background: #4b1d52;
+  color: #faf8f5;
+}
+.management-portal .inventory-summary-card .inventory-summary-label {
+  color: #f1e8f2 !important;
+}
+.management-portal .inventory-summary-card .inventory-summary-value {
+  color: #faf8f5 !important;
+}
 .management-portal :is(.portal-help, .portal-panel-heading p) { color: var(--portal-muted); font-size: 12px; line-height: 1.7; }
 .management-portal label { font-size: 12px; font-weight: 500; color: #594c60; }
 .management-portal :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {

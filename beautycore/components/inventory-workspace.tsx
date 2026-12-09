@@ -398,9 +398,9 @@ export function InventoryWorkspace({
               ["Expired", stats.expired],
               ["Expiring soon", stats.expiring],
             ].map(([name, value]) => (
-              <div key={String(name)} className="portal-panel p-4">
-                <p className="text-xs text-muted">{name}</p>
-                <p className="mt-2 text-2xl text-white">{value}</p>
+              <div key={String(name)} className="portal-panel inventory-summary-card p-4">
+                <p className="text-xs text-muted inventory-summary-label">{name}</p>
+                <p className="mt-2 text-2xl text-white inventory-summary-value">{value}</p>
               </div>
             ))}
           </div>

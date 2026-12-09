@@ -77,8 +77,8 @@ export function DailyServices() {
     <section className="business-panel" aria-labelledby="daily-services-title">
       <h2 id="daily-services-title">Daily Services by Aesthetician</h2>
       <p className="mb-4 text-sm text-secondary">
-        Scheduled service dates in Philippine time (Asia/Manila). Amounts are recorded
-        completed-service values, not payments received.
+        Scheduled service dates follow the salon's local calendar. Amounts are
+        recorded completed-service values, not payments received.
       </p>
       <div className="business-filters">
         <label>

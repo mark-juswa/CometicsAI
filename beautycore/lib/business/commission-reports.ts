@@ -103,7 +103,7 @@ export async function commissionReportApi(
       coalesce((SELECT json_agg(x ORDER BY x."serviceDate",x."appointmentId") FROM sales x),'[]'::json) AS sales,
       coalesce((SELECT json_agg(x ORDER BY x."earnedAt",x."appointmentId") FROM earnings x),'[]'::json) AS transactions,
       coalesce((SELECT json_agg(x ORDER BY x."receivedAt",x.id) FROM receipts x),'[]'::json) AS payments,
-      coalesce((SELECT json_agg(x ORDER BY x.name,x.id) FROM (SELECT id,name,is_active AS "isActive" FROM users WHERE role='stylist' AND ($3::uuid IS NULL OR id=$3)) x),'[]'::json) AS roster,
+      coalesce((SELECT json_agg(x ORDER BY x.name,x.id) FROM (SELECT u.id,u.name,u.is_active AS "isActive",coalesce((SELECT json_agg(ss.service_type ORDER BY ss.service_type) FROM stylist_specialties ss WHERE ss.stylist_id=u.id),'[]'::json) AS specialties FROM users u WHERE u.role='stylist' AND ($3::uuid IS NULL OR u.id=$3)) x),'[]'::json) AS roster,
       (SELECT count(*)::int FROM appointments WHERE status='completed' AND completed_at IS NULL AND ($3::uuid IS NULL OR stylist_id=$3) AND ($4::text IS NULL OR service_type=$4)) AS "undatedLegacyServices"`,
       [from, to, stylistId, serviceType, paymentStatus],
     );
@@ -184,7 +184,7 @@ export async function commissionReportApi(
       stylistOptions: scope === "admin" ? roster : [],
       undatedLegacyServices: Number(snapshot.undatedLegacyServices),
       dateBasis:
-        "Sales: actual completion date. Commissions: eligibility date after completion and full payment. Receipts: actual payment date. All dates use Asia/Manila.",
+        "Sales use the actual completion date. Commissions use the eligibility date after completion and full payment. Receipts use the actual payment date.",
       amountBasis:
         "Company service share is paid eligible service sales less staff commissions, before business expenses. It is not net profit.",
     });

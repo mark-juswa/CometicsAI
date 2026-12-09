@@ -58,6 +58,14 @@ const counts = new Set([
   "unpricedServices",
   "unpaidServices",
 ]);
+const serviceCategories = [
+  "hair",
+  "nail",
+  "makeup",
+  "treatment",
+  "aesthetic",
+  "massage",
+];
 export function CommissionReport({
   scope,
   financial = false,
@@ -138,12 +146,27 @@ export function CommissionReport({
       : financial
         ? "Daily financial and sales report"
         : "Aesthetician commission report";
+  let selectedCoverage = "";
+  try {
+    const range =
+      period === "custom"
+        ? { from: customFrom, to: customTo }
+        : revenueWindow(period, reference);
+    selectedCoverage =
+      range.from && range.to && range.from <= range.to
+        ? `${range.from} — ${range.to}`
+        : "";
+  } catch {
+    selectedCoverage = "";
+  }
   function generate() {
     try {
       const range =
         period === "custom"
           ? { from: customFrom, to: customTo }
           : revenueWindow(period, reference);
+      if (!range.from || !range.to)
+        throw Error("Choose both a start date and an end date.");
       if (range.from > range.to)
         throw Error("End date must follow the start date.");
       setApplied({
@@ -214,7 +237,7 @@ export function CommissionReport({
     ]),
   };
   const daily: ReportTable = {
-    title: "Daily totals · Asia/Manila",
+    title: "Daily totals",
     columns: [
       "Date",
       "Completed services",
@@ -296,8 +319,16 @@ export function CommissionReport({
   ];
   const selectedStaff =
     roster.find((r) => r.id === applied.stylistId)?.name ?? "All stylists";
+  const selectedStylist = roster.find((r) => r.id === stylist);
+  const categoryOptions = stylist
+    ? (selectedStylist?.specialties ?? []).filter((value: string) =>
+        serviceCategories.includes(value),
+      )
+    : serviceCategories;
+  const showSelectedServiceHistory =
+    scope === "stylist" || (scope === "admin" && !!applied.stylistId);
   const metadata = [
-    `Period: ${applied.from} through ${applied.to} (Asia/Manila)`,
+    `Date coverage: ${applied.from} through ${applied.to}`,
     `Stylist: ${scope === "admin" ? selectedStaff : "My account"} · Category: ${applied.serviceType || "All"} · Payment: ${applied.paymentStatus || "All"}`,
     `Generated: ${date(report?.generatedAt)}`,
     report?.dateBasis ?? "",
@@ -381,7 +412,7 @@ export function CommissionReport({
           </a>
         </div>
         <p className="portal-help">
-          {today} · Asia/Manila · Company share is before business expenses.
+          {today} · Company share is before business expenses.
         </p>
         {loading ? (
           <Skeleton className="h-28 w-full" />
@@ -413,7 +444,7 @@ export function CommissionReport({
     <section className="portal-panel space-y-5 p-5" aria-label={title}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="portal-eyebrow">Daily view · Asia/Manila</p>
+          <p className="portal-eyebrow">Daily view</p>
           <h2 className="font-serif text-2xl">{title}</h2>
           <p className="portal-help">
             Stylist commission is 30% once a service is completed and fully
@@ -469,7 +500,9 @@ export function CommissionReport({
               From
               <input
                 type="date"
+                required
                 value={customFrom}
+                max={customTo}
                 onChange={(e) => setCustomFrom(e.target.value)}
               />
             </label>
@@ -477,7 +510,9 @@ export function CommissionReport({
               To
               <input
                 type="date"
+                required
                 value={customTo}
+                min={customFrom}
                 onChange={(e) => setCustomTo(e.target.value)}
               />
             </label>
@@ -497,7 +532,19 @@ export function CommissionReport({
             Stylist
             <select
               value={stylist}
-              onChange={(e) => setStylist(e.target.value)}
+              onChange={(e) => {
+                const nextStylist = e.target.value;
+                const specialties =
+                  roster.find((r) => r.id === nextStylist)?.specialties ?? [];
+                setStylist(nextStylist);
+                if (
+                  !specialties.includes(serviceType) ||
+                  specialties.length === 1
+                )
+                  setServiceType(
+                    specialties.length === 1 ? specialties[0] : "",
+                  );
+              }}
             >
               <option value="">All stylists</option>
               {roster.map((r) => (
@@ -516,14 +563,7 @@ export function CommissionReport({
             onChange={(e) => setServiceType(e.target.value)}
           >
             <option value="">All categories</option>
-            {[
-              "hair",
-              "nail",
-              "makeup",
-              "treatment",
-              "aesthetic",
-              "massage",
-            ].map((v) => (
+            {categoryOptions.map((v: string) => (
               <option key={v} value={v}>
                 {v}
               </option>
@@ -551,6 +591,11 @@ export function CommissionReport({
         >
           Generate report
         </button>
+        <p className="portal-help basis-full" aria-live="polite">
+          Selected date coverage: {selectedCoverage || "Choose a valid date range"}.
+          Both end dates are included. Generate the report to refresh the
+          service history and totals.
+        </p>
       </div>
       {error && (
         <p role="alert" className="portal-alert">
@@ -593,7 +638,7 @@ export function CommissionReport({
               ))}
             </div>
             <p className="portal-help">Report preview · {report.dateBasis}</p>
-            {scope === "stylist" && (
+            {showSelectedServiceHistory && (
               <section
                 className="earnings-history-panel"
                 aria-labelledby="earnings-history-title"
@@ -602,12 +647,14 @@ export function CommissionReport({
                   <div>
                     <p className="portal-eyebrow">Completed work</p>
                     <h3 id="earnings-history-title">
-                      My service and earnings history
+                      {scope === "stylist"
+                        ? "My service and earnings history"
+                        : `Service and earnings history · ${selectedStaff}`}
                     </h3>
                     <p>
-                      Choose any service to review its full date, client, sales,
-                      and commission details. The list follows the selected
-                      date, category, and payment filters.
+                      Choose a service to review its date, client, sales, and
+                      commission details. This list follows the selected date,
+                      aesthetician, category, and payment filters.
                     </p>
                   </div>
                   <span className="portal-pill">
@@ -630,7 +677,9 @@ export function CommissionReport({
                           <span className="earnings-history-service">
                             <strong>{r.serviceName}</strong>
                             <small>
-                              {r.clientName} · {r.paymentStatus}
+                              {r.clientName}
+                              {scope === "admin" && ` · ${r.stylistName}`}
+                              {` · ${r.paymentStatus}`}
                               {r.hasCommission
                                 ? ` · Commission earned ${date(r.earnedAt)}`
                                 : " · No commission recorded"}
@@ -666,7 +715,7 @@ export function CommissionReport({
               .filter(
                 (table) =>
                   !(
-                    scope === "stylist" &&
+                    showSelectedServiceHistory &&
                     table.title === "Eligible service transactions"
                   ),
               )
@@ -827,6 +876,14 @@ function EarningDetailDialog({
             <dd>{r.clientName || "Not recorded"}</dd>
           </div>
           <div>
+            <dt>Aesthetician</dt>
+            <dd>{r.stylistName || "Unassigned"}</dd>
+          </div>
+          <div>
+            <dt>Service category</dt>
+            <dd>{r.serviceType || "Not recorded"}</dd>
+          </div>
+          <div>
             <dt>Service total</dt>
             <dd>
               {r.finalAmount === null
@@ -867,7 +924,11 @@ function EarningDetailDialog({
                 <dd>{formatPeso(r.eligibleAmount)}</dd>
               </div>
               <div>
-                <dt>Your commission · 30%</dt>
+                <dt>
+                  {r.stylistName
+                    ? `${r.stylistName}'s commission · 30%`
+                    : "Your commission · 30%"}
+                </dt>
                 <dd className="text-gold">{formatPeso(r.commissionAmount)}</dd>
               </div>
             </>

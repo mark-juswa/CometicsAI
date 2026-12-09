@@ -1,5 +1,9 @@
 # Decision history
 
+## Finance report date and stylist filters, 9 December 2026
+
+CONFIRMED by the user's Finance feedback: make the selected date coverage visible, validate inclusive custom ranges, and show the selected aesthetician's service and commission history with categories based on that person's specialties. Remove timezone wording from visible Finance reports; preserve the existing salon-local date boundary calculations. No change to commission rules, AI/model/training resources, or database schema.
+
 ## Portal usability update, 8 December 2026
 
 CONFIRMED by the user's implementation request: improve existing client, aesthetician and admin portal screens and add relevant date/search/status filters. Preserve current inventory and commission rules. The active app has no Create Offer model/API; do not add a disconnected offer UI. No AI, model, dataset, training, migration or deployment change. Local changes are on `codex/portal-usability-20261208`; GitHub publication remains pending explicit confirmation.

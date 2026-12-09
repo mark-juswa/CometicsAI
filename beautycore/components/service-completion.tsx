@@ -9,12 +9,14 @@ type CatalogProduct = {
   brand?: string | null;
   unit?: string;
   itemType?: string;
+  category?: string;
 };
 type InventoryBatch = {
   id: string;
   inventoryId: string;
   batchCode: string | null;
   remainingQuantity: number;
+  availableQuantity?: number;
   unit: string;
   expirationDate: string | null;
   status: string;
@@ -177,6 +179,14 @@ export function ServiceCompletion({
     setError("");
     try {
       for (const line of lines) {
+        if (
+          reportedOnly &&
+          line.productName.trim() &&
+          (!line.inventoryId || !line.batchId)
+        )
+          throw Error(
+            "Choose a saved inventory product and one of its exact stock batches.",
+          );
         if (!line.consumeStock && !line.configured) continue;
         if (Number(line.quantity) === 0 && line.configured) continue;
         const selected = batches.find((b) => b.id === line.batchId);
@@ -277,7 +287,34 @@ export function ServiceCompletion({
           className="my-3 grid gap-2 rounded border border-purple-light/20 p-3 sm:grid-cols-2"
         >
           <legend>Product {index + 1}</legend>
-          <label>
+          {reportedOnly ? <>
+            <label>
+              Product name
+              <input
+                aria-label={`Product name for product ${index + 1}`}
+                list={`inventory-products-${id}-${index}`}
+                value={line.inventoryId ? `${line.productName}${line.brand ? ` · ${line.brand}` : ""}${line.productCode ? ` (${line.productCode})` : ""}` : line.productName}
+                placeholder="Search inventory by product or brand"
+                autoComplete="off"
+                required
+                onChange={(e) => {
+                  const value = e.target.value;
+                  const item = catalog.find((product) => `${product.productName}${product.brand ? ` · ${product.brand}` : ""}${product.productCode ? ` (${product.productCode})` : ""}`.toLowerCase() === value.trim().toLowerCase());
+                  update(index, item ? {
+                    inventoryId: item.id, productCode: item.productCode ?? "", productName: item.productName,
+                    brand: item.brand ?? "", unit: item.unit ?? "", batchId: "", batchCodeInput: "", quantity: "", consumeStock: true,
+                  } : { inventoryId: "", batchId: "", batchCodeInput: "", productName: value, brand: "", unit: "" });
+                }}
+              />
+              <datalist id={`inventory-products-${id}-${index}`}>
+                {catalog.filter((item) => item.itemType !== "equipment").map((item) => <option key={item.id} value={`${item.productName}${item.brand ? ` · ${item.brand}` : ""}${item.productCode ? ` (${item.productCode})` : ""}`} />)}
+              </datalist>
+            </label>
+            {line.inventoryId && <label>
+              Category
+              <input aria-label={`Category for product ${index + 1}`} value={catalog.find((item) => item.id === line.inventoryId)?.category ?? ""} readOnly />
+            </label>}
+          </> : <label>
             Product code
             <input
               aria-label={`Product code for product ${index + 1}`}
@@ -418,7 +455,7 @@ export function ServiceCompletion({
                   </option>
                 ))}
             </select>
-          </label>
+          </label>}
           {line.inventoryId &&
             line.consumeStock !== false &&
             (() => {
@@ -447,44 +484,20 @@ export function ServiceCompletion({
               return (
                 <div className="space-y-2">
                   <label>
-                    Exact batch code
-                    <input
-                      aria-label="Exact batch code"
+                    Batch number
+                    <select
+                      aria-label={`Batch number for product ${index + 1}`}
                       required
-                      list={`batch-codes-${id}-${index}`}
-                      value={
-                        line.batchId
-                          ? (selected?.batchCode ?? "")
-                          : (line.batchCodeInput ?? "")
-                      }
-                      onChange={(e) => {
-                        const code = e.target.value;
-                        const found = choices.find(
-                          (b) =>
-                            b.batchCode?.toLowerCase() ===
-                            code.trim().toLowerCase(),
-                        );
-                        update(index, {
-                          batchId: found?.id ?? "",
-                          batchCodeInput: code,
-                        } as Partial<Line>);
-                      }}
-                    />
-                    <datalist id={`batch-codes-${id}-${index}`}>
-                      {choices
-                        .filter(
-                          (b) =>
-                            b.remainingQuantity > 0 &&
-                            ["Available", "Near Expiration"].includes(b.status),
-                        )
-                        .map((b) => (
-                          <option key={b.id} value={b.batchCode ?? ""}>
-                            {b.remainingQuantity} {b.unit} ·{" "}
-                            {b.expirationDate ?? "No expiry recorded"} ·{" "}
-                            {b.status}
-                          </option>
-                        ))}
-                    </datalist>
+                      value={line.batchId}
+                      onChange={(e) => update(index, { batchId: e.target.value, batchCodeInput: "" })}
+                    >
+                      <option value="">Choose the batch used</option>
+                      {choices.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.batchCode ?? "Unlabeled batch"} · {b.availableQuantity ?? (["Available", "Near Expiration"].includes(b.status) ? b.remainingQuantity : 0)} {b.unit} available · expires {b.expirationDate ?? "not recorded"} · {b.status}
+                        </option>
+                      ))}
+                    </select>
                   </label>
                   <p className="text-xs text-muted">
                     Recommended order: nearest expiration first. Select the
@@ -587,18 +600,30 @@ export function ServiceCompletion({
             </>
           )}
           <label>
-            {reportedOnly ? "Quantity used up" : "Quantity used"}
-            <input
-              type="number"
-              required={reportedOnly}
-              min={line.configured ? "0" : "0.001"}
-              max="1000000"
-              step="0.001"
-              value={line.quantity}
-              onChange={(e) => update(index, { quantity: e.target.value })}
-            />
+            {reportedOnly ? "Quantity consumed" : "Quantity used"}
+            <div className={reportedOnly && line.unit ? "flex items-center gap-2" : undefined}>
+              <input
+                className={reportedOnly && line.unit ? "min-w-0 flex-1" : undefined}
+                aria-label={reportedOnly ? "Quantity consumed" : undefined}
+                type="number"
+                required={reportedOnly}
+                min={line.configured ? "0" : "0.001"}
+                max={reportedOnly ? batchCapacity(lines, index, batches) : 1000000}
+                step="0.001"
+                value={line.quantity}
+                onChange={(e) => update(index, { quantity: e.target.value })}
+              />
+              {reportedOnly && line.unit && (
+                <span className="shrink-0 text-xs text-secondary">{line.unit}</span>
+              )}
+            </div>
+            {reportedOnly && Number(line.quantity) > batchCapacity(lines, index, batches) && (
+              <span role="alert" className="text-xs text-error">
+                Quantity exceeds the selected batch’s available stock.
+              </span>
+            )}
           </label>
-          <label>
+          {!reportedOnly && <label>
             Unit
             <select
               disabled={reportedOnly}
@@ -613,7 +638,7 @@ export function ServiceCompletion({
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           {!reportedOnly && (
             <>
               <label>
@@ -662,7 +687,7 @@ export function ServiceCompletion({
           <button
             type="button"
             disabled={line.configured}
-            className="studio-text-button"
+            className={reportedOnly ? "studio-secondary-button" : "studio-text-button"}
             onClick={() =>
               setLines((current) => current.filter((_, i) => i !== index))
             }
@@ -684,7 +709,7 @@ export function ServiceCompletion({
           }
           onClick={() => setLines((current) => [...current, blank()])}
         >
-          {reportedOnly ? "Add finished product" : "Add product used"}
+          {reportedOnly ? "Add another product" : "Add product used"}
         </button>
         <button
           type="submit"
@@ -716,4 +741,15 @@ function convertedQuantity(value: string, from: string, to: string) {
     ["ml", "l"].includes(u) ? "volume" : ["g", "kg"].includes(u) ? "mass" : u;
   if (family(from) !== family(to)) return NaN;
   return (Number(value) * (factors[from] ?? 1)) / (factors[to] ?? 1);
+}
+
+function batchCapacity(lines: Line[], index: number, batches: InventoryBatch[]) {
+  const line = lines[index];
+  const batch = batches.find((candidate) => candidate.id === line?.batchId);
+  if (!batch || !["Available", "Near Expiration"].includes(batch.status))
+    return 0;
+  const reserved = lines
+    .filter((candidate, candidateIndex) => candidateIndex !== index && candidate.batchId === batch.id)
+    .reduce((sum, candidate) => sum + convertedQuantity(candidate.quantity, candidate.unit, batch.unit), 0);
+  return Math.max(0, batch.remainingQuantity - (Number.isFinite(reserved) ? reserved : 0));
 }

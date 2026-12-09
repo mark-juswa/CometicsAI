@@ -32,6 +32,7 @@ type Product = {
   supplierName?: string | null;
   location?: string | null;
   expirationDate?: string | null;
+  requiresExpiration?: boolean;
   active: boolean;
   imageUrl?: string | null;
   description?: string | null;
@@ -50,6 +51,12 @@ type Supplier = {
   notes?: string;
   active: boolean;
 };
+type InventoryCategory = {
+  id: string;
+  name: string;
+  itemType: "consumable" | "equipment";
+  requiresExpiration: boolean;
+};
 type Service = {
   id: string;
   name: string;
@@ -57,7 +64,7 @@ type Service = {
   serviceType: string;
 };
 type Modal = {
-  kind: "product" | "movement" | "supplier" | "detail" | "remove";
+  kind: "product" | "category" | "movement" | "supplier" | "detail" | "remove";
   item?: Product;
   supplier?: Supplier;
   preset?: {
@@ -231,6 +238,10 @@ export function InventoryWorkspace({
 }) {
   const [historyProduct, setHistoryProduct] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
+  const [savedCategories, setSavedCategories] = useState<InventoryCategory[]>(
+    [],
+  );
+  const [categoryOptionsLoaded, setCategoryOptionsLoaded] = useState(false);
   const [tab, setTab] = useState("products"),
     [items, setItems] = useState<Product[]>([]),
     [total, setTotal] = useState(0),
@@ -280,6 +291,8 @@ export function InventoryWorkspace({
       .then((d) => {
         setItems(d.inventory);
         setCategories(d.categories ?? []);
+        setSavedCategories(d.productCategories ?? []);
+        setCategoryOptionsLoaded(true);
         setTotal(d.total);
       })
       .catch((e) => {
@@ -331,6 +344,24 @@ export function InventoryWorkspace({
   const saved = (message: string) => {
     setModal(null);
     setNotice(message);
+    refresh();
+  };
+  const categorySaved = (category: InventoryCategory) => {
+    setSavedCategories((current) =>
+      [...current.filter((saved) => saved.id !== category.id), category].sort(
+        (a, b) => a.name.localeCompare(b.name),
+      ),
+    );
+    setNotice(`Category “${category.name}” saved. Add its product below.`);
+    setModal({
+      kind: "product",
+      preset: {
+        name: "",
+        purpose: "",
+        category: category.name,
+        equipment: category.itemType === "equipment",
+      },
+    });
     refresh();
   };
   return (
@@ -504,13 +535,25 @@ export function InventoryWorkspace({
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-serif text-xl text-white">Product register</h2>
             {!readOnly && (
-              <button
-                className="studio-primary-button"
-                type="button"
-                onClick={() => setModal({ kind: "product" })}
-              >
-                Add product
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="studio-secondary-button"
+                  type="button"
+                  onClick={() => setModal({ kind: "category" })}
+                >
+                  Add product category
+                </button>
+                <button
+                  className="studio-primary-button"
+                  type="button"
+                  disabled={!categoryOptionsLoaded}
+                  onClick={() => setModal({ kind: "product" })}
+                >
+                  {categoryOptionsLoaded
+                    ? "Add product"
+                    : "Loading categories…"}
+                </button>
+              </div>
             )}
           </div>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -885,15 +928,17 @@ export function InventoryWorkspace({
               ? modal.item
                 ? "Edit product"
                 : "Add product"
-              : modal.kind === "movement"
-                ? "Record stock transaction"
-                : modal.kind === "supplier"
-                  ? modal.supplier
-                    ? "Edit supplier"
-                    : "Add supplier"
-                  : modal.kind === "remove"
-                    ? "Archive or remove product"
-                    : "Product details"
+              : modal.kind === "category"
+                ? "Add product category"
+                : modal.kind === "movement"
+                  ? "Record stock transaction"
+                  : modal.kind === "supplier"
+                    ? modal.supplier
+                      ? "Edit supplier"
+                      : "Add supplier"
+                    : modal.kind === "remove"
+                      ? "Archive or remove product"
+                      : "Product details"
           }
           close={() => setModal(null)}
         >
@@ -902,8 +947,12 @@ export function InventoryWorkspace({
               item={modal.item}
               preset={modal.preset}
               suppliers={suppliers}
+              categories={savedCategories}
               onSaved={saved}
             />
+          )}
+          {modal.kind === "category" && (
+            <ProductCategoryForm onSaved={categorySaved} />
           )}
           {modal.kind === "supplier" && (
             <SupplierForm item={modal.supplier} onSaved={saved} />
@@ -912,6 +961,7 @@ export function InventoryWorkspace({
             <MovementForm
               item={modal.item}
               suppliers={suppliers}
+              requiresExpiration={!!modal.item.requiresExpiration}
               onSaved={saved}
             />
           )}
@@ -935,15 +985,125 @@ export function InventoryWorkspace({
   );
 }
 
+function ProductCategoryForm({
+  onSaved,
+}: {
+  onSaved: (category: InventoryCategory) => void;
+}) {
+  const [name, setName] = useState("");
+  const [itemType, setItemType] =
+    useState<InventoryCategory["itemType"]>("consumable");
+  const [requiresExpiration, setRequiresExpiration] = useState("false");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        try {
+          const result = await businessRequest("/api/inventory/categories", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              itemType,
+              requiresExpiration: requiresExpiration === "true",
+            }),
+          });
+          onSaved(result.category);
+        } catch (cause) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Could not save product category.",
+          );
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="Category name"
+          value={name}
+          onChange={setName}
+          required
+          maxLength={100}
+        />
+        <Select
+          label="Product type"
+          value={itemType}
+          onChange={(value) =>
+            setItemType(value as InventoryCategory["itemType"])
+          }
+          options={[
+            { value: "consumable", label: "Consumable" },
+            { value: "equipment", label: "Reusable equipment" },
+          ]}
+        />
+        <fieldset className="sm:col-span-2">
+          <legend className="mb-2 text-sm text-white">
+            Does this category require an expiration date?
+          </legend>
+          <div className="flex flex-wrap gap-5">
+            {[
+              ["true", "Yes"],
+              ["false", "No"],
+            ].map(([value, label]) => (
+              <label
+                key={value}
+                className="inline-flex min-h-10 items-center gap-2 text-sm text-secondary"
+              >
+                <input
+                  type="radio"
+                  name="category-requires-expiration"
+                  value={value}
+                  checked={requiresExpiration === value}
+                  onChange={(event) =>
+                    setRequiresExpiration(event.target.value)
+                  }
+                  required
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </fieldset>
+      <p className="mt-3 text-sm text-secondary">
+        This setting controls whether each new stock batch needs an expiration
+        date.
+      </p>
+      {error && (
+        <p role="alert" className="portal-alert mt-4">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={busy}
+        className="studio-primary-button mt-5"
+      >
+        {busy ? "Saving…" : "Save category"}
+      </button>
+    </form>
+  );
+}
+
 function ProductForm({
   item,
   preset,
   suppliers,
+  categories,
   onSaved,
 }: {
   item?: Product;
   preset?: NonNullable<Modal>["preset"];
   suppliers: Supplier[];
+  categories: InventoryCategory[];
   onSaved: (s: string) => void;
 }) {
   const [draft, setDraft] = useState<Record<string, string>>({
@@ -962,24 +1122,49 @@ function ProductForm({
     sellingPrice: item?.sellingPrice == null ? "" : String(item.sellingPrice),
     supplierId: item?.supplierId ?? "",
     location: item?.location ?? "",
-    expirationDate: item?.expirationDate ?? "",
+    expirationDate: "",
     active: item?.active === false ? "false" : "true",
   });
   const [image, setImage] = useState<string | null | undefined>(undefined),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  const selectedCategory = categories.find(
+    (category) => category.name.toLowerCase() === draft.category.toLowerCase(),
+  );
+  const requiresExpiration = !item && !!selectedCategory?.requiresExpiration;
   const set = (key: string) => (value: string) =>
     setDraft((d) => ({ ...d, [key]: value }));
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (lock.current) return;
+    if (!draft.productName.trim() || (!item && !draft.brand.trim())) {
+      setError("Enter a product name and brand.");
+      return;
+    }
+    if (!selectedCategory) {
+      setError("Choose a saved product category.");
+      return;
+    }
+    if (
+      requiresExpiration &&
+      Number(draft.currentStock) > 0 &&
+      !draft.expirationDate
+    ) {
+      setError("This category requires an expiration date for opening stock.");
+      return;
+    }
     lock.current = true;
     setBusy(true);
     setError("");
     try {
-      const body: any = {
+      const body: Record<string, unknown> = {
         ...draft,
+        category: selectedCategory.name,
+        itemType:
+          item && draft.category === item.category
+            ? item.itemType
+            : selectedCategory.itemType,
         active: draft.active === "true",
         minimumThreshold: Number(draft.minimumThreshold),
         maximumStock:
@@ -989,12 +1174,17 @@ function ProductForm({
         sellingPrice:
           draft.sellingPrice === "" ? null : Number(draft.sellingPrice),
         supplierId: draft.supplierId || null,
-        expirationDate: draft.expirationDate || null,
       };
       if (item) {
         body.id = item.id;
         delete body.currentStock;
-      } else body.currentStock = Number(draft.currentStock);
+        delete body.expirationDate;
+      } else {
+        body.currentStock = Number(draft.currentStock);
+        body.expirationDate = requiresExpiration
+          ? draft.expirationDate || null
+          : null;
+      }
       if (image !== undefined) body.image = image;
       await businessRequest("/api/inventory", {
         method: item ? "PATCH" : "POST",
@@ -1002,8 +1192,10 @@ function ProductForm({
         body: JSON.stringify(body),
       });
       onSaved(item ? "Product updated." : "Product added.");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save product.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : "Could not save product.",
+      );
     } finally {
       lock.current = false;
       setBusy(false);
@@ -1020,47 +1212,86 @@ function ProductForm({
           maxLength={255}
         />
         <Field
-          label="Brand"
+          label="Brand — required"
           value={draft.brand}
           onChange={set("brand")}
+          required={!item}
           maxLength={120}
         />
-        <Field
-          label="SKU / product code"
-          value={draft.sku}
-          onChange={set("sku")}
-          maxLength={64}
-        />
-        <Field
-          label="Category"
-          value={draft.category}
-          onChange={set("category")}
-          required
-          maxLength={100}
-        />
-        <Select
-          label="Product type"
-          value={draft.itemType}
-          onChange={set("itemType")}
-          options={[
-            { value: "consumable", label: "Consumable" },
-            { value: "equipment", label: "Reusable equipment" },
-          ]}
-        />
+        <label className="block text-xs text-secondary">
+          Category
+          <select
+            className={inputStyle}
+            value={draft.category}
+            onChange={(event) => {
+              const category = categories.find(
+                (saved) => saved.name === event.target.value,
+              );
+              setDraft((current) => ({
+                ...current,
+                category: event.target.value,
+                itemType: category?.itemType ?? current.itemType,
+                expirationDate: category?.requiresExpiration
+                  ? current.expirationDate
+                  : "",
+              }));
+              setError("");
+            }}
+            required
+          >
+            <option value="">Choose a saved category</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.name}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-xs text-secondary">
+          Product type — from category
+          <input
+            className={inputStyle}
+            value={
+              (selectedCategory?.itemType ?? draft.itemType) === "equipment"
+                ? "Reusable equipment"
+                : "Consumable"
+            }
+            readOnly
+          />
+        </label>
+        <label className="block text-xs text-secondary">
+          Product code
+          <input
+            className={inputStyle}
+            value={item?.productCode ?? "Generated when product is saved"}
+            readOnly
+          />
+        </label>
+        <label className="block text-xs text-secondary">
+          Batch number
+          <input
+            className={inputStyle}
+            value="Generated separately for each stock receipt"
+            readOnly
+          />
+        </label>
         <Select
           label="Stock unit"
           value={draft.unit}
           onChange={set("unit")}
-          options={units.map((u) => ({ value: u, label: u }))}
+          options={units.map((unit) => ({ value: unit, label: unit }))}
         />
         {item ? (
-          <p className="text-sm text-muted">
-            Current stock: {Number(item.currentStock)} {item.unit}. Record a
-            stock transaction to change it.
+          <p className="self-end text-sm text-secondary">
+            Recorded stock:{" "}
+            <strong>
+              {Number(item.currentStock)} {item.unit}
+            </strong>
+            . Use Add stock to receive another batch.
           </p>
         ) : (
           <Field
-            label="Opening stock"
+            label={`Quantity to add (${draft.unit})`}
             value={draft.currentStock}
             onChange={set("currentStock")}
             type="number"
@@ -1069,31 +1300,9 @@ function ProductForm({
           />
         )}
         <Field
-          label="Minimum stock"
-          value={draft.minimumThreshold}
-          onChange={set("minimumThreshold")}
-          type="number"
-          step="0.001"
-          required
-        />
-        <Field
-          label="Maximum / replenishment target (optional)"
-          value={draft.maximumStock}
-          onChange={set("maximumStock")}
-          type="number"
-          step="0.001"
-        />
-        <Field
           label="Purchase cost per stock unit (PHP)"
           value={draft.purchaseCost}
           onChange={set("purchaseCost")}
-          type="number"
-          step="0.01"
-        />
-        <Field
-          label="Selling price (optional, PHP)"
-          value={draft.sellingPrice}
-          onChange={set("sellingPrice")}
           type="number"
           step="0.01"
         />
@@ -1104,80 +1313,126 @@ function ProductForm({
           options={[
             { value: "", label: "Not specified" },
             ...suppliers
-              .filter((s) => s.active || s.id === draft.supplierId)
-              .map((s) => ({
-                value: s.id,
-                label: s.name + (s.active ? "" : " (inactive)"),
+              .filter(
+                (supplier) =>
+                  supplier.active || supplier.id === draft.supplierId,
+              )
+              .map((supplier) => ({
+                value: supplier.id,
+                label: supplier.name + (supplier.active ? "" : " (inactive)"),
               })),
           ]}
         />
-        <Field
-          label="Storage location"
-          value={draft.location}
-          onChange={set("location")}
-          maxLength={160}
-        />
-        <Field
-          label="Expiration date"
-          value={draft.expirationDate}
-          onChange={set("expirationDate")}
-          type="date"
-        />
-        <Select
-          label="Product status"
-          value={draft.active}
-          onChange={set("active")}
-          options={[
-            { value: "true", label: "Active" },
-            { value: "false", label: "Inactive" },
-          ]}
-        />
+        {requiresExpiration && (
+          <Field
+            label="Expiration date — required for a batch"
+            value={draft.expirationDate}
+            onChange={set("expirationDate")}
+            type="date"
+            required={Number(draft.currentStock) > 0}
+          />
+        )}
         <label className="block text-xs text-secondary sm:col-span-2">
-          Description
+          Description (optional)
           <textarea
             className={inputStyle}
             maxLength={2000}
             value={draft.description}
-            onChange={(e) => set("description")(e.target.value)}
+            onChange={(event) => set("description")(event.target.value)}
           />
         </label>
-        <label className="block text-xs text-secondary">
-          Product image (PNG/JPEG, up to 2 MB and 2048 pixels per side)
-          <input
-            className={inputStyle}
-            type="file"
-            accept="image/png,image/jpeg"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              if (f.size > 2097152) {
-                setError("Choose an image up to 2 MB.");
-                return;
-              }
-              const r = new FileReader();
-              r.onload = () => setImage(String(r.result));
-              r.onerror = () => setError("Could not read this image.");
-              r.readAsDataURL(f);
-            }}
-          />
-        </label>
-        <div>
-          {(image ?? (image === undefined ? item?.imageUrl : null)) && (
-            <img
-              className="h-24 w-24 rounded object-contain"
-              alt="Product preview"
-              src={image ?? item?.imageUrl ?? ""}
-            />
-          )}
-          <button
-            type="button"
-            className="portal-button text-xs text-muted"
-            onClick={() => setImage(null)}
-          >
-            Remove image
-          </button>
-        </div>
+        <p className="sm:col-span-2 text-xs text-muted">
+          {selectedCategory?.requiresExpiration
+            ? "Expiration dates are recorded on each stock batch."
+            : "This category does not require an expiration date."}
+        </p>
       </fieldset>
+      <details className="mt-5 rounded-lg border border-purple-light/20 p-4">
+        <summary className="cursor-pointer font-medium text-white">
+          Additional details
+        </summary>
+        <fieldset disabled={busy} className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="SKU (optional)"
+            value={draft.sku}
+            onChange={set("sku")}
+            maxLength={64}
+          />
+          <Field
+            label="Minimum stock threshold"
+            value={draft.minimumThreshold}
+            onChange={set("minimumThreshold")}
+            type="number"
+            step="0.001"
+            required
+          />
+          <Field
+            label="Maximum / replenishment target (optional)"
+            value={draft.maximumStock}
+            onChange={set("maximumStock")}
+            type="number"
+            step="0.001"
+          />
+          <Field
+            label="Selling price (optional, PHP)"
+            value={draft.sellingPrice}
+            onChange={set("sellingPrice")}
+            type="number"
+            step="0.01"
+          />
+          <Field
+            label="Storage location (optional)"
+            value={draft.location}
+            onChange={set("location")}
+            maxLength={160}
+          />
+          <Select
+            label="Product status"
+            value={draft.active}
+            onChange={set("active")}
+            options={[
+              { value: "true", label: "Active" },
+              { value: "false", label: "Inactive" },
+            ]}
+          />
+          <label className="block text-xs text-secondary">
+            Product image (PNG/JPEG, up to 2 MB and 2048 pixels per side)
+            <input
+              className={inputStyle}
+              type="file"
+              accept="image/png,image/jpeg"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (file.size > 2097152) {
+                  setError("Choose an image up to 2 MB.");
+                  return;
+                }
+                const reader = new FileReader();
+                reader.onload = () => setImage(String(reader.result));
+                reader.onerror = () => setError("Could not read this image.");
+                reader.readAsDataURL(file);
+              }}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            {(image ?? (image === undefined ? item?.imageUrl : null)) && (
+              <img
+                className="h-24 w-24 rounded object-contain"
+                alt="Product preview"
+                src={image ?? item?.imageUrl ?? ""}
+              />
+            )}
+            <button
+              type="button"
+              className="portal-button text-xs text-muted"
+              onClick={() => setImage(null)}
+            >
+              Remove image
+            </button>
+          </div>
+        </fieldset>
+      </details>
       <p className="my-4 text-xs text-muted">
         Stock units and product type are locked after movements or service
         requirements exist. Reusable equipment is never deducted at service
@@ -1189,7 +1444,7 @@ function ProductForm({
         </p>
       )}
       <button className="studio-primary-button" type="submit" disabled={busy}>
-        {busy ? "Saving…" : "Save product"}
+        {busy ? "Saving…" : item ? "Save product" : "Add product"}
       </button>
     </form>
   );
@@ -1272,10 +1527,12 @@ function SupplierForm({
 function MovementForm({
   item,
   suppliers,
+  requiresExpiration,
   onSaved,
 }: {
   item: Product;
   suppliers: Supplier[];
+  requiresExpiration: boolean;
   onSaved: (s: string) => void;
 }) {
   const [kind, setKind] = useState("stock_in"),
@@ -1501,12 +1758,13 @@ function MovementForm({
           type="date"
           required
         />
-        {kind === "stock_in" && (
+        {kind === "stock_in" && requiresExpiration && (
           <Field
-            label="Batch expiration date (optional)"
+            label="Batch expiration date (required)"
             value={expiration}
             onChange={setExpiration}
             type="date"
+            required
           />
         )}
         <Field

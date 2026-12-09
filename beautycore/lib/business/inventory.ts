@@ -28,9 +28,9 @@ const fields = `i.id,i.product_name AS "productName",i.brand,i.category,i.curren
  coalesce((SELECT sum(b.remaining_quantity) FROM inventory_batches b WHERE b.inventory_id=i.id AND NOT b.legacy_unassigned AND b.expiration_date<(now() AT TIME ZONE 'Asia/Manila')::date),0)::float8 AS "expiredStock",
  coalesce((SELECT sum(b.remaining_quantity) FROM inventory_batches b WHERE b.inventory_id=i.id AND b.legacy_unassigned),0)::float8 AS "needsBatchReviewStock",
  CASE WHEN coalesce((SELECT sum(b.remaining_quantity) FROM inventory_batches b WHERE b.inventory_id=i.id AND NOT b.legacy_unassigned AND coalesce((SELECT active FROM inventory_details WHERE inventory_id=b.inventory_id),true) AND (b.expiration_date IS NULL OR b.expiration_date>=(now() AT TIME ZONE 'Asia/Manila')::date)),0)=0 THEN 'out_of_stock' WHEN coalesce((SELECT sum(b.remaining_quantity) FROM inventory_batches b WHERE b.inventory_id=i.id AND NOT b.legacy_unassigned AND coalesce((SELECT active FROM inventory_details WHERE inventory_id=b.inventory_id),true) AND (b.expiration_date IS NULL OR b.expiration_date>=(now() AT TIME ZONE 'Asia/Manila')::date)),0)<=i.minimum_threshold THEN 'low_stock' ELSE 'in_stock' END AS status,
- d.sku,coalesce(d.item_type,'consumable') AS "itemType",d.description,coalesce(d.unit,'piece') AS unit,d.maximum_stock::float8 AS "maximumStock",d.purchase_cost::float8 AS "purchaseCost",coalesce(d.selling_price,i.unit_price)::float8 AS "sellingPrice",d.supplier_id AS "supplierId",s.name AS "supplierName",d.location,d.expiration_date::text AS "expirationDate",coalesce(d.active,true) AS active,
+ d.sku,coalesce(d.item_type,'consumable') AS "itemType",coalesce(c.requires_expiration,false) AS "requiresExpiration",d.description,coalesce(d.unit,'piece') AS unit,d.maximum_stock::float8 AS "maximumStock",d.purchase_cost::float8 AS "purchaseCost",coalesce(d.selling_price,i.unit_price)::float8 AS "sellingPrice",d.supplier_id AS "supplierId",s.name AS "supplierName",d.location,d.expiration_date::text AS "expirationDate",coalesce(d.active,true) AS active,
  (coalesce((SELECT sum(b.remaining_quantity) FROM inventory_batches b WHERE b.inventory_id=i.id AND NOT b.legacy_unassigned AND b.expiration_date<(now() AT TIME ZONE 'Asia/Manila')::date),0)>0) AS expired,(EXISTS(SELECT 1 FROM inventory_batches b WHERE b.inventory_id=i.id AND NOT b.legacy_unassigned AND b.remaining_quantity>0 AND b.expiration_date BETWEEN (now() AT TIME ZONE 'Asia/Manila')::date AND (now() AT TIME ZONE 'Asia/Manila')::date+(SELECT expiry_warning_days FROM inventory_policy))) AS "expiringSoon",CASE WHEN d.image_data IS NULL THEN NULL ELSE '/api/inventory/'||i.id||'/image' END AS "imageUrl"`;
-const joins = `FROM inventory i LEFT JOIN inventory_details d ON d.inventory_id=i.id LEFT JOIN inventory_suppliers s ON s.id=d.supplier_id`;
+const joins = `FROM inventory i LEFT JOIN inventory_details d ON d.inventory_id=i.id LEFT JOIN inventory_suppliers s ON s.id=d.supplier_id LEFT JOIN inventory_categories c ON lower(c.name)=lower(i.category)`;
 function number(value: unknown, label: string, nullable = false, decimals = 3) {
   if (nullable && (value === null || value === "" || value === undefined))
     return null;
@@ -52,7 +52,9 @@ function text(value: unknown, label: string, max: number, required = false) {
   }
   if (typeof value !== "string" || value.length > max)
     fail(`${label} must be up to ${max} characters.`);
-  return value.trim() || null;
+  const clean = value.trim();
+  if (required && !clean) fail(`${label} is required.`);
+  return clean || null;
 }
 async function access(
   request: Request,
@@ -124,6 +126,34 @@ export async function inventoryApi(
     );
     const admin = actor.role === "admin",
       p = new URL(request.url).searchParams;
+    if (section === "categories" && request.method === "GET")
+      return json({
+        categories: await deps.query(
+          `SELECT id,name,item_type AS "itemType",requires_expiration AS "requiresExpiration" FROM inventory_categories ORDER BY lower(name),id`,
+        ),
+      });
+    if (section === "categories" && request.method === "POST") {
+      const b = await boundedJson(request, 8192);
+      if (
+        Object.keys(b).some(
+          (key) => !["name", "itemType", "requiresExpiration"].includes(key),
+        )
+      )
+        fail("Unexpected category field.");
+      const name = text(b.name, "Category name", 100, true);
+      if (!name) fail("Category name is required.");
+      const itemType = text(b.itemType, "Product type", 32, true);
+      if (!["consumable", "equipment"].includes(itemType ?? ""))
+        fail("Choose Consumable or Reusable equipment.");
+      if (typeof b.requiresExpiration !== "boolean")
+        fail("Choose whether this category requires an expiration date.");
+      const [saved] = await deps.query(
+        `INSERT INTO inventory_categories(name,item_type,requires_expiration) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id,name,item_type AS "itemType",requires_expiration AS "requiresExpiration"`,
+        [name, itemType, b.requiresExpiration],
+      );
+      if (!saved) fail("A category with this name already exists.", 409);
+      return json({ category: saved }, 201);
+    }
     if (section === "incidents" && request.method === "POST") {
       const b = await boundedJson(request, 8192);
       const [saved] = await deps.query(
@@ -188,6 +218,15 @@ export async function inventoryApi(
       const received = day(b.dateReceived);
       if (received > salonDay()) fail("Date received cannot be in the future.");
       const expiration = b.expirationDate ? day(b.expirationDate) : null;
+      const [category] = await deps.query(
+        `SELECT c.requires_expiration AS "requiresExpiration" FROM inventory i LEFT JOIN inventory_categories c ON lower(c.name)=lower(i.category) WHERE i.id=$1`,
+        [productId],
+      );
+      if (!category) fail("Product not found.", 404);
+      if (category.requiresExpiration && !expiration)
+        fail(
+          "This product category requires an expiration date for each batch.",
+        );
       if (expiration && expiration < received)
         fail("Expiration date must be on or after the received date.");
       const unitCost = number(b.unitCost, "purchase cost", true, 2);
@@ -311,6 +350,9 @@ export async function inventoryApi(
             "SELECT DISTINCT category FROM inventory ORDER BY category",
           )
         ).map((r) => r.category),
+        productCategories: await deps.query(
+          `SELECT id,name,item_type AS "itemType",requires_expiration AS "requiresExpiration" FROM inventory_categories ORDER BY lower(name),id`,
+        ),
         total: count[0].total,
         page,
         limit,
@@ -357,13 +399,45 @@ export async function inventoryApi(
       const unit = text(data.unit ?? "piece", "Unit", 32, true);
       if (!INVENTORY_UNITS.includes(unit!))
         fail("Choose a supported stock unit.");
-      const type = data.itemType ?? "consumable";
+      const categoryName = text(data.category, "Category", 100, true);
+      if (!categoryName) fail("Choose a saved product category.");
+      const [category] = await deps.query(
+        `SELECT name,item_type AS "itemType",requires_expiration AS "requiresExpiration" FROM inventory_categories WHERE lower(name)=lower($1)`,
+        [categoryName],
+      );
+      if (!category) fail("Choose a saved product category.");
+      const savedCategoryName = String(category.name);
+      const categoryUnchanged =
+        productId &&
+        String(previous.category).toLowerCase() ===
+          savedCategoryName.toLowerCase();
+      const type = categoryUnchanged
+        ? (data.itemType ?? category.itemType)
+        : category.itemType;
       if (!["consumable", "equipment"].includes(String(type)))
         fail("Choose Consumable or Equipment.");
+      const brand = text(data.brand, "Brand", 120, !productId);
+      if (!productId && !brand) fail("Brand is required.");
+      const initialStock =
+        productId === null
+          ? (number(data.currentStock ?? 0, "quantity to add") ?? 0)
+          : 0;
+      const expirationDate = data.expirationDate
+        ? day(data.expirationDate)
+        : null;
+      if (
+        !productId &&
+        category.requiresExpiration &&
+        initialStock > 0 &&
+        !expirationDate
+      )
+        fail(
+          "This product category requires an expiration date for each batch.",
+        );
       const clean: Record<string, unknown> = {
         productName: text(data.productName, "Product name", 255, true),
-        category: text(data.category, "Category", 100, true),
-        brand: text(data.brand, "Brand", 120),
+        category: savedCategoryName,
+        brand,
         sku: text(data.sku, "SKU", 64),
         itemType: type,
         description: text(data.description, "Description", 2000),

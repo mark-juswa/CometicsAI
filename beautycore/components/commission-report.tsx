@@ -94,6 +94,8 @@ export function CommissionReport({
     [loading, setLoading] = useState(true),
     [revision, setRevision] = useState(0),
     [exporting, setExporting] = useState(false);
+  const reportFilterKey = `${scope}:${JSON.stringify(applied)}`;
+  const previousReportFilter = useRef("");
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [pricing, setPricing] = useState<any>(null),
     [original, setOriginal] = useState(""),
@@ -102,8 +104,11 @@ export function CommissionReport({
     [saving, setSaving] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setReport(null);
+    if (previousReportFilter.current !== reportFilterKey) {
+      previousReportFilter.current = reportFilterKey;
+      setLoading(true);
+      setReport(null);
+    }
     setError("");
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(applied)) if (v) p.set(k, v);
@@ -124,19 +129,26 @@ export function CommissionReport({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [applied, revision, scope]);
+  }, [applied, reportFilterKey, revision, scope]);
   useEffect(() => {
     const refresh = () => setRevision((n) => n + 1);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
     window.addEventListener("business-updated", refresh);
     window.addEventListener("appointments-updated", refresh);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") refresh();
-    }, 30000);
+    }, 5000);
     return () => {
       window.removeEventListener("business-updated", refresh);
       window.removeEventListener("appointments-updated", refresh);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
       clearInterval(timer);
     };
   }, []);

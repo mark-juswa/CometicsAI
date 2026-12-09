@@ -326,6 +326,18 @@ export const stylistWorkSettings = pgTable('stylist_work_settings', {
   hours: jsonb('hours').$type<{ day: number; start: string; end: string }[]>().notNull().default([]),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const inventoryCategories = pgTable('inventory_categories', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: varchar('name', { length: 100 }).notNull(),
+  itemType: text('item_type').notNull(),
+  requiresExpiration: boolean('requires_expiration').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('inventory_categories_name_ci_unique').on(sql`lower(${t.name})`),
+  check('inventory_categories_item_type_check', sql`${t.itemType} IN ('consumable','equipment')`),
+]);
 export const clientConsultations = pgTable('client_consultations', {
   id: uuid('id').primaryKey().defaultRandom(), clientId: uuid('client_id').notNull().references(() => users.id),
   sourceKey: varchar('source_key', { length: 64 }).notNull(), feature: varchar('feature', { length: 20 }).notNull(),

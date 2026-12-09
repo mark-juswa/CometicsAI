@@ -45,7 +45,11 @@ async function add(extra: Record<string, unknown> = {}) {
   actor = A;
   const r = await api("products", "POST", {
     productName: "Shampoo",
-    category: "Hair Care",
+    category:
+      extra.category ??
+      (extra.itemType === "equipment"
+        ? "Salon Tools and Equipment"
+        : "Hair Care"),
     brand: "Fixture",
     currentStock: 100,
     minimumThreshold: 10,
@@ -145,6 +149,11 @@ test.before(async () => {
       for (const sql of statements) await tx.query(sql);
     }),
   );
+  await query(
+    `INSERT INTO inventory_categories(name,item_type,requires_expiration) VALUES
+      ('Hair Care','consumable',false),('Salon Tools and Equipment','equipment',false)
+     ON CONFLICT DO NOTHING`,
+  );
   const store = createBusinessStore(query);
   deps = {
     store,
@@ -161,6 +170,11 @@ test.before(async () => {
 });
 test.beforeEach(async () => {
   await db.exec("TRUNCATE inventory,inventory_suppliers,users CASCADE");
+  await query(
+    `INSERT INTO inventory_categories(name,item_type,requires_expiration) VALUES
+      ('Hair Care','consumable',false),('Salon Tools and Equipment','equipment',false)
+     ON CONFLICT DO NOTHING`,
+  );
   await query(
     "UPDATE inventory_policy SET shortage_policy='block',expiry_warning_days=30,consumption_mode='configured'",
   );
@@ -187,6 +201,130 @@ test.beforeEach(async () => {
   ]);
 });
 test.after(async () => await db?.close());
+test("category settings persist and expiration rules apply to new product batches", async () => {
+  actor = A;
+  const categoryResponse = await api("categories", "POST", {
+    name: "Nail Polish",
+    itemType: "consumable",
+    requiresExpiration: true,
+  });
+  assert.equal(categoryResponse.status, 201, await categoryResponse.clone().text());
+  const category = (await categoryResponse.json()).category;
+  const reloaded = await (await api("categories")).json();
+  assert.deepEqual(
+    reloaded.categories.find((saved: any) => saved.id === category.id),
+    category,
+  );
+  assert.equal(
+    (
+      await api("categories", "POST", {
+        name: "nail polish",
+        itemType: "consumable",
+        requiresExpiration: false,
+      })
+    ).status,
+    409,
+  );
+  const productDraft = {
+    productName: "Gel Polish",
+    brand: "Salon Brand",
+    category: category.name,
+    itemType: "equipment",
+    currentStock: 8,
+    minimumThreshold: 1,
+    unit: "bottle",
+  };
+  assert.equal(
+    (
+      await api("products", "POST", productDraft)
+    ).status,
+    400,
+  );
+  const created = await api("products", "POST", {
+    ...productDraft,
+    expirationDate: "2099-06-01",
+  });
+  assert.equal(created.status, 201, await created.clone().text());
+  const productId = (await created.json()).item.id;
+  const stored = await query(
+    `SELECT i.brand,d.item_type AS "itemType",d.product_code AS "productCode",
+            b.batch_code AS "batchCode",b.expiration_date::text AS "expirationDate"
+       FROM inventory i JOIN inventory_details d ON d.inventory_id=i.id
+       JOIN inventory_batches b ON b.inventory_id=i.id WHERE i.id=$1`,
+    [productId],
+  );
+  assert.equal(stored[0].brand, "Salon Brand");
+  assert.equal(stored[0].itemType, "consumable");
+  assert.match(String(stored[0].productCode), /^PROD-\d{4,}$/);
+  assert.match(String(stored[0].batchCode), /^BATCH-\d{8}-\d{4,}$/);
+  assert.equal(stored[0].expirationDate, "2099-06-01");
+  assert.equal(
+    (
+      await api("products", "PATCH", {
+        id: productId,
+        brand: "Updated Brand",
+      })
+    ).status,
+    200,
+  );
+  const retainedExpiry = await query(
+    `SELECT d.expiration_date::text AS "productExpiration",b.expiration_date::text AS "batchExpiration"
+       FROM inventory_details d JOIN inventory_batches b ON b.inventory_id=d.inventory_id WHERE d.inventory_id=$1`,
+    [productId],
+  );
+  assert.equal(retainedExpiry[0].productExpiration, "2099-06-01");
+  assert.equal(retainedExpiry[0].batchExpiration, "2099-06-01");
+  const missingBatchExpiry = await api("batches", "POST", {
+    inventoryId: productId,
+    quantity: 2,
+    unit: "bottle",
+    dateReceived: "2026-01-01",
+    requestId: randomUUID(),
+  });
+  assert.equal(missingBatchExpiry.status, 400);
+  const received = await api("batches", "POST", {
+    inventoryId: productId,
+    quantity: 2,
+    unit: "bottle",
+    dateReceived: "2026-01-01",
+    expirationDate: "2099-06-01",
+    requestId: randomUUID(),
+  });
+  assert.equal(received.status, 201, await received.clone().text());
+  const equipment = await api("categories", "POST", {
+    name: "Brushes",
+    itemType: "equipment",
+    requiresExpiration: false,
+  });
+  assert.equal(equipment.status, 201, await equipment.clone().text());
+  const noExpiryProduct = await api("products", "POST", {
+    productName: "Salon Brush",
+    brand: "Salon Brand",
+    category: "Brushes",
+    itemType: "consumable",
+    currentStock: 1,
+    minimumThreshold: 0,
+    unit: "piece",
+  });
+  assert.equal(noExpiryProduct.status, 201, await noExpiryProduct.clone().text());
+  const noExpiryId = (await noExpiryProduct.json()).item.id;
+  const noExpiryBatch = await query(
+    "SELECT d.item_type AS type,b.expiration_date FROM inventory_details d JOIN inventory_batches b ON b.inventory_id=d.inventory_id WHERE d.inventory_id=$1",
+    [noExpiryId],
+  );
+  assert.equal(noExpiryBatch[0].type, "equipment");
+  assert.equal(noExpiryBatch[0].expiration_date, null);
+  assert.equal(
+    (
+      await api("products", "POST", {
+        productName: "Missing brand",
+        category: "Brushes",
+        currentStock: 0,
+      })
+    ).status,
+    400,
+  );
+});
 test("migration adds no suggested products and supports exact decimal stock with an opening ledger", async () => {
   assert.equal(
     (await query("SELECT count(*)::int AS n FROM inventory"))[0].n,
@@ -293,7 +431,8 @@ test("admin manages metadata, SKU uniqueness, images and safe stock fields", asy
     (
       await api("products", "POST", {
         productName: "Other",
-        category: "Hair",
+        brand: "Fixture",
+        category: "Hair Care",
         sku: "sku-1",
       })
     ).status,

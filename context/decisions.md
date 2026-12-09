@@ -1,5 +1,9 @@
 # Decision history
 
+## Admin Inventory category and product forms, 9 December 2026
+
+CONFIRMED by the user's form and validation requirements: product categories own the product type and whether new stock batches require expiration dates. Add Product uses only saved categories, derives product type from the selected category, and requires a brand. Enforce required expiry dates in both the UI and inventory API. Keep product and batch codes system-generated; preserve batch-level expiry, existing stock ledgers, and historical expiration dates. Install the additive category table/backfill through migration 0024; no reset, live migration, or unrelated AI/model/training work.
+
 ## Finance report date and stylist filters, 9 December 2026
 
 CONFIRMED by the user's Finance feedback: make the selected date coverage visible, validate inclusive custom ranges, and show the selected aesthetician's service and commission history with categories based on that person's specialties. Remove timezone wording from visible Finance reports; preserve the existing salon-local date boundary calculations. No change to commission rules, AI/model/training resources, or database schema.
@@ -476,3 +480,7 @@ CONFIRMED: Supervisor asks to prepare the server for Runpod deployment while ret
 
 
 CONFIRMED 6 December 2026: the user authorizes pushing this enhancement to mark-juswa/CometicsAI. Refund functionality is excluded. Preserve current main; use migrations 0022 and 0023 to avoid existing migration numbers.
+
+## Cross-session commission refresh, 9 December 2026
+
+CONFIRMED implementation choice for the existing report architecture: poll commission/finance reports every 5 seconds while visible, then refresh immediately on same-session business events, focus, tab return and network reconnect. Keep the applied date/stylist/category/payment filters as the poll query. This supports separate browsers/devices without introducing a new real-time service. The database's existing payment trigger remains the source of eligibility and commission records; never show a commission before its committed report query returns it. Local two-role PGlite verification measured 4.8–4.9 seconds from full payment response to report refresh. Production delay is bounded by the configured polling interval plus network/query time and has not been measured against a live deployment.

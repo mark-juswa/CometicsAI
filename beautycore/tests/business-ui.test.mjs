@@ -45,7 +45,7 @@ HTMLDialogElement.prototype.showModal = function () {
 HTMLDialogElement.prototype.close = function () {
   this.removeAttribute('open');
 };
-const { render, screen, fireEvent, cleanup, waitFor } = await import('@testing-library/react');
+const { render, screen, fireEvent, cleanup, waitFor, within } = await import('@testing-library/react');
 const { AppRouterContext } =
   await import('next/dist/shared/lib/app-router-context.shared-runtime.js');
 const { SearchParamsContext, PathnameContext } =
@@ -253,8 +253,8 @@ async function transport(input, init = {}) {
   if (url.pathname.endsWith('/review'))
     return appointmentReview(req, url.pathname.split('/')[3], deps);
   if (url.pathname === '/api/admin/stylist-performance') return stylistPerformance(req, deps);
-  if(url.pathname==='/api/admin/commissions')return commissionReportApi(req,'admin',extra);
-  if(url.pathname==='/api/stylist/earnings')return commissionReportApi(req,'stylist',extra);
+  if(url.pathname==='/api/admin/commissions')return commissionReportApi(req,'admin',{...extra,actor:async()=>deps.store.currentUser(A)});
+  if(url.pathname==='/api/stylist/earnings')return commissionReportApi(req,'stylist',{...extra,actor:async()=>deps.store.currentUser(S)});
   if(url.pathname==='/api/admin/appointment-pricing')return appointmentPricingApi(req,extra);
   if(url.pathname.startsWith('/api/inventory'))return inventoryApi(req,url.pathname.split('/')[3]??'products',{query,actor:deps.actor});
   if(url.pathname==='/api/appointments/availability')return bookingAvailability(req,{query});
@@ -287,6 +287,7 @@ test.before(async () => {
     '0014_service_inventory.sql',
     '0022_product_batch_codes.sql',
     '0023_service_commissions.sql',
+    '0024_inventory_categories.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#e1c9c2' } })
@@ -1177,14 +1178,16 @@ test('manual no-show is confirmed before it changes status and the client sees t
 
 test('inventory UI adds a real product, records a purchase, configures a service and deducts actual completion usage',async()=>{
  actor=A;await query("UPDATE inventory_policy SET shortage_policy='block',expiry_warning_days=30");mount(InventoryWorkspace);
+ await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add product',exact:true}).disabled,false));
  fireEvent.click(screen.getByRole('button',{name:'Add product',exact:true}));
  fireEvent.change(screen.getByLabelText('Product name',{exact:true}),{target:{value:'Salon Shampoo'}});
- fireEvent.change(screen.getByLabelText('Category',{exact:true}),{target:{value:'Hair Care'}});
+ fireEvent.change(screen.getByLabelText('Brand — required'),{target:{value:'Salon Brand'}});
+ fireEvent.change(screen.getByLabelText('Category',{exact:true}),{target:{value:'Hair Care and Hair Treatment Products'}});
  fireEvent.change(screen.getByLabelText('Stock unit'),{target:{value:'ml'}});
- fireEvent.change(screen.getByLabelText('Opening stock'),{target:{value:'100'}});
- fireEvent.change(screen.getByLabelText('Minimum stock'),{target:{value:'20'}});
+ fireEvent.change(screen.getByLabelText('Quantity to add (ml)'),{target:{value:'100'}});
  fireEvent.change(screen.getByLabelText('Purchase cost per stock unit (PHP)'),{target:{value:'2'}});
- fireEvent.click(screen.getByRole('button',{name:'Save product'}));await screen.findByRole('button',{name:'Salon Shampoo'});
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Add product',exact:true}));
+ await screen.findByRole('button',{name:'Salon Shampoo'});
  const item=(await query("SELECT id FROM inventory WHERE product_name='Salon Shampoo'"))[0].id;
  fireEvent.click(screen.getByRole('button',{name:'Stock transaction'}));
  fireEvent.change(screen.getByLabelText('Quantity (ml)'),{target:{value:'5'}});fireEvent.change(screen.getByLabelText('Receipt / reference (optional)'),{target:{value:'P-01'}});
@@ -1207,26 +1210,50 @@ test('inventory UI adds a real product, records a purchase, configures a service
  assert.equal((await query("SELECT count(*)::int AS n FROM inventory_transaction_details WHERE kind='service_consumption'"))[0].n,1);
 });
 
-test('completion lets staff report only a finished product without filling every supply or cost',async()=>{
- actor=A;
- const save=await transport('/api/inventory',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productName:'Finished polish',category:'Nail Care',unit:'bottle',currentStock:4,minimumThreshold:1})});
- assert.equal(save.status,201);const item=(await save.json()).item.id;
- await query("UPDATE inventory_policy SET consumption_mode='reported_only'");
- actor=C;const service=(await query("SELECT id FROM salon_services WHERE service_type='hair' AND active LIMIT 1"))[0].id;
- const response=await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceId:service,stylistId:S,appointmentDate:'2030-10-17T02:00:00Z'})});
- assert.equal(response.status,201);const id=(await response.json()).appointment.id;
- actor=S;mount(ServiceCompletion,{id,onCompleted:()=>{}});fireEvent.click(screen.getByRole('button',{name:'Mark as Completed'}));
- await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add finished product'}).disabled,false));
- assert.equal(screen.queryByLabelText('Inventory product'),null);
- fireEvent.click(screen.getByRole('button',{name:'Add finished product'}));
- await waitFor(()=>assert.ok([...screen.getByLabelText('Inventory product').options].some(x=>x.value===item)));
- fireEvent.change(screen.getByLabelText('Inventory product'),{target:{value:item}});
- const [selectedBatch]=await query('SELECT batch_code FROM inventory_batches WHERE inventory_id=$1',[item]);fireEvent.change(await screen.findByLabelText('Exact batch code'),{target:{value:selectedBatch.batch_code}});
- fireEvent.change(screen.getByLabelText('Quantity used up'),{target:{value:'1'}});
- assert.equal(screen.queryByLabelText('Product name'),null);assert.equal(screen.queryByLabelText('Material cost per selected unit (PHP)'),null);
- fireEvent.click(screen.getByRole('button',{name:'Confirm completion'}));
- await waitFor(async()=>assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'completed'));
- assert.equal(Number((await query('SELECT current_stock FROM inventory WHERE id=$1',[item]))[0].current_stock),3);
+test('inventory category form saves expiration rules and immediately applies them to Add Product',async()=>{
+ actor=A;mount(InventoryWorkspace);
+ fireEvent.click(screen.getByRole('button',{name:'Add product category'}));
+ const dialog=within(screen.getByRole('dialog'));
+ fireEvent.change(dialog.getByLabelText('Category name'),{target:{value:'Nail Polish UI Test'}});
+ fireEvent.change(dialog.getByLabelText('Product type'),{target:{value:'consumable'}});
+ fireEvent.click(dialog.getByRole('radio',{name:'Yes'}));
+ fireEvent.click(dialog.getByRole('button',{name:'Save category'}));
+ const expiry=await dialog.findByLabelText('Expiration date — required for a batch');
+ assert.equal(dialog.getByLabelText('Category',{exact:true}).value,'Nail Polish UI Test');
+ assert.equal(dialog.getByLabelText('Category',{exact:true}).value,'Nail Polish UI Test');
+ fireEvent.change(dialog.getByLabelText('Product name',{exact:true}),{target:{value:'Salon Polish'}});
+ fireEvent.change(dialog.getByLabelText('Brand — required'),{target:{value:'Salon Brand'}});
+ fireEvent.change(dialog.getByLabelText('Quantity to add (piece)'),{target:{value:'3'}});
+ assert.equal(expiry.required,true);
+ fireEvent.change(expiry,{target:{value:'2099-06-01'}});
+ fireEvent.click(dialog.getByRole('button',{name:'Add product',exact:true}));
+ await screen.findByRole('button',{name:'Salon Polish'});
+ const stored=await query(`SELECT c.requires_expiration,b.expiration_date::text AS expiry
+   FROM inventory_categories c JOIN inventory i ON lower(i.category)=lower(c.name)
+   JOIN inventory_batches b ON b.inventory_id=i.id WHERE i.product_name='Salon Polish'`);
+ assert.equal(stored[0].requires_expiration,true);
+ assert.equal(stored[0].expiry,'2099-06-01');
+ fireEvent.click(screen.getByRole('button',{name:'Add product category'}));
+ const noExpiryDialog=within(screen.getByRole('dialog'));
+ fireEvent.change(noExpiryDialog.getByLabelText('Category name'),{target:{value:'Salon Tools UI Test'}});
+ fireEvent.change(noExpiryDialog.getByLabelText('Product type'),{target:{value:'equipment'}});
+ fireEvent.click(noExpiryDialog.getByRole('radio',{name:'No'}));
+ fireEvent.click(noExpiryDialog.getByRole('button',{name:'Save category'}));
+ await noExpiryDialog.findByLabelText('Brand — required');
+ assert.equal(noExpiryDialog.queryByLabelText('Expiration date — required for a batch'),null);
+ assert.equal(noExpiryDialog.getByLabelText('Product type — from category').value,'Reusable equipment');
+ fireEvent.change(noExpiryDialog.getByLabelText('Product name',{exact:true}),{target:{value:'Salon Brush UI'}});
+ fireEvent.change(noExpiryDialog.getByLabelText('Brand — required'),{target:{value:'Salon Brand'}});
+ fireEvent.change(noExpiryDialog.getByLabelText('Quantity to add (piece)'),{target:{value:'1'}});
+ fireEvent.click(noExpiryDialog.getByRole('button',{name:'Add product',exact:true}));
+ await screen.findByRole('button',{name:'Salon Brush UI'});
+ const noExpiryStored=await query(`SELECT c.requires_expiration,d.item_type AS type,b.expiration_date
+   FROM inventory_categories c JOIN inventory i ON lower(i.category)=lower(c.name)
+   JOIN inventory_details d ON d.inventory_id=i.id JOIN inventory_batches b ON b.inventory_id=i.id
+   WHERE i.product_name='Salon Brush UI'`);
+ assert.equal(noExpiryStored[0].requires_expiration,false);
+ assert.equal(noExpiryStored[0].type,'equipment');
+ assert.equal(noExpiryStored[0].expiration_date,null);
 });
 
 test('inventory suppliers, history and reports expose real records while staff have read-only controls',async()=>{
@@ -1285,4 +1312,74 @@ test('Finance balances lists only completed services, records partial and final 
  assert.equal(Number((await query('SELECT commission_amount FROM appointment_commissions WHERE appointment_id=$1',[visit.id]))[0].commission_amount),30);
  assert.equal((await query('SELECT count(*)::int AS n,sum(amount)::int AS amount FROM appointment_payments'))[0].amount,100);
  fireEvent.click(screen.getByRole('button',{name:'Payments Received'}));await screen.findByText('Balance receipt');assert.ok(screen.getByText('Partial receipt'));
+});
+
+test('stylist and admin commission sessions refresh after final payment while partial payment stays ineligible',async()=>{
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Sync test manicure','nail',clock_timestamp(),'confirmed',100) RETURNING id",[C,S]);
+ actor=S;
+ const completed=await transport('/api/appointments/'+visit.id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[]})});
+ assert.equal(completed.status,200);
+ const adminSession=mount(CommissionReport,{scope:'admin',financial:true});
+ const stylistSession=mount(CommissionReport,{scope:'stylist'});
+ await screen.findByRole('heading',{name:'Eligible service transactions'});
+ await screen.findByText('My commission (30%)');
+ assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱0\.00/);
+ fireEvent.change(within(adminSession.container).getByLabelText('Service category'),{target:{value:'nail'}});
+ fireEvent.click(within(adminSession.container).getByRole('button',{name:'Generate report'}));
+ await waitFor(()=>assert.ok(calls.some(call=>call.path==='/api/admin/commissions'&&call.search.includes('serviceType=nail'))));
+ const reportFilters=calls.filter(call=>call.path==='/api/stylist/earnings').at(-1).search;
+ const sendPayment=async(amount,reference)=>{
+   actor=A;
+   const response=await transport('/api/admin/clients/'+C+'/payments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({appointmentId:visit.id,requestId:crypto.randomUUID(),amount,method:'cash',reference})});
+   assert.equal(response.status,201);
+ };
+ await sendPayment(40,'Cross-session partial');
+ assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions WHERE appointment_id=$1 AND is_eligible',[visit.id]))[0].n,0);
+ assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱0\.00/);
+ const started=performance.now();
+ await sendPayment(60,'Cross-session final');
+ const [saved]=await query('SELECT commission_amount FROM appointment_commissions WHERE appointment_id=$1 AND is_eligible',[visit.id]);
+ assert.equal(Number(saved.commission_amount),30);
+ await waitFor(()=>assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱30\.00/),{timeout:7000,interval:30});
+ const delayMs=Math.round(performance.now()-started);
+ assert.ok(delayMs>=0&&delayMs<7000,`commission report update took ${delayMs}ms`);
+ await waitFor(()=>assert.match(screen.getByText('Staff commissions (30%)').parentElement.textContent,/₱30\.00/),{timeout:7000,interval:30});
+ assert.equal(calls.filter(call=>call.path==='/api/stylist/earnings'&&call.search===reportFilters).length>1,true);
+ assert.ok(calls.filter(call=>call.path==='/api/admin/commissions').some(call=>call.search.includes('serviceType=nail')));
+ assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions WHERE appointment_id=$1',[visit.id]))[0].n,1);
+ assert.ok(adminSession.container.isConnected&&stylistSession.container.isConnected);
+ cleanup();
+ console.log(`Separate admin/stylist report sessions refreshed ${delayMs}ms after final payment (5s poll interval).`);
+});
+
+test('aesthetician reported-consumption form searches products and deducts only the selected batch',async()=>{
+ actor=A;
+ await query("UPDATE inventory_policy SET consumption_mode='reported_only',shortage_policy='block'");
+ const [category]=await query("SELECT name,requires_expiration FROM inventory_categories WHERE name ILIKE '%nail%' ORDER BY name LIMIT 1");
+ const created=await transport('/api/inventory/products',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({productName:'Searchable Nail Polish',brand:'Studio Brand',category:category.name,unit:'piece',currentStock:0,active:true})});
+ assert.equal(created.status,201);
+ const item=(await created.json()).item.id;
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila'}).format(new Date());
+ const expiration=category.requires_expiration?`${Number(today.slice(0,4))+1}${today.slice(4)}`:null;
+ const received=await transport('/api/inventory/batches',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({inventoryId:item,quantity:20,unit:'piece',dateReceived:today,expirationDate:expiration,requestId:crypto.randomUUID(),unitCost:10})});
+ assert.equal(received.status,201);
+ const batch=(await received.json()).batch;
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Reported use test','nail',clock_timestamp(),'confirmed',100) RETURNING id",[C,S]);
+ actor=S;mount(ServiceCompletion,{id:visit.id,onCompleted:()=>{},initiallyOpen:true});
+ await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add another product'}).disabled,false));
+ fireEvent.click(screen.getByRole('button',{name:'Add another product'}));
+ fireEvent.change(screen.getByLabelText('Product name for product 1'),{target:{value:`Searchable Nail Polish · Studio Brand (${(await query('SELECT product_code FROM inventory_details WHERE inventory_id=$1',[item]))[0].product_code})`}});
+ await screen.findByDisplayValue(category.name);
+ const batchSelect=await screen.findByLabelText('Batch number for product 1');
+ assert.ok([...batchSelect.options].some(option=>option.textContent.includes(batch.batch_code)&&option.textContent.includes('20 piece available')));
+ fireEvent.change(batchSelect,{target:{value:batch.batch_id}});
+ fireEvent.change(screen.getByLabelText('Quantity consumed'),{target:{value:'3'}});
+ fireEvent.click(screen.getByRole('button',{name:'Confirm completion'}));
+ await waitFor(async()=>assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[visit.id]))[0].status,'completed'));
+ assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.batch_id]))[0].remaining_quantity),17);
+ actor=S;
+ const retry=await transport('/api/appointments/'+visit.id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[{inventoryId:item,batchId:batch.batch_id,consumeStock:true,productName:'Searchable Nail Polish',brand:'Studio Brand',quantity:3,unit:'piece'}]})});
+ assert.equal(retry.status,200);
+ assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.batch_id]))[0].remaining_quantity),17);
+ assert.equal((await query('SELECT count(*)::int AS n FROM inventory_service_consumption WHERE appointment_id=$1',[visit.id]))[0].n,1);
 });

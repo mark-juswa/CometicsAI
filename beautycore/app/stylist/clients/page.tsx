@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { WorkspaceDetailDialog } from "@/components/workspace-detail-dialog";
 import { PortalWorkspace, PortalMetrics } from "@/components/portal-workspace";
 import { businessRequest } from "@/lib/business/client";
@@ -48,12 +49,14 @@ interface ClientSummary {
  * directory — they should only know about people they actually serve.
  */
 export default function StylistClientsPage() {
+  const searchFilters = useAppliedFilters({query: "", sort: "recent"});
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("recent");
+  const [query, setQuery] = searchFilters.field("query");
+  const [sort, setSort] = searchFilters.field("sort");
 
   useEffect(() => {
     businessRequest("/api/appointments")
@@ -183,11 +186,11 @@ export default function StylistClientsPage() {
           </div>
           <span className="portal-pill">{filtered.length} clients</span>
         </div>
-        <div className="portal-toolbar">
+        <div className="portal-toolbar" onKeyDown={searchFilters.onKeyDown}>
           <label className="portal-search">
             <Search size={16} />
             <input
-              value={query}
+              value={searchFilters.draft.query}
               aria-label="Search clients"
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name or email"
@@ -195,14 +198,15 @@ export default function StylistClientsPage() {
           </label>
           <select
             aria-label="Sort clients"
-            value={sort}
+            value={searchFilters.draft.sort}
             onChange={(e) => setSort(e.target.value)}
           >
             <option value="recent">Latest scheduled first</option>
             <option value="name">Name A–Z</option>
             <option value="visits">Most bookings</option>
           </select>
-        </div>
+        <FilterActions filters={searchFilters} />
+</div>
         {loading ? (
           <div className="p-5">
             <Skeleton className="h-48 w-full" />

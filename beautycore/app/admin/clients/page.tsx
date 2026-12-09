@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import Link from 'next/link';
 import { businessRequest } from '@/lib/business/client';
 import { salonDay } from '@/lib/business/dates';
@@ -28,13 +29,15 @@ interface ClientRow {
 }
 
 export default function AdminClientsPage() {
+  const searchFilters = useAppliedFilters({query: '', filter: 'all', sort: 'newest', joinedFrom: '', joinedTo: ''});
+
   const [rows, setRows] = useState<ClientRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [sort, setSort] = useState('newest');
-  const [joinedFrom, setJoinedFrom] = useState('');
-  const [joinedTo, setJoinedTo] = useState('');
+  const [query, setQuery] = searchFilters.field("query");
+  const [filter, setFilter] = searchFilters.field("filter");
+  const [sort, setSort] = searchFilters.field("sort");
+  const [joinedFrom, setJoinedFrom] = searchFilters.field("joinedFrom");
+  const [joinedTo, setJoinedTo] = searchFilters.field("joinedTo");
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -66,15 +69,15 @@ export default function AdminClientsPage() {
     <>
       <PageHeader title="Clients" subtitle={`${rows.length} registered clients`} />
       {error&&<p role="alert" className="mb-4 text-error">{error}</p>}
-      <div className="mb-4 grid max-w-xl gap-3 sm:grid-cols-2"><label className="text-xs text-muted">Clients<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All clients</option><option value="active">Active accounts</option><option value="inactive">Inactive accounts</option><option value="booked">With bookings</option><option value="unbooked">No bookings yet</option></select></label><label className="text-xs text-muted">Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest accounts</option><option value="name">Client name</option><option value="spent">Completed service value</option></select></label></div>
+      <div className="mb-4 grid max-w-xl gap-3 sm:grid-cols-2" onKeyDown={searchFilters.onKeyDown}><label className="text-xs text-muted">Clients<select value={searchFilters.draft.filter} onChange={e=>setFilter(e.target.value)}><option value="all">All clients</option><option value="active">Active accounts</option><option value="inactive">Inactive accounts</option><option value="booked">With bookings</option><option value="unbooked">No bookings yet</option></select></label><label className="text-xs text-muted">Sort by<select value={searchFilters.draft.sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest accounts</option><option value="name">Client name</option><option value="spent">Completed service value</option></select></label></div>
 
-      <div className="relative mb-6 max-w-md">
+      <div className="relative mb-6 max-w-md" onKeyDown={searchFilters.onKeyDown}>
         <Search
           size={14}
           className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
         />
         <input
-          value={query}
+          value={searchFilters.draft.query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name, email, or phone"
           aria-label="Search clients by name, email, or phone"
@@ -82,11 +85,12 @@ export default function AdminClientsPage() {
         />
       </div>
 
-      <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="text-xs font-medium text-[#3B2342]">Registered from<input type="date" value={joinedFrom} onChange={e => setJoinedFrom(e.target.value)} /></label>
-        <label className="text-xs font-medium text-[#3B2342]">Registered through<input type="date" value={joinedTo} onChange={e => setJoinedTo(e.target.value)} /></label>
-        <button type="button" className="rounded-lg border border-[#B89B5E] px-3 py-2 text-xs font-semibold text-[#4B1D52] sm:col-span-2 lg:col-span-3 lg:justify-self-end" onClick={() => {setQuery('');setFilter('all');setSort('newest');setJoinedFrom('');setJoinedTo('');}}>Clear Filters</button>
-      </div>
+      <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 lg:grid-cols-3" onKeyDown={searchFilters.onKeyDown}>
+        <label className="text-xs font-medium text-[#3B2342]">Registered from<input type="date" value={searchFilters.draft.joinedFrom} onChange={e => setJoinedFrom(e.target.value)} /></label>
+        <label className="text-xs font-medium text-[#3B2342]">Registered through<input type="date" value={searchFilters.draft.joinedTo} onChange={e => setJoinedTo(e.target.value)} /></label>
+
+      <FilterActions filters={searchFilters} />
+</div>
 
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

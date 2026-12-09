@@ -74,11 +74,13 @@ export function ServiceCompletion({
   const [requirementsRevision, setRequirementsRevision] = useState(0);
   const [catalogError, setCatalogError] = useState("");
   const lock = useRef(false);
+  const initializedFor = useRef("");
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
     setRequirementsLoading(true);
     setRequirementsError("");
+    setCatalogError("");
     businessRequest(
       "/api/inventory/requirements?appointmentId=" + encodeURIComponent(id),
       { signal: controller.signal },
@@ -87,7 +89,7 @@ export function ServiceCompletion({
         if (!controller.signal.aborted) {
           const onlyReported = data.consumptionMode !== "configured";
           setReportedOnly(onlyReported);
-          setLines(
+          if (initializedFor.current !== id) setLines(
             onlyReported
               ? []
               : data.requirements.map((r: any) => ({
@@ -104,6 +106,7 @@ export function ServiceCompletion({
                   adjustmentReason: "",
                 })),
           );
+          initializedFor.current = id;
         }
       })
       .catch(() => {
@@ -231,8 +234,14 @@ export function ServiceCompletion({
         }),
       });
       window.dispatchEvent(new Event("inventory-updated"));
-      setOpen(false);
-      await onCompleted();
+      window.dispatchEvent(new Event("appointments-updated"));
+      setNotice("Service completed successfully.");
+      try {
+        await onCompleted();
+        setOpen(false);
+      } catch {
+        setNotice("Service completed successfully, but the list could not refresh. Refresh the page to see the saved result.");
+      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -282,7 +291,7 @@ export function ServiceCompletion({
           </button>
         </p>
       )}
-      {catalogError && <p role="status">{catalogError}</p>}
+      {catalogError && <p role="alert">{catalogError} <button type="button" onClick={() => setRequirementsRevision(r => r + 1)}>Retry inventory</button></p>}
       {lines.map((line, index) => (
         <fieldset
           key={index}

@@ -11,11 +11,13 @@ export function useAppointmentRefresh(refresh: () => void) {
     };
     const timer=setInterval(visible,10000);
     window.addEventListener("focus", focus);
+    window.addEventListener("online", focus);
     window.addEventListener("appointments-updated", focus);
     document.addEventListener("visibilitychange", visible);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", focus);
+      window.removeEventListener("online", focus);
       window.removeEventListener("appointments-updated", focus);
       document.removeEventListener("visibilitychange", visible);
     };

@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BadgePercent, CalendarDays, Check, Clock3, Pencil, Plus, Search, Scissors, Tag, Trash2, X } from 'lucide-react';
@@ -48,17 +49,21 @@ function dateLabel(value: string) {
   return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 export default function PricingPromotionsPage() {
+  const serviceFilters = useAppliedFilters({category: ('All services') as Category, search: ''});
+
+  const offerFilters = useAppliedFilters({offerSearch: '', offerStatus: ('all') as OfferStatus | 'all', offerScope: ('all') as OfferScope, offerCategory: ('All services') as Category, expiresFrom: '', expiresTo: ''});
+
   const [services, setServices] = useState<Service[]>([]);
   const [promotions, setPromotions] = useState<SalonPromotion[]>([]);
-  const [category, setCategory] = useState<Category>('All services');
+  const [category, setCategory] = serviceFilters.field("category");
   const [promoCategory, setPromoCategory] = useState<Category>('All services');
-  const [search, setSearch] = useState('');
-  const [offerSearch, setOfferSearch] = useState('');
-  const [offerStatus, setOfferStatus] = useState<OfferStatus | 'all'>('all');
-  const [offerScope, setOfferScope] = useState<OfferScope>('all');
-  const [offerCategory, setOfferCategory] = useState<Category>('All services');
-  const [expiresFrom, setExpiresFrom] = useState('');
-  const [expiresTo, setExpiresTo] = useState('');
+  const [search, setSearch] = serviceFilters.field("search");
+  const [offerSearch, setOfferSearch] = offerFilters.field("offerSearch");
+  const [offerStatus, setOfferStatus] = offerFilters.field("offerStatus");
+  const [offerScope, setOfferScope] = offerFilters.field("offerScope");
+  const [offerCategory, setOfferCategory] = offerFilters.field("offerCategory");
+  const [expiresFrom, setExpiresFrom] = offerFilters.field("expiresFrom");
+  const [expiresTo, setExpiresTo] = offerFilters.field("expiresTo");
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [form, setForm] = useState<PromoForm>(emptyForm);
   const [loading, setLoading] = useState(true);
@@ -260,34 +265,35 @@ export default function PricingPromotionsPage() {
           </div>
         ) : (
           <>
-            <div className="promo-admin-filters promo-admin-offer-filters" role="group" aria-label="Filter saved offers">
+            <div className="promo-admin-filters promo-admin-offer-filters" role="group" aria-label="Filter saved offers" onKeyDown={offerFilters.onKeyDown}>
               <label className="promo-admin-filter-label">
                 Search offers
                 <span className="promo-admin-search">
                   <Search size={16} aria-hidden="true" />
-                  <input type="search" value={offerSearch} onChange={(event) => setOfferSearch(event.target.value)} placeholder="Offer title or treatment" />
+                  <input type="search" value={offerFilters.draft.offerSearch} onChange={(event) => setOfferSearch(event.target.value)} placeholder="Offer title or treatment" />
                 </span>
               </label>
               <label className="promo-admin-filter-label">
                 Status
-                <select value={offerStatus} onChange={(event) => setOfferStatus(event.target.value as OfferStatus | 'all')}>
+                <select value={offerFilters.draft.offerStatus} onChange={(event) => setOfferStatus(event.target.value as OfferStatus | 'all')}>
                   <option value="all">All statuses</option>
                   {Object.entries(offerStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
               <label className="promo-admin-filter-label">
                 Applies to
-                <select value={offerScope} onChange={(event) => setOfferScope(event.target.value as OfferScope)}>
+                <select value={offerFilters.draft.offerScope} onChange={(event) => setOfferScope(event.target.value as OfferScope)}>
                   <option value="all">All offers</option>
                   <option value="storewide">Storewide</option>
                   <option value="selected">Selected treatments</option>
                 </select>
               </label>
-              <label className="promo-admin-filter-label">Category<select value={offerCategory} onChange={(event) => setOfferCategory(event.target.value as Category)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
-              <label className="promo-admin-filter-label">Expires from<input type="date" value={expiresFrom} onChange={(event) => setExpiresFrom(event.target.value)} /></label>
-              <label className="promo-admin-filter-label">Expires through<input type="date" value={expiresTo} onChange={(event) => setExpiresTo(event.target.value)} /></label>
-              {hasOfferFilters && <button type="button" className="promo-admin-secondary" onClick={clearOfferFilters}>Clear filters</button>}
-            </div>
+              <label className="promo-admin-filter-label">Category<select value={offerFilters.draft.offerCategory} onChange={(event) => setOfferCategory(event.target.value as Category)}>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+              <label className="promo-admin-filter-label">Expires from<input type="date" value={offerFilters.draft.expiresFrom} onChange={(event) => setExpiresFrom(event.target.value)} /></label>
+              <label className="promo-admin-filter-label">Expires through<input type="date" value={offerFilters.draft.expiresTo} onChange={(event) => setExpiresTo(event.target.value)} /></label>
+
+            <FilterActions filters={offerFilters} />
+</div>
             {promosLoading ? (
               <Card className="promo-admin-empty">Loading offers…</Card>
             ) : promotions.length === 0 ? (
@@ -326,13 +332,14 @@ export default function PricingPromotionsPage() {
       <section id="service-prices" aria-labelledby="service-prices-title">
       <Card className="promo-admin-card">
         <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="service-prices-title">Update treatment prices</h2><p>Saved prices update the booking catalogue and public service menu.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} total</span></div>
-        <div className="promo-admin-filters">
-          <label className="promo-admin-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
+        <div className="promo-admin-filters" onKeyDown={serviceFilters.onKeyDown}>
+          <label className="promo-admin-search"><Search size={16} /><input value={serviceFilters.draft.search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
           <label className="promo-admin-filter-label" htmlFor="service-category">Category
-          <select id="service-category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
+          <select id="service-category" value={serviceFilters.draft.category} onChange={(event) => setCategory(event.target.value as Category)}>{categories.map((item) => <option key={item}>{item}</option>)}</select>
           </label>
-          <button type="button" className="promo-admin-secondary" onClick={() => { setSearch(''); setCategory('All services'); }}>Clear filters</button>
-        </div>
+
+        <FilterActions filters={serviceFilters} />
+</div>
         <div className="promo-admin-table-scroll">
           <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th></tr></thead>
             <tbody>{loading ? <tr><td colSpan={4}>Loading the service catalogue…</td></tr> : filteredServices.length ? filteredServices.map((service) => (

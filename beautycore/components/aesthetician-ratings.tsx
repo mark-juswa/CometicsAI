@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 
 import { useCallback, useEffect, useState } from 'react';
 import { Star, RefreshCw } from 'lucide-react';
@@ -24,12 +25,14 @@ export function RatingScore({ rating, reviews }: { rating: number | null; review
 }
 
 export function AestheticianRatings({ onLoad }: { onLoad?: (rows: AestheticianRating[]) => void }) {
+  const searchFilters = useAppliedFilters({search: '', order: 'highest'});
+
   const [rows, setRows] = useState<AestheticianRating[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState<{ id: string; name: string } | null>(null);
-  const [search, setSearch] = useState('');
-  const [order, setOrder] = useState('highest');
+  const [search, setSearch] = searchFilters.field("search");
+  const [order, setOrder] = searchFilters.field("order");
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError('');
@@ -90,17 +93,18 @@ export function AestheticianRatings({ onLoad }: { onLoad?: (rows: AestheticianRa
             <p className="mt-1 font-serif text-2xl text-[#4B1D52]">{item.value}</p>
           </div>)}
         </div>
-        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4" onKeyDown={searchFilters.onKeyDown}>
           <label className="min-w-[180px] flex-1 text-sm font-medium text-[#3B2342]">Search aesthetician
-            <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by name" className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52] placeholder:text-[#593A63]" />
+            <input type="search" value={searchFilters.draft.search} onChange={event => setSearch(event.target.value)} placeholder="Search by name" className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52] placeholder:text-[#593A63]" />
           </label>
           <label className="min-w-[180px] text-sm font-medium text-[#3B2342]">Sort ratings
-            <select value={order} onChange={event => setOrder(event.target.value)} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]">
+            <select value={searchFilters.draft.order} onChange={event => setOrder(event.target.value)} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]">
               <option value="highest">Highest rated</option><option value="lowest">Lowest rated</option><option value="needs">Needs reviews</option>
             </select>
           </label>
-          <button type="button" onClick={() => { setSearch(''); setOrder('highest'); }} className="rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-4 py-2 text-sm font-semibold text-[#4B1D52] hover:bg-[#F3EBF6]">Clear Filters</button>
-        </div>
+
+        <FilterActions filters={searchFilters} />
+</div>
         <ul className="space-y-2.5 rounded-2xl border border-[#B89B5E] bg-[#FAF8F5] p-2.5 sm:p-4" aria-label="Aesthetician ratings">
           {visibleRows.map(row => {
             const satisfaction = row.rating === null ? 0 : Math.round(row.rating * 200) / 10;

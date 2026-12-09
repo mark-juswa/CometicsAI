@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { useEffect, useState } from 'react';
 import { businessRequest } from '../lib/business/client';
 import { salonDay } from '../lib/business/dates';
@@ -32,10 +33,12 @@ type Report = {
   total: number;
 };
 export function DailyServices() {
-  const [from, setFrom] = useState(salonDay());
-  const [to, setTo] = useState(salonDay());
-  const [stylist, setStylist] = useState('');
-  const [status, setStatus] = useState('all');
+  const searchFilters = useAppliedFilters({from: salonDay(), to: salonDay(), stylist: '', status: 'all'}, () => setPage(1));
+
+  const [from, setFrom] = searchFilters.field("from");
+  const [to, setTo] = searchFilters.field("to");
+  const [stylist, setStylist] = searchFilters.field("stylist");
+  const [status, setStatus] = searchFilters.field("status");
   const [page, setPage] = useState(1);
   const [stylists, setStylists] = useState<{ id: string; name: string }[]>([]);
   const [report, setReport] = useState<Report | null>(null);
@@ -80,15 +83,15 @@ export function DailyServices() {
         Scheduled service dates follow the salon's local calendar. Amounts are
         recorded completed-service values, not payments received.
       </p>
-      <div className="business-filters">
+      <div className="business-filters" onKeyDown={searchFilters.onKeyDown}>
         <label>
           From date
           <input
             type="date"
-            value={from}
+            value={searchFilters.draft.from}
             onChange={(e) => {
               setFrom(e.target.value);
-              setPage(1);
+
             }}
           />
         </label>
@@ -96,21 +99,21 @@ export function DailyServices() {
           Through date
           <input
             type="date"
-            value={to}
-            min={from}
+            value={searchFilters.draft.to}
+            min={searchFilters.draft.from}
             onChange={(e) => {
               setTo(e.target.value);
-              setPage(1);
+
             }}
           />
         </label>
         <label>
           Aesthetician
           <select
-            value={stylist}
+            value={searchFilters.draft.stylist}
             onChange={(e) => {
               setStylist(e.target.value);
-              setPage(1);
+
             }}
           >
             <option value="">All aestheticians</option>
@@ -125,10 +128,10 @@ export function DailyServices() {
         <label>
           Status
           <select
-            value={status}
+            value={searchFilters.draft.status}
             onChange={(e) => {
               setStatus(e.target.value);
-              setPage(1);
+
             }}
           >
             {['all', 'pending', 'confirmed', 'in_progress', 'completed', 'no_show', 'cancelled'].map((s) => (
@@ -138,7 +141,8 @@ export function DailyServices() {
             ))}
           </select>
         </label>
-      </div>
+      <FilterActions filters={searchFilters} />
+</div>
       {error && (
         <p role="alert" className="studio-alert">
           {error}

@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { PortalWorkspace } from "@/components/portal-workspace";
 
 import { useState } from "react";
@@ -7,8 +8,10 @@ import { PageHeader, Card } from "@/components/ui";
 import { serviceGroups } from "@/lib/services";
 
 export default function StylistServicesPage() {
+  const searchFilters = useAppliedFilters({query: ""});
+
   const [active, setActive] = useState(serviceGroups[0].id);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = searchFilters.field("query");
   const group = serviceGroups.find((g) => g.id === active) ?? serviceGroups[0];
 
   const categories = group.categories
@@ -43,7 +46,7 @@ export default function StylistServicesPage() {
               aria-pressed={active === g.id}
               onClick={() => {
                 setActive(g.id);
-                setQuery("");
+                searchFilters.reset();
               }}
             >
               <span>{g.label}</span>
@@ -65,14 +68,14 @@ export default function StylistServicesPage() {
                 services
               </span>
             </div>
-            <div className="portal-inset">
+            <div className="portal-inset" onKeyDown={searchFilters.onKeyDown}>
               <p className="portal-help mb-5">{group.intro}</p>
               <label className="portal-search">
                 <Search size={16} />
                 <input
                   aria-label="Find a service"
                   type="search"
-                  value={query}
+                  value={searchFilters.draft.query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={"Search " + group.label.toLowerCase()}
                 />
@@ -88,7 +91,7 @@ export default function StylistServicesPage() {
                     {category.title}
                   </h3>
                 </div>
-                <ul className="portal-inset space-y-4">
+                <ul className="portal-inset space-y-4" onKeyDown={searchFilters.onKeyDown}>
                   {category.items.map((item) => (
                     <li
                       key={item.name}
@@ -110,9 +113,10 @@ export default function StylistServicesPage() {
             <p
               role="status"
               className="portal-panel portal-inset text-sm text-muted"
-            >
+             onKeyDown={searchFilters.onKeyDown}>
               No services match this search in {group.label}.
-            </p>
+            <FilterActions filters={searchFilters} />
+</p>
           )}
           <p className="portal-help flex items-start gap-3 rounded-xl border border-gold/20 bg-gold/5 p-5">
             <AlertTriangle size={18} className="shrink-0 text-gold" />

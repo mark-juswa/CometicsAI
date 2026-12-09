@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { PortalWorkspace } from "@/components/portal-workspace";
 import { LookInformation } from "@/components/look-information";
 import { featureFromType } from "@/lib/business/look-information";
@@ -16,13 +17,15 @@ import { useEffect, useState } from "react";
 import { PageHeader, Card, Skeleton, EmptyState } from "@/components/ui";
 import { businessRequest, type SavedLook } from "@/lib/business/client";
 export default function SavedLooksPage() {
+  const searchFilters = useAppliedFilters({feature: "", keyword: "", from: "", to: ""}, () => setPage(1));
+
   const [looks, setLooks] = useState<SavedLook[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [feature, setFeature] = useState("");
-  const [keyword, setKeyword] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [feature, setFeature] = searchFilters.field("feature");
+  const [keyword, setKeyword] = searchFilters.field("keyword");
+  const [from, setFrom] = searchFilters.field("from");
+  const [to, setTo] = searchFilters.field("to");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
@@ -114,18 +117,18 @@ export default function SavedLooksPage() {
             Private to you
           </span>
         </div>
-        <div className="portal-toolbar">
+        <div className="portal-toolbar" onKeyDown={searchFilters.onKeyDown}>
           <label className="text-xs text-secondary">
             Search style
-            <input type="search" value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} placeholder="Look name or style" />
+            <input type="search" value={searchFilters.draft.keyword} onChange={(e) => { setKeyword(e.target.value);  }} placeholder="Look name or style" />
           </label>
           <label className="text-xs text-secondary">
             Feature
             <select
-              value={feature}
+              value={searchFilters.draft.feature}
               onChange={(e) => {
                 setFeature(e.target.value);
-                setPage(1);
+
               }}
             >
               <option value="">All features</option>
@@ -138,10 +141,10 @@ export default function SavedLooksPage() {
             Saved from
             <input
               type="date"
-              value={from}
+              value={searchFilters.draft.from}
               onChange={(e) => {
                 setFrom(e.target.value);
-                setPage(1);
+
               }}
             />
           </label>
@@ -149,26 +152,16 @@ export default function SavedLooksPage() {
             Saved through
             <input
               type="date"
-              value={to}
+              value={searchFilters.draft.to}
               onChange={(e) => {
                 setTo(e.target.value);
-                setPage(1);
+
               }}
             />
           </label>
-          <button
-            className="portal-button self-end"
-            onClick={() => {
-              setFeature("");
-              setKeyword("");
-              setFrom("");
-              setTo("");
-              setPage(1);
-            }}
-          >
-            Clear filters
-          </button>
-        </div>
+
+        <FilterActions filters={searchFilters} />
+</div>
         <p className="border-t border-purple-light/10 px-6 py-4 text-xs leading-relaxed text-muted">
           Removing a look from this gallery keeps it attached to appointments
           already booked.

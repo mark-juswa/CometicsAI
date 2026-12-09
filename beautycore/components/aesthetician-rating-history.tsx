@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 
 import { useEffect, useRef, useState } from 'react';
 import { X, Star } from 'lucide-react';
@@ -18,15 +19,17 @@ export function AestheticianRatingHistory({ aesthetician, onClose }: {
   aesthetician: { id: string; name: string };
   onClose: () => void;
 }) {
+  const searchFilters = useAppliedFilters({from: '', to: '', stars: ''}, () => setPage(1));
+
   const dialog = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState(1);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [stars, setStars] = useState('');
+  const [from, setFrom] = searchFilters.field("from");
+  const [to, setTo] = searchFilters.field("to");
+  const [stars, setStars] = searchFilters.field("stars");
 
   useEffect(() => {
     const element = dialog.current;
@@ -67,12 +70,13 @@ export function AestheticianRatingHistory({ aesthetician, onClose }: {
         className="rounded-full border border-[#B89B5E]/60 bg-[#F3EBF6] p-2 text-[#4B1D52]"><X size={18} /></button>
     </div>
     <div className="p-5 sm:p-6">
-      <div className="mb-5 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#F3EBF6] p-4 sm:grid-cols-2">
-        <label className="text-sm font-medium text-[#3B2342]">Reviewed from<input type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]" /></label>
-        <label className="text-sm font-medium text-[#3B2342]">Reviewed through<input type="date" value={to} min={from} onChange={event => { setTo(event.target.value); setPage(1); }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]" /></label>
-        <label className="text-sm font-medium text-[#3B2342]">Star rating<select value={stars} onChange={event => { setStars(event.target.value); setPage(1); }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]"><option value="">All ratings</option>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}</select></label>
-        <button type="button" onClick={() => { setFrom(''); setTo(''); setStars(''); setPage(1); }} className="self-end rounded-lg border border-[#B89B5E] bg-[#FAF8F5] px-4 py-2 text-sm font-semibold text-[#4B1D52] hover:bg-[#E5D8EC]">Clear Filters</button>
-      </div>
+      <div className="mb-5 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#F3EBF6] p-4 sm:grid-cols-2" onKeyDown={searchFilters.onKeyDown}>
+        <label className="text-sm font-medium text-[#3B2342]">Reviewed from<input type="date" value={searchFilters.draft.from} onChange={event => { setFrom(event.target.value);  }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]" /></label>
+        <label className="text-sm font-medium text-[#3B2342]">Reviewed through<input type="date" value={searchFilters.draft.to} min={searchFilters.draft.from} onChange={event => { setTo(event.target.value);  }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]" /></label>
+        <label className="text-sm font-medium text-[#3B2342]">Star rating<select value={searchFilters.draft.stars} onChange={event => { setStars(event.target.value);  }} className="mt-1 block w-full rounded-lg border border-[#B89B5E] bg-[#FAF8F5] p-2 text-[#4B1D52]"><option value="">All ratings</option>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} stars</option>)}</select></label>
+
+      <FilterActions filters={searchFilters} />
+</div>
       {error && <p role="alert" className="rounded-lg bg-[#F8E9EB] p-3 text-[#9A4555]">{error}</p>}
       {loading ? <p role="status" className="text-[#3B2342]">Loading rating history…</p> :
         reviews.length === 0 && !error ? <p className="rounded-xl bg-[#F3EBF6] p-5 text-[#3B2342]">No ratings match these filters yet.</p> :

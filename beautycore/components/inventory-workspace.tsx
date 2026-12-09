@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { businessRequest } from "../lib/business/client";
 import { stockQuantityStep } from "../lib/business/stock-quantity";
@@ -323,6 +324,8 @@ export function InventoryWorkspace({
 }: {
   readOnly?: boolean;
 }) {
+  const searchFilters = useAppliedFilters({q: "", category: "", type: "", stock: "", active: "true", attention: false as boolean, sort: "name"}, () => setPage(1));
+
   const [historyProduct, setHistoryProduct] = useState("");
   const [categories, setCategories] = useState<string[]>([]);
   const [savedCategories, setSavedCategories] = useState<InventoryCategory[]>(
@@ -333,13 +336,13 @@ export function InventoryWorkspace({
     [items, setItems] = useState<Product[]>([]),
     [total, setTotal] = useState(0),
     [page, setPage] = useState(1),
-    [q, setQ] = useState(""),
-    [category, setCategory] = useState(""),
-    [type, setType] = useState(""),
-    [stock, setStock] = useState(""),
-    [active, setActive] = useState("true"),
-    [attention, setAttention] = useState(false),
-    [sort, setSort] = useState("name");
+    [q, setQ] = searchFilters.field("q"),
+    [category, setCategory] = searchFilters.field("category"),
+    [type, setType] = searchFilters.field("type"),
+    [stock, setStock] = searchFilters.field("stock"),
+    [active, setActive] = searchFilters.field("active"),
+    [attention, setAttention] = searchFilters.field("attention"),
+    [sort, setSort] = searchFilters.field("sort");
   const [summary, setSummary] = useState<any>(null),
     [services, setServices] = useState<Service[]>([]),
     [suppliers, setSuppliers] = useState<Supplier[]>([]),
@@ -354,7 +357,7 @@ export function InventoryWorkspace({
   };
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("attention") === "1")
-      setAttention(true);
+      searchFilters.select({ attention: true });
   }, []);
   useEffect(() => {
     setPage(1);
@@ -376,6 +379,7 @@ export function InventoryWorkspace({
     if (attention) params.set("attention", "true");
     businessRequest("/api/inventory?" + params, { signal: c.signal })
       .then((d) => {
+        if (c.signal.aborted) return;
         setItems(d.inventory);
         setCategories(d.categories ?? []);
         setSavedCategories(d.productCategories ?? []);
@@ -521,7 +525,7 @@ export function InventoryWorkspace({
                 type="button"
                 className="studio-secondary-button mt-3"
                 onClick={() => {
-                  setAttention(true);
+                  searchFilters.select({ attention: true });
                   setTab("products");
                 }}
               >
@@ -601,15 +605,15 @@ export function InventoryWorkspace({
             className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters"
             role="group"
             aria-label="Product filters"
-          >
+           onKeyDown={searchFilters.onKeyDown}>
             <Field
               label="Search name, brand or SKU"
-              value={q}
+              value={searchFilters.draft.q}
               onChange={setQ}
             />
             <Select
               label="Product category"
-              value={category}
+              value={searchFilters.draft.category}
               onChange={setCategory}
               options={[
                 { value: "", label: "All categories" },
@@ -624,7 +628,7 @@ export function InventoryWorkspace({
             />
             <Select
               label="Product type"
-              value={type}
+              value={searchFilters.draft.type}
               onChange={setType}
               options={[
                 { value: "", label: "All types" },
@@ -634,7 +638,7 @@ export function InventoryWorkspace({
             />
             <Select
               label="Stock status"
-              value={stock}
+              value={searchFilters.draft.stock}
               onChange={setStock}
               options={[
                 { value: "", label: "All stock levels" },
@@ -644,7 +648,7 @@ export function InventoryWorkspace({
             />
             <Select
               label="Product status"
-              value={active}
+              value={searchFilters.draft.active}
               onChange={setActive}
               options={[
                 { value: "", label: "Active and inactive" },
@@ -654,7 +658,7 @@ export function InventoryWorkspace({
             />
             <Select
               label="Sort products"
-              value={sort}
+              value={searchFilters.draft.sort}
               onChange={setSort}
               options={[
                 { value: "name", label: "Product name" },
@@ -668,12 +672,13 @@ export function InventoryWorkspace({
             <label className="flex items-center gap-2 text-sm admin-ui-checkbox">
               <input
                 type="checkbox"
-                checked={attention}
+                checked={searchFilters.draft.attention}
                 onChange={(e) => setAttention(e.target.checked)}
               />
               Needs attention only
             </label>
-          </div>
+          <FilterActions filters={searchFilters} />
+</div>
           {loading ? (
             <p role="status">Loading products…</p>
           ) : items.length === 0 ? (
@@ -990,13 +995,7 @@ export function InventoryWorkspace({
                 type="button"
                 className="portal-button mt-3 text-xs text-gold"
                 onClick={() => {
-                  setSort("newest");
-                  setQ("");
-                  setCategory("");
-                  setType("");
-                  setStock("");
-                  setActive("");
-                  setAttention(false);
+                  searchFilters.select({ sort: "newest", q: "", category: "", type: "", stock: "", active: "", attention: false });
                   setTab("products");
                 }}
               >
@@ -2532,13 +2531,15 @@ function Ledger({
   revision: number;
   initialProduct?: string;
 }) {
-  const [product, setProduct] = useState(initialProduct),
-    [kind, setKind] = useState(""),
-    [category, setCategory] = useState(""),
-    [supplier, setSupplier] = useState(""),
-    [staff, setStaff] = useState(""),
-    [from, setFrom] = useState(""),
-    [to, setTo] = useState(""),
+  const searchFilters = useAppliedFilters({product: initialProduct, kind: "", category: "", supplier: "", staff: "", from: "", to: ""}, () => setPage(1));
+
+  const [product, setProduct] = searchFilters.field("product"),
+    [kind, setKind] = searchFilters.field("kind"),
+    [category, setCategory] = searchFilters.field("category"),
+    [supplier, setSupplier] = searchFilters.field("supplier"),
+    [staff, setStaff] = searchFilters.field("staff"),
+    [from, setFrom] = searchFilters.field("from"),
+    [to, setTo] = searchFilters.field("to"),
     [page, setPage] = useState(1),
     [data, setData] = useState<any>(null),
     [error, setError] = useState(""),
@@ -2563,7 +2564,9 @@ function Ledger({
     setLoading(true);
     setError("");
     businessRequest("/api/inventory/transactions?" + p, { signal: c.signal })
-      .then(setData)
+      .then((result) => {
+        if (!c.signal.aborted) setData(result);
+      })
       .catch((e) => {
         if (!c.signal.aborted) setError(e.message);
       })
@@ -2579,15 +2582,15 @@ function Ledger({
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters"
         role="group"
         aria-label="Stock history filters"
-      >
+       onKeyDown={searchFilters.onKeyDown}>
         <ItemPicker
           label="History product"
-          value={product}
+          value={searchFilters.draft.product}
           onChange={setProduct}
         />
         <Select
           label="Movement type"
-          value={kind}
+          value={searchFilters.draft.kind}
           onChange={setKind}
           options={[
             { value: "", label: "All movements" },
@@ -2596,7 +2599,7 @@ function Ledger({
         />
         <Select
           label="History category"
-          value={category}
+          value={searchFilters.draft.category}
           onChange={setCategory}
           options={[
             { value: "", label: "All categories" },
@@ -2608,7 +2611,7 @@ function Ledger({
         />
         <Select
           label="Supplier filter"
-          value={supplier}
+          value={searchFilters.draft.supplier}
           onChange={setSupplier}
           options={[
             { value: "", label: "All suppliers" },
@@ -2617,7 +2620,7 @@ function Ledger({
         />
         <Select
           label="Staff member"
-          value={staff}
+          value={searchFilters.draft.staff}
           onChange={setStaff}
           options={[
             { value: "", label: "All staff" },
@@ -2627,9 +2630,10 @@ function Ledger({
             })),
           ]}
         />
-        <Field label="From date" value={from} onChange={setFrom} type="date" />
-        <Field label="Through date" value={to} onChange={setTo} type="date" />
-      </div>
+        <Field label="From date" value={searchFilters.draft.from} onChange={setFrom} type="date" />
+        <Field label="Through date" value={searchFilters.draft.to} onChange={setTo} type="date" />
+      <FilterActions filters={searchFilters} />
+</div>
       {error && <p role="alert">{error}</p>}
       {loading ? (
         <p role="status">Loading history…</p>

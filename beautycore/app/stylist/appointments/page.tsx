@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { WorkspaceDetailDialog } from "@/components/workspace-detail-dialog";
 import { ServiceControls } from "@/components/service-controls";
 import {
@@ -54,17 +55,19 @@ interface Row extends ServiceRecord {
 type Range = "upcoming" | "past" | "all";
 
 export default function StylistAppointmentsPage() {
+  const searchFilters = useAppliedFilters({query: "", dateFilter: "", dateThrough: "", statusFilter: "all", categoryFilter: "all"}, () => setPage(1));
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = searchFilters.field("query");
   const [range, setRange] = useState<Range>("upcoming");
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
-  const [dateFilter, setDateFilter] = useState("");
-  const [dateThrough, setDateThrough] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [dateFilter, setDateFilter] = searchFilters.field("dateFilter");
+  const [dateThrough, setDateThrough] = searchFilters.field("dateThrough");
+  const [statusFilter, setStatusFilter] = searchFilters.field("statusFilter");
+  const [categoryFilter, setCategoryFilter] = searchFilters.field("categoryFilter");
   const [page, setPage] = useState(1);
   const [completionBusy, setCompletionBusy] = useState(false);
   useEffect(
@@ -174,6 +177,7 @@ export default function StylistAppointmentsPage() {
   const selectedAppointment = rows.find((row) => row.id === selectedId);
   const bookingTarget = useBookingTarget(visible, (id) => {
     setSelectedId(id);
+    searchFilters.reset();
     setDateThrough("");
     setCategoryFilter("all");
     setRange("all");
@@ -274,12 +278,12 @@ export default function StylistAppointmentsPage() {
             </button>
           ))}
         </div>
-        <div className="portal-toolbar">
+        <div className="portal-toolbar" onKeyDown={searchFilters.onKeyDown}>
           <label className="portal-search">
             <Search size={16} />
             <input
               aria-label="Search appointments"
-              value={query}
+              value={searchFilters.draft.query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search client or service"
             />
@@ -288,7 +292,7 @@ export default function StylistAppointmentsPage() {
             From date
             <input
               type="date"
-              value={dateFilter}
+              value={searchFilters.draft.dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
             />
           </label>
@@ -296,14 +300,14 @@ export default function StylistAppointmentsPage() {
             Through date
             <input
               type="date"
-              value={dateThrough}
+              value={searchFilters.draft.dateThrough}
               onChange={(e) => setDateThrough(e.target.value)}
             />
           </label>
           <label className="text-xs text-muted">
             Status
             <select
-              value={statusFilter}
+              value={searchFilters.draft.statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               {[
@@ -324,7 +328,7 @@ export default function StylistAppointmentsPage() {
           <label className="text-xs text-[#3B2342]">
             Service category
             <select
-              value={categoryFilter}
+              value={searchFilters.draft.categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
             >
               <option value="all">All categories</option>
@@ -335,20 +339,9 @@ export default function StylistAppointmentsPage() {
               ))}
             </select>
           </label>
-          <button
-            className="portal-button"
-            onClick={() => {
-              setQuery("");
-              setDateFilter("");
-              setDateThrough("");
-              setStatusFilter("all");
-              setCategoryFilter("all");
-              setRange("upcoming");
-            }}
-          >
-            Clear Filters
-          </button>
-        </div>
+
+        <FilterActions filters={searchFilters} />
+</div>
         {loading ? (
           <div className="p-5 space-y-3">
             {[0, 1, 2].map((i) => (

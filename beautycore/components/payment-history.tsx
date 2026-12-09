@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { businessRequest } from "@/lib/business/client";
@@ -22,11 +23,13 @@ type Payment = {
   totalPrice: number | null;
 };
 export function PaymentHistory() {
+  const searchFilters = useAppliedFilters({query: "", method: "all", from: "", to: ""}, () => setPage(1));
+
   const [rows, setRows] = useState<Payment[]>([]),
-    [query, setQuery] = useState(""),
-    [method, setMethod] = useState("all"),
-    [from, setFrom] = useState(""),
-    [to, setTo] = useState(""),
+    [query, setQuery] = searchFilters.field("query"),
+    [method, setMethod] = searchFilters.field("method"),
+    [from, setFrom] = searchFilters.field("from"),
+    [to, setTo] = searchFilters.field("to"),
     [page, setPage] = useState(1),
     [total, setTotal] = useState(0),
     [amount, setAmount] = useState(0),
@@ -73,26 +76,26 @@ export function PaymentHistory() {
         </div>
         <p className="font-serif text-2xl text-gold">{formatPeso(amount)}</p>
       </div>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-ui-filters" role="group" aria-label="Receipt filters">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-ui-filters" role="group" aria-label="Receipt filters" onKeyDown={searchFilters.onKeyDown}>
         <label className="text-xs text-muted">
           Search
           <input
             type="search"
             placeholder="Client, service, or receipt"
-            value={query}
+            value={searchFilters.draft.query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setPage(1);
+
             }}
           />
         </label>
         <label className="text-xs text-muted">
           Method
           <select
-            value={method}
+            value={searchFilters.draft.method}
             onChange={(e) => {
               setMethod(e.target.value);
-              setPage(1);
+
             }}
           >
             {["all", "cash", "card", "bank", "other"].map((m) => (
@@ -106,10 +109,10 @@ export function PaymentHistory() {
           Received from
           <input
             type="date"
-            value={from}
+            value={searchFilters.draft.from}
             onChange={(e) => {
               setFrom(e.target.value);
-              setPage(1);
+
             }}
           />
         </label>
@@ -117,14 +120,15 @@ export function PaymentHistory() {
           Received through
           <input
             type="date"
-            value={to}
+            value={searchFilters.draft.to}
             onChange={(e) => {
               setTo(e.target.value);
-              setPage(1);
+
             }}
           />
         </label>
-      </div>
+      <FilterActions filters={searchFilters} />
+</div>
       {error && (
         <p role="alert" className="mb-4 text-sm text-error">
           {error}

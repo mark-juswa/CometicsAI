@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import {
   AppointmentServiceRecord,
   AppointmentReviewForm,
@@ -52,13 +53,15 @@ interface Row extends ServiceRecord {
 type Filter = "upcoming" | "past" | "all";
 
 export default function ClientAppointmentsPage() {
+  const searchFilters = useAppliedFilters({query: "", from: "", to: "", status: ""});
+
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("upcoming");
-  const [query, setQuery] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [status, setStatus] = useState("");
+  const [query, setQuery] = searchFilters.field("query");
+  const [from, setFrom] = searchFilters.field("from");
+  const [to, setTo] = searchFilters.field("to");
+  const [status, setStatus] = searchFilters.field("status");
   const [selected, setSelected] = useState<Row | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const bookingTarget = useBookingTarget(rows, () => setFilter("all"));
@@ -160,20 +163,20 @@ export default function ClientAppointmentsPage() {
         ))}
       </div>
 
-      <section className="appointment-filters" aria-label="Filter appointments">
+      <section className="appointment-filters" aria-label="Filter appointments" onKeyDown={searchFilters.onKeyDown}>
         <label className="appointment-search">
           <Search size={16} aria-hidden="true" />
           <span className="sr-only">Search appointments</span>
           <input
             type="search"
-            value={query}
+            value={searchFilters.draft.query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search service, aesthetician, or notes"
           />
         </label>
         <label>
           Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select value={searchFilters.draft.status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All statuses</option>
             {[
               "pending",
@@ -193,7 +196,7 @@ export default function ClientAppointmentsPage() {
           From
           <input
             type="date"
-            value={from}
+            value={searchFilters.draft.from}
             onChange={(e) => setFrom(e.target.value)}
           />
         </label>
@@ -201,23 +204,13 @@ export default function ClientAppointmentsPage() {
           To
           <input
             type="date"
-            value={to}
+            value={searchFilters.draft.to}
             onChange={(e) => setTo(e.target.value)}
           />
         </label>
-        <button
-          type="button"
-          className="portal-button appointment-filter-reset"
-          onClick={() => {
-            setQuery("");
-            setStatus("");
-            setFrom("");
-            setTo("");
-          }}
-        >
-          Reset filters
-        </button>
-      </section>
+
+      <FilterActions filters={searchFilters} />
+</section>
 
       {loading ? (
         <div className="flex flex-col gap-3">

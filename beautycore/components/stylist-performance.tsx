@@ -1,4 +1,5 @@
 'use client';
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import { useEffect, useState } from 'react';
 import { businessRequest } from '../lib/business/client';
 import { salonDay } from '../lib/business/dates';
@@ -13,9 +14,11 @@ type Stylist = {
   reviews: number;
 };
 export function StylistPerformance() {
-  const [from, setFrom] = useState(() => salonDay().slice(0, 7) + '-01');
-  const [to, setTo] = useState(salonDay());
-  const [sort, setSort] = useState('completed');
+  const searchFilters = useAppliedFilters({from: (() => salonDay().slice(0, 7) + '-01')(), to: salonDay(), sort: 'completed'});
+
+  const [from, setFrom] = searchFilters.field("from");
+  const [to, setTo] = searchFilters.field("to");
+  const [sort, setSort] = searchFilters.field("sort");
   const [rows, setRows] = useState<Stylist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,23 +59,24 @@ export function StylistPerformance() {
         reviews of those appointments. Amounts are recorded service values, not payments or net
         profit.
       </p>
-      <div className="business-filters">
+      <div className="business-filters" onKeyDown={searchFilters.onKeyDown}>
         <label>
           Performance from
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" value={searchFilters.draft.from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label>
           Performance through
-          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
+          <input type="date" value={searchFilters.draft.to} min={searchFilters.draft.from} onChange={(e) => setTo(e.target.value)} />
         </label>
         <label>
           Sort aestheticians by
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <select value={searchFilters.draft.sort} onChange={(e) => setSort(e.target.value)}>
             <option value="completed">Completed services</option>
             <option value="rating">Average client rating</option>
           </select>
         </label>
-      </div>
+      <FilterActions filters={searchFilters} />
+</div>
       <p className="my-2 text-sm text-secondary">
         {sort === 'completed'
           ? 'Highest completed count first; ties use name.'

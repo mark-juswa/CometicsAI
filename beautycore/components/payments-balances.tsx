@@ -1,4 +1,5 @@
 "use client";
+import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { businessRequest } from "@/lib/business/client";
@@ -27,10 +28,12 @@ type Balance = {
   balance: number;
 };
 export function PaymentsBalances() {
+  const searchFilters = useAppliedFilters({q: "", status: "all"}, () => setPage(1));
+
   const [view, setView] = useState("awaiting");
   const [rows, setRows] = useState<Balance[]>([]),
-    [q, setQuery] = useState(""),
-    [status, setStatus] = useState("all");
+    [q, setQuery] = searchFilters.field("q"),
+    [status, setStatus] = searchFilters.field("status");
   const [page, setPage] = useState(1),
     [total, setTotal] = useState(0),
     [outstanding, setOutstanding] = useState(0);
@@ -150,16 +153,16 @@ export function PaymentsBalances() {
               </strong>
             </div>
           </div>
-          <div className="mb-5 flex flex-wrap items-end gap-3 admin-ui-filters" role="group" aria-label="Balance filters">
+          <div className="mb-5 flex flex-wrap items-end gap-3 admin-ui-filters" role="group" aria-label="Balance filters" onKeyDown={searchFilters.onKeyDown}>
             <label>
               Search services
               <input
                 type="search"
-                value={q}
+                value={searchFilters.draft.q}
                 maxLength={160}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  setPage(1);
+
                 }}
                 placeholder="Client, service, aesthetician or booking ID"
               />
@@ -167,10 +170,10 @@ export function PaymentsBalances() {
             <label>
               Payment balance
               <select
-                value={status}
+                value={searchFilters.draft.status}
                 onChange={(e) => {
                   setStatus(e.target.value);
-                  setPage(1);
+
                 }}
               >
                 <option value="all">All outstanding</option>
@@ -178,17 +181,7 @@ export function PaymentsBalances() {
                 <option value="partial">Partially paid</option>
               </select>
             </label>
-            <button
-              type="button"
-              className="portal-button"
-              onClick={() => {
-                setQuery("");
-                setStatus("all");
-                setPage(1);
-              }}
-            >
-              Clear filters
-            </button>
+
             <button
               type="button"
               className="portal-button"
@@ -196,7 +189,8 @@ export function PaymentsBalances() {
             >
               Refresh balances
             </button>
-          </div>
+          <FilterActions filters={searchFilters} />
+</div>
           {error ? (
             <p role="alert" className="portal-alert">
               {error}

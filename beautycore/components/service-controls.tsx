@@ -229,6 +229,7 @@ export function ServiceControls({
               {completion && (
                 <ServiceCompletion
                   id={id}
+                  status={status}
                   initiallyOpen
                   onCompleted={async () => {
                     setCompletion(false);

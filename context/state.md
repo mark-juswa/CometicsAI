@@ -1150,3 +1150,7 @@ Commission database eligibility remains the existing 30% only after completion a
 ## Portal actions and applied filters, 9 December 2026
 
 IN PROGRESS. Shared Apply/Reset filter workflow and completion retry improvements implemented. Three focused tests and TypeScript check pass; full button audit and remaining report/filter integration are outstanding. Local build could not finish because of a Windows junction conflict and unavailable Google Fonts in this environment. No colors, database history or AI assets changed. Deployment has not been verified. See docs/experiments/portal-actions-filters-20261209.md for exact verification and remaining scope.
+
+## Start Service required before completion, 9 December 2026
+
+DONE local UI and API restriction. Mark as Completed remains visible but disabled with guidance until the appointment is In Progress. The same completion component is used by aesthetician and admin paths; direct POST and legacy PATCH completion requests reject pending/confirmed appointments. Existing completed-request retry handling and terminal errors remain. TypeScript check, 21 service completion/lifecycle tests and four focused portal integration tests passed. No database migration, color, AI, model, training or history changes. Git publication and production deployment require separate verification.

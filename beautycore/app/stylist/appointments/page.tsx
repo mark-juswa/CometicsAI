@@ -480,6 +480,7 @@ export default function StylistAppointmentsPage() {
                   </p>
                   <ServiceCompletion
                     id={selectedAppointment.id}
+                    status={selectedAppointment.status}
                     disabled={!!busy}
                     onCompleted={load}
                     onBusyChange={setCompletionBusy}

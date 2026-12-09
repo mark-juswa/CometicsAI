@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { businessRequest } from "../lib/business/client";
 import { PRODUCT_UNITS } from "../lib/business/workflow-types";
 import { wholeStockUnit, stockQuantityStep } from "../lib/business/stock-quantity";
+import type { AppointmentStatus } from "../db/schema";
 type CatalogProduct = {
   id: string;
   productCode?: string;
@@ -53,8 +54,10 @@ export function ServiceCompletion({
   disabled = false,
   initiallyOpen = false,
   onBusyChange,
+  status,
 }: {
   id: string;
+  status: AppointmentStatus;
   onCompleted: () => void | Promise<void>;
   disabled?: boolean;
   initiallyOpen?: boolean;
@@ -176,7 +179,7 @@ export function ServiceCompletion({
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (lock.current || disabled) return;
+    if (lock.current || disabled || status !== "in_progress") return;
     lock.current = true;
     setBusy(true);
     onBusyChange?.(true);
@@ -256,14 +259,17 @@ export function ServiceCompletion({
   }
   if (!open)
     return (
+      <div>
       <button
         type="button"
         className="studio-secondary-button"
-        disabled={disabled || busy}
+        disabled={disabled || busy || status !== "in_progress"}
         onClick={() => setOpen(true)}
       >
         Mark as Completed
       </button>
+      {status !== "in_progress" && <p className="text-xs text-muted">Start Service first. Completion becomes available when this appointment is In Progress.</p>}
+      </div>
     );
   return (
     <form
@@ -734,7 +740,7 @@ export function ServiceCompletion({
           type="submit"
           className="studio-primary-button"
           disabled={
-            busy || disabled || requirementsLoading || !!requirementsError
+            busy || disabled || status !== "in_progress" || requirementsLoading || !!requirementsError
           }
         >
           {busy ? "Completing…" : "Confirm completion"}

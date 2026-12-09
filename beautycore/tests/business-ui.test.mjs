@@ -1165,9 +1165,16 @@ test('service controls start work, request a stop reason and confirm completion 
  lifecycleClock(t);
  const scheduled=new Date(Date.now()+60000).toISOString();
  const response=await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceName:"Women's Cut & Blowdry",serviceType:'hair',appointmentDate:scheduled,stylistId:S})});assert.equal(response.status,201);const id=(await response.json()).appointment.id;actor=S;
- function Harness(){const [row,setRow]=React.useState({id,status:'confirmed',appointmentDate:scheduled});const load=async()=>setRow((await(await transport('/api/appointments/'+id)).json()).appointment);return React.createElement(ServiceControls,{id,status:row.status,appointmentDate:row.appointmentDate,record:row,onUpdated:load});}
- mount(Harness);fireEvent.click(screen.getByRole('button',{name:'Start Service'}));
+ function Harness(){const [row,setRow]=React.useState({id,status:'confirmed',appointmentDate:scheduled});const load=async()=>setRow((await(await transport('/api/appointments/'+id)).json()).appointment);return React.createElement(React.Fragment,null,React.createElement(ServiceControls,{id,status:row.status,appointmentDate:row.appointmentDate,record:row,onUpdated:load}),React.createElement(ServiceCompletion,{id,status:row.status,onCompleted:load}));}
+ mount(Harness);
+ assert.equal(screen.getByRole('button',{name:'Mark as Completed'}).disabled,true);
+ const premature=await transport('/api/appointments/'+id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[]})});
+ assert.equal(premature.status,409);
+ assert.match((await premature.json()).error,/Start Service/);
+ assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'confirmed');
+ fireEvent.click(screen.getByRole('button',{name:'Start Service'}));
  await waitFor(async()=>assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'in_progress'));
+ await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Mark as Completed'}).disabled,false));
  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Start Service'}).disabled,true));
  fireEvent.click(screen.getByRole('button',{name:'Stop Service'}));fireEvent.change(screen.getByLabelText('Stop reason'),{target:{value:'completed'}});fireEvent.click(screen.getByRole('button',{name:'Record completion'}));
  assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'in_progress');
@@ -1238,7 +1245,8 @@ test('inventory UI adds a real product, records a purchase, configures a service
  fireEvent.change(screen.getByLabelText('Estimated quantity (ml)'),{target:{value:'10'}});fireEvent.click(screen.getByRole('button',{name:'Add requirement'}));fireEvent.click(screen.getByRole('button',{name:'Save service requirements'}));
  await waitFor(async()=>assert.equal((await query('SELECT count(*)::int AS n FROM service_inventory_requirements WHERE service_id=$1',[service]))[0].n,1));
  cleanup();actor=C;const response=await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceId:service,stylistId:S,appointmentDate:'2030-10-17T02:00:00Z'})});assert.equal(response.status,201);const id=(await response.json()).appointment.id;
- actor=S;mount(ServiceCompletion,{id,onCompleted:()=>{}});fireEvent.click(screen.getByRole('button',{name:'Mark as Completed'}));
+ await query("SELECT set_config('beautycore.lifecycle_action','start',false)");await query("UPDATE appointments SET status='in_progress' WHERE id=$1",[id]);
+ actor=S;mount(ServiceCompletion,{id,status:'in_progress',onCompleted:()=>{}});fireEvent.click(screen.getByRole('button',{name:'Mark as Completed'}));
  await waitFor(()=>assert.equal(screen.getByLabelText('Quantity used').value,'10'));
  const [selectedBatch]=await query('SELECT id FROM inventory_batches WHERE inventory_id=$1 ORDER BY created_at LIMIT 1',[item]);fireEvent.change(await screen.findByLabelText('Batch number for product 1'),{target:{value:selectedBatch.id}});
  fireEvent.change(screen.getByLabelText('Quantity used'),{target:{value:'8'}});fireEvent.change(screen.getByLabelText(/Reason for actual quantity change/),{target:{value:'Less required for this treatment'}});
@@ -1361,7 +1369,7 @@ test('Finance balances lists only completed services, records partial and final 
 });
 
 test('admin and aesthetician sessions refresh commission at completion and payments never duplicate it',async()=>{
- const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Sync test manicure','nail','2030-10-17T02:00:00','confirmed',100) RETURNING id",[C,S]);
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Sync test manicure','nail','2030-10-17T02:00:00','in_progress',100) RETURNING id",[C,S]);
  const adminSession=mount(CommissionReport,{scope:'admin',financial:true});
  const stylistSession=mount(CommissionReport,{scope:'stylist'});
  await screen.findByText('My commission (30%)');
@@ -1399,8 +1407,8 @@ test('aesthetician reported-consumption form searches products and deducts only 
  const received=await transport('/api/inventory/batches',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({inventoryId:item,quantity:20,unit:'piece',dateReceived:today,expirationDate:expiration,requestId:crypto.randomUUID(),unitCost:10})});
  assert.equal(received.status,201);
  const batch=(await received.json()).batch;
- const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Reported use test','nail','2030-10-17T02:00:00','confirmed',100) RETURNING id",[C,S]);
- actor=S;mount(ServiceCompletion,{id:visit.id,onCompleted:()=>{},initiallyOpen:true});
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Reported use test','nail','2030-10-17T02:00:00','in_progress',100) RETURNING id",[C,S]);
+ actor=S;mount(ServiceCompletion,{id:visit.id,status:'in_progress',onCompleted:()=>{},initiallyOpen:true});
  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add another product'}).disabled,false));
  fireEvent.click(screen.getByRole('button',{name:'Add another product'}));
  fireEvent.change(screen.getByLabelText('Product name for product 1'),{target:{value:`Searchable Nail Polish · Studio Brand (${(await query('SELECT product_code FROM inventory_details WHERE inventory_id=$1',[item]))[0].product_code})`}});

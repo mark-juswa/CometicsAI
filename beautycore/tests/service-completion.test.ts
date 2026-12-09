@@ -50,7 +50,7 @@ const review = (
     deps,
   );
 async function appointment(
-  status = "confirmed",
+  status = "in_progress",
   stylist: string | null = S,
   amount: number | null = 180,
   date = "2030-10-17 02:00:00",
@@ -228,7 +228,7 @@ test("invalid products roll back completion and all usage; missing catalog items
   assert.equal(
     (await query("SELECT status FROM appointments WHERE id=$1", [id]))[0]
       .status,
-    "confirmed",
+    "in_progress",
   );
   // Exercise transaction rollback below the HTTP validator as well.
   await assert.rejects(
@@ -240,7 +240,7 @@ test("invalid products roll back completion and all usage; missing catalog items
   assert.equal(
     (await query("SELECT status FROM appointments WHERE id=$1", [id]))[0]
       .status,
-    "confirmed",
+    "in_progress",
   );
   assert.equal(
     (await query("SELECT count(*)::int AS n FROM appointment_product_usage"))[0]
@@ -393,7 +393,7 @@ test("catalog rename/archive preserves recorded brand/product/cost and batch his
   );
 });
 test("performance counts appointments once despite multiple products; ratings, unpriced and Manila boundaries are correct", async () => {
-  const id = await appointment("confirmed", S, 180, "2030-10-16 16:00:00");
+  const id = await appointment("in_progress", S, 180, "2030-10-16 16:00:00");
   await complete(id, [
     { productName: "A" },
     { productName: "B" },

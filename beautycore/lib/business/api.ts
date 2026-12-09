@@ -452,6 +452,10 @@ async function completeResult(
   products: ProductUsage[],
   deps: Dependencies,
 ) {
+  const appointment = await deps.store.appointment(identity, actor);
+  if (!appointment) fail('Appointment not found.', 404);
+  if (appointment.status === 'pending' || appointment.status === 'confirmed')
+    fail('Start Service before marking this appointment complete.', 409);
   let result;
   try{result=await deps.store.complete(identity, actor, products);}catch(cause){
     const error=cause as {code?:string;message?:string};

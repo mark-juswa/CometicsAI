@@ -427,6 +427,7 @@ export function AdminAppointmentDialog({
                     )}
                     <ServiceCompletion
                       id={row.id}
+                      status={row.status}
                       disabled={working || !row.stylistId}
                       onBusyChange={setCompletionBusy}
                       onCompleted={() =>

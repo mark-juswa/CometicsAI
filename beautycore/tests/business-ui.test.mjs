@@ -190,13 +190,19 @@ async function transport(input, init = {}) {
     const rows=await query('SELECT beautycore_update_stylist($1,$2,$3,$4,$5::text[]) AS updated',[body.id,body.name,body.email,body.isActive,body.specialties]);
     return Response.json({stylist:{id:body.id},updated:rows[0].updated});
   }
-  if (url.pathname === '/api/stylists')
-    return Response.json({
-      stylists: await query(`SELECT u.id,u.name,u.email,u.is_active AS "isActive",
+  if (url.pathname === '/api/stylists') {
+    const serviceType=url.searchParams.get('serviceType');
+    const appointmentDate=url.searchParams.get('appointmentDate');
+    let stylists=await query(`SELECT u.id,u.name,u.email,u.is_active AS "isActive",
         EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available) AS "workAvailable",
         ARRAY(SELECT service_type FROM stylist_specialties s WHERE s.stylist_id=u.id) AS specialties
-        FROM users u WHERE u.role='stylist'`),
-    });
+        FROM users u WHERE u.role='stylist' AND u.is_active
+          AND EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available)
+          AND ($1::text IS NULL OR EXISTS(SELECT 1 FROM stylist_specialties ss WHERE ss.stylist_id=u.id AND ss.service_type=$1))`,[serviceType]);
+    if(appointmentDate)
+      stylists=await Promise.all(stylists.map(async stylist=>await deps.store.isAvailable(stylist.id,appointmentDate,90)?stylist:null)).then(rows=>rows.filter(Boolean));
+    return Response.json({stylists});
+  }
   if (/^\/api\/ai\/features\/(hairstyle|makeup|nails)\/styles$/.test(url.pathname))
     return Response.json(
       Object.entries(catalog[url.pathname.split('/')[4]]).map(([id, info]) => ({
@@ -807,16 +813,16 @@ test('service deep links select the correct menu on arrival and on browser histo
  window.history.replaceState(null,'','/');
 });
 
-test('public treatment booking preselects its category and service, then requires an aesthetician',async()=>{
+test('public treatment booking preselects its category and service and auto-selects a qualified aesthetician',async()=>{
  mount(PublicServices);
  const card=screen.getByRole('heading',{name:'Classic Facial'}).closest('article');
  const href=card.querySelector('a').getAttribute('href');
  assert.equal(href,'/booking?service=face-laser&treatment=Classic%20Facial%20(60%20min)');
  cleanup();mount(BookingForm,{},href.split('?')[1],true);
  await waitFor(()=>assert.equal(screen.getByLabelText('Service',{exact:true}).value,'Classic Facial (60 min)'));
+ await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S));
  fireEvent.click(screen.getByRole('button',{name:'Continue to appointment time'}));
- assert.equal(screen.getByLabelText(/Preferred Aesthetician/).checkValidity(),false);
- assert.ok(screen.getByRole('heading',{name:'Choose a treatment'}));
+ assert.ok(screen.getByRole('heading',{name:'Choose your appointment time'}));
 });
 
 test('admin booking details save notes, reschedule with Philippine time, and cancel while preserving history',async()=>{
@@ -1041,11 +1047,26 @@ test('Book This Look recovers a lost save response with one saved record and no 
  }finally{globalThis.fetch=transport;}
 });
 
+test('booking category fills service and exact time automatically selects an available stylist',async()=>{
+ mount(BookingForm,{},'service=hair-design',true);
+ await waitFor(()=>assert.notEqual(screen.getByLabelText('Service',{exact:true}).value,''));
+ await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S));
+ fireEvent.click(screen.getByRole('button',{name:'Face & Laser'}));
+ await waitFor(()=>assert.equal(screen.getByLabelText('Service',{exact:true}).value!=='',true));
+ await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S));
+ fireEvent.click(screen.getByRole('button',{name:'Continue to appointment time'}));
+ fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/),{target:{value:'2030-10-17'}});
+ await waitFor(()=>assert.equal(screen.getByLabelText('Time',{exact:true}).disabled,false));
+ fireEvent.change(screen.getByLabelText('Time',{exact:true}),{target:{value:'10:30'}});
+ await waitFor(()=>assert.ok(screen.getByText(/Aesthetician: Stylist One/)));
+ assert.ok(calls.some(call=>call.path==='/api/stylists'&&call.search.includes('appointmentDate=')));
+});
+
 test('calendar disables overlapping times and keeps the selected stylist',async()=>{
  await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceName:"Women's Cut & Blowdry",serviceType:'hair',appointmentDate:'2030-10-17T01:00:00Z',stylistId:S})});
  mount(BookingForm,{},'service=hair-design',true);await screen.findByLabelText('Service',{exact:true});
  fireEvent.change(screen.getByLabelText('Service',{exact:true}),{target:{value:"Women's Cut & Blowdry"}});
- await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).disabled,false));
+ await waitFor(()=>assert.equal(screen.getByLabelText(/Preferred Aesthetician/).value,S));
  fireEvent.change(screen.getByLabelText(/Preferred Aesthetician/),{target:{value:S}});
  fireEvent.click(screen.getByRole('button', { name: 'Continue to appointment time' }));
  fireEvent.change(screen.getByLabelText(/Date \(Philippine time\)/),{target:{value:'2030-10-17'}});

@@ -284,7 +284,7 @@ export function ServiceCompletion({
         <fieldset
           key={index}
           disabled={busy || disabled}
-          className="my-3 grid gap-2 rounded border border-purple-light/20 p-3 sm:grid-cols-2"
+          className="service-product-fields my-3 grid min-w-0 gap-3 rounded-lg border border-purple-light/20 p-4"
         >
           <legend>Product {index + 1}</legend>
           {reportedOnly ? <>
@@ -481,7 +481,7 @@ export function ServiceCompletion({
                     )
                 : 0;
               return (
-                <div className="space-y-2">
+                <div className="service-batch-details space-y-2">
                   <label>
                     Batch number
                     <select

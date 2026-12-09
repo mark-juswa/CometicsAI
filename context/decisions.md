@@ -492,3 +492,7 @@ CONFIRMED: show a separate, informational 30% commission estimate for completed 
 ## Shared portal filter presentation, 9 December 2026
 
 CONFIRMED: use the existing plum/lavender/ivory theme for search and filter toolbars across client, admin, and aesthetician portals. Keep the filters' behavior and field order, but align labels and controls, use readable 44px ivory fields on a light lavender panel, and stack responsively on smaller screens.
+
+## Booking defaults and exact-time assignment, 9 December 2026
+
+CONFIRMED: selecting a service category may prefill its first active eligible service and a qualified aesthetician. Keep appointment times authoritative: when the client chooses a time without a manually preferred stylist, check that exact service/time against stylist work availability and existing bookings, then assign a stylist returned as available. A manual preference narrows the available times. Preserve the existing final-price commission rule of 30%, earned only after completion and full payment.

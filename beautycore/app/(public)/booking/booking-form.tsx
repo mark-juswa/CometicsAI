@@ -79,7 +79,34 @@ export default function BookingForm() {
   const eligibleServiceIds = appliedPromo?.storewide ? null : new Set(appliedPromo?.eligibleServices.map((service) => service.id) ?? []);
   const [group, setGroup] = useState<ServiceGroup>(firstGroup);
   const [serviceName, setServiceName] = useState("");
+  const [manualStylist, setManualStylist] = useState(false);
+  const manualStylistRef = useRef(false);
+  const [autoAssigningStylist, setAutoAssigningStylist] = useState(false);
+  const autoStylistRequest = useRef(0);
+  function setManualStylistPreference(value: boolean) {
+    manualStylistRef.current = value;
+    setManualStylist(value);
+  }
   const appliedPrefill = useRef("");
+  useEffect(() => {
+    if (serviceName || !catalog.length) return;
+    const firstService = catalog.find(
+      (service) =>
+        service.groupId === group.id &&
+        (!promoId ||
+          !appliedPromo ||
+          appliedPromo.storewide ||
+          (!!service.id && eligibleServiceIds?.has(service.id))),
+    );
+    if (firstService) setServiceName(firstService.name);
+  }, [
+    catalog,
+    group.id,
+    serviceName,
+    promoId,
+    appliedPromo,
+    eligibleServiceIds,
+  ]);
   useEffect(() => {
     if (!preselectedTreatment || !catalog.length || lookId) return;
     const key = `${firstGroup.id}:${preselectedTreatment}`;
@@ -133,6 +160,12 @@ export default function BookingForm() {
 
   useEffect(() => {
     const controller = new AbortController();
+    if (!serviceName) {
+      setStylists([]);
+      setStylistId("");
+      setStylistsLoading(false);
+      return () => controller.abort();
+    }
     const params = new URLSearchParams({
       serviceType: group.serviceType,
       serviceName,
@@ -149,12 +182,11 @@ export default function BookingForm() {
         if (!controller.signal.aborted) {
           const available = data.stylists || [];
           setStylists(available);
-          setStylistId((current) =>
-            current &&
-            !available.some((stylist: { id: string }) => stylist.id === current)
-              ? ""
-              : current,
-          );
+          setStylistId((current) => {
+            if (manualStylistRef.current && available.some((person: { id: string }) => person.id === current))
+              return current;
+            return available[0]?.id ?? "";
+          });
         }
       })
       .catch(() => {
@@ -178,7 +210,7 @@ export default function BookingForm() {
     const params = new URLSearchParams({ date, service: serviceName });
     const selected = catalog.find((s) => s.groupId === group.id && s.name === serviceName);
     if (selected?.id) params.set("serviceId", selected.id);
-    if (stylistId) params.set("stylist", stylistId);
+    if (manualStylist && stylistId) params.set("stylist", stylistId);
     businessRequest("/api/appointments/availability?" + params, {
       signal: controller.signal,
     })
@@ -203,7 +235,7 @@ export default function BookingForm() {
         if (!controller.signal.aborted) setSlotsLoading(false);
       });
     return () => controller.abort();
-  }, [date, serviceName, stylistId, slotRevision, catalog]);
+  }, [date, serviceName, stylistId, manualStylist, slotRevision, catalog]);
   useEffect(() => {
     const refresh = () => setSlotRevision((value) => value + 1);
     const timer=setInterval(()=>{if(document.visibilityState==="visible")refresh();},10000);
@@ -263,6 +295,11 @@ export default function BookingForm() {
         return;
       }
       moveToStep(2);
+      return;
+    }
+
+    if (autoAssigningStylist) {
+      setError("Please wait while we confirm an aesthetician for this time.");
       return;
     }
 
@@ -362,6 +399,43 @@ export default function BookingForm() {
   const serviceOptions = catalog
     .filter((s) => s.groupId === group.id && (!promoId || !appliedPromo || appliedPromo.storewide || (!!s.id && eligibleServiceIds?.has(s.id))))
     .map((s) => ({ value: s.name, label: `${s.name} — ${s.price}` }));
+
+  async function chooseAppointmentTime(value: string) {
+    setTime(value);
+    setError("");
+    if (!value || manualStylist || !date || !serviceName) return;
+    const requestId = ++autoStylistRequest.current;
+    const appointmentDate = new Date(salonDateTime(date, value)).toISOString();
+    const params = new URLSearchParams({
+      serviceType: group.serviceType,
+      serviceName,
+      appointmentDate,
+    });
+    setAutoAssigningStylist(true);
+    try {
+      const data = await businessRequest(`/api/stylists?${params}`);
+      if (requestId !== autoStylistRequest.current) return;
+      const available = data.stylists ?? [];
+      if (!available.length) {
+        setTime("");
+        setStylistId("");
+        setError("That time is no longer available. Please choose another time.");
+        return;
+      }
+      setStylistId(available[0].id);
+    } catch (cause) {
+      if (requestId !== autoStylistRequest.current) return;
+      setTime("");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "We could not confirm an aesthetician for that time. Please try again.",
+      );
+    } finally {
+      if (requestId === autoStylistRequest.current)
+        setAutoAssigningStylist(false);
+    }
+  }
 
   if (authLoading) {
     return (
@@ -487,18 +561,23 @@ export default function BookingForm() {
                     <button
                       key={g.id}
                       type="button"
+                      aria-pressed={group.id === g.id}
                       disabled={!!appliedPromo && !appliedPromo.storewide && !catalog.some((service) => service.groupId === g.id && !!service.id && eligibleServiceIds?.has(service.id))}
 
                       onClick={() => {
+                        autoStylistRequest.current += 1;
+                        setAutoAssigningStylist(false);
                         setGroup(g);
                         setServiceName("");
                         setTime("");
                         setStylistId("");
+                        setManualStylistPreference(false);
+                        setError("");
                       }}
                       className={`rounded-sm border px-4 py-2.5 text-left text-[13px] transition-colors ${
                         group.id === g.id
-                          ? "border-gold/40 bg-gold/10 text-white"
-                          : "border-purple-light/15 text-muted hover:border-purple-light/40 disabled:cursor-not-allowed disabled:opacity-40"
+                          ? "border-[#795480] bg-[#e4d7eb] font-semibold text-[#35113b] shadow-sm"
+                          : "border-[#d8c7dc] bg-[#faf8f5] text-[#594c5d] hover:border-[#9a7da1] hover:bg-[#f1e8f3] disabled:cursor-not-allowed disabled:opacity-50"
                       }`}
                     >
                       {g.label}
@@ -519,6 +598,8 @@ export default function BookingForm() {
                   id="service"
                   value={serviceName}
                   onChange={(e) => {
+                    autoStylistRequest.current += 1;
+                    setAutoAssigningStylist(false);
                     setServiceName(e.target.value);
                     const selected = catalog.find(
                       (s) => s.groupId === group.id && s.name === e.target.value,
@@ -529,6 +610,8 @@ export default function BookingForm() {
                     if (category) setGroup(category);
                     setTime("");
                     setStylistId("");
+                    setManualStylistPreference(false);
+                    setError("");
                   }}
                   required
                   className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
@@ -559,7 +642,11 @@ export default function BookingForm() {
                 <select
                   id="stylist"
                   value={stylistId}
+                  disabled={!serviceName || stylistsLoading}
                   onChange={(e) => {
+                    autoStylistRequest.current += 1;
+                    setAutoAssigningStylist(false);
+                    setManualStylistPreference(!!e.target.value);
                     setStylistId(e.target.value);
                     setTime("");
                   }}
@@ -588,13 +675,18 @@ export default function BookingForm() {
                   </p> : null;
                 })()}
                 <p className="mt-2 text-xs text-muted">
-                  Select an aesthetician to see their available times and confirm your booking.
+                  We preselect a qualified aesthetician. You can choose another; available times will match your selection.
                 </p>
               </div>
 
             </fieldset>
             <fieldset hidden={step !== 2} disabled={step !== 2} className="min-w-0">
-              <p className="mb-5 text-sm text-secondary">{serviceName}</p>
+              <p className="mb-5 text-sm text-secondary">
+                {serviceName}
+                {stylistId && stylists.find((person) => person.id === stylistId) && (
+                  <> · Aesthetician: {stylists.find((person) => person.id === stylistId)?.name}</>
+                )}
+              </p>
 
               {/* Date */}
               <div className="mb-5 grid gap-4 sm:grid-cols-2">
@@ -613,6 +705,8 @@ export default function BookingForm() {
                     onChange={(e) => {
                       setDate(e.target.value);
                       setTime("");
+                      autoStylistRequest.current += 1;
+                      setAutoAssigningStylist(false);
                     }}
                     min={salonDay()}
                     required
@@ -632,10 +726,14 @@ export default function BookingForm() {
                     id="time"
                     aria-label="Time"
                     value={time}
-                    onChange={(event) => setTime(event.target.value)}
+                    onChange={(event) => void chooseAppointmentTime(event.target.value)}
                     required
                     disabled={
-                      !date || !serviceName || slotsLoading || !!slotsError
+                      !date ||
+                      !serviceName ||
+                      slotsLoading ||
+                      autoAssigningStylist ||
+                      !!slotsError
                     }
                     className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white disabled:opacity-50"
                   >
@@ -670,9 +768,9 @@ export default function BookingForm() {
                       <button
                         key={slot.time}
                         type="button"
-                        disabled={!slot.available || slotsLoading}
+                        disabled={!slot.available || slotsLoading || autoAssigningStylist}
                         aria-pressed={time === slot.time}
-                        onClick={() => setTime(slot.time)}
+                        onClick={() => void chooseAppointmentTime(slot.time)}
                         className={
                           time === slot.time
                             ? "rounded border border-gold bg-gold px-3 py-2 text-card"
@@ -685,9 +783,15 @@ export default function BookingForm() {
                   </div>
                   {slotsLoading && <p role="status">Checking available times…</p>}
                   <p className="mt-2 text-xs text-muted">
-                    Every appointment reserves 1 hour and 30 minutes. Choose a
-                    aesthetician and date to see their available times.
+                    Every appointment reserves 1 hour and 30 minutes. {manualStylist
+                      ? "Times shown match your selected aesthetician."
+                      : "Times show availability across qualified aestheticians; we assign one who is free for the selected time."}
                   </p>
+                  {autoAssigningStylist && (
+                    <p role="status" className="mt-2 text-xs text-muted">
+                      Confirming an available aesthetician…
+                    </p>
+                  )}
                   {slotsError && (
                     <p role="alert" className="mt-2 text-xs text-error">
                       {slotsError}{" "}
@@ -706,8 +810,8 @@ export default function BookingForm() {
                     !slotsError &&
                     !slots.some((slot) => slot.available) && (
                       <p role="status" className="mt-2 text-xs text-warning">
-                        No available times for this date and aesthetician. Choose
-                        another date or aesthetician.
+                        No available times for this date and service. Choose
+                        another date or service.
                       </p>
                     )}
                 </div>
@@ -735,13 +839,14 @@ export default function BookingForm() {
             </fieldset>
             <div className="flex flex-wrap items-center justify-end gap-3">
               {step === 2 && (
-                <button type="button" className="salon-booking-back" disabled={loading} onClick={() => moveToStep(1)}>← Back</button>
+                <button type="button" className="salon-booking-back" disabled={loading || autoAssigningStylist} onClick={() => moveToStep(1)}>← Back</button>
               )}
               <button
                 type="submit"
-                disabled={step === 1 ? !serviceName :
+                disabled={step === 1 ? !serviceName || !stylistId || stylistsLoading :
                   loading ||
                   slotsLoading ||
+                  autoAssigningStylist ||
                   (!!user &&
                     (lookLoading || (!!lookId && (!look || !!lookError))))
                 }

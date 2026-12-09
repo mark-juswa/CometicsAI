@@ -25,8 +25,17 @@
 .look-information li strong{font-weight:500;white-space:normal}
 .look-estimate-note{font-size:.75rem;margin:.5rem 0 0;color:var(--color-muted,#aaa)}
 
-.service-workflow-form{width:100%;min-width:0;margin-top:.75rem}
+.service-workflow-form{container-type:inline-size;width:100%;min-width:0;margin-top:.75rem}
 .service-workflow-form h3{font-size:1.1rem;margin-bottom:.5rem;color:#fff}
 .service-workflow-form label{display:grid;gap:.35rem;min-width:0;margin:.5rem 0;font-size:.85rem;color:#d9cbe6}
 .service-workflow-form input,.service-workflow-form select,.service-workflow-form textarea{width:100%;min-width:0;max-width:100%;padding:.6rem;border-radius:.2rem}
+.service-workflow-form .service-product-fields{grid-template-columns:minmax(0,1fr);gap:.9rem;padding:1rem;border-color:#e4d7e8;background:#faf8f5;color:#4b1d52}
+.service-workflow-form .service-product-fields legend{padding-inline:.35rem;color:#4b1d52;font-weight:600}
+.service-workflow-form .service-product-fields>label{margin:0;color:#594c5d;font-size:.78rem;font-weight:600;line-height:1.4}
+.service-workflow-form .service-product-fields :is(input,select){min-height:44px;border-radius:.5rem;padding:.65rem .75rem;font-size:.82rem}
+.service-workflow-form .service-batch-details{grid-column:1/-1;min-width:0;padding:.85rem;border:1px solid #e4d7e8;border-radius:.6rem;background:#f6f0f8;color:#594c5d;font-size:.8rem;line-height:1.55}
+.service-workflow-form .service-batch-details label{margin:0;color:#594c5d;font-size:.78rem;font-weight:600}
+.service-workflow-form .service-batch-details p{max-width:100%;overflow-wrap:anywhere}
+.service-workflow-form .service-product-fields>button{justify-self:start;max-width:100%;white-space:normal}
+@container (min-width: 620px){.service-workflow-form .service-product-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .service-workflow-form :disabled{opacity:.6}

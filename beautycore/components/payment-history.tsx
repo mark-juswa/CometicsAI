@@ -73,7 +73,7 @@ export function PaymentHistory() {
         </div>
         <p className="font-serif text-2xl text-gold">{formatPeso(amount)}</p>
       </div>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-ui-filters" role="group" aria-label="Receipt filters">
         <label className="text-xs text-muted">
           Search
           <input
@@ -145,8 +145,8 @@ export function PaymentHistory() {
                 <th>Client / service</th>
                 <th>Aesthetician</th>
                 <th>Received</th>
-                <th>Service price</th>
-                <th>Payment received</th>
+                <th data-numeric="true">Service price</th>
+                <th data-numeric="true">Payment received</th>
                 <th>Method / reference</th>
               </tr>
             </thead>
@@ -166,12 +166,12 @@ export function PaymentHistory() {
                   </td>
                   <td>{row.stylistName || "Unassigned"}</td>
                   <td>{formatDate(row.createdAt)}</td>
-                  <td>
+                  <td data-numeric="true">
                     {formatPeso(
                       row.totalPrice === null ? null : Number(row.totalPrice),
                     )}
                   </td>
-                  <td className="text-success">
+                  <td data-numeric="true" className="text-success">
                     {formatPeso(Number(row.amount))}
                   </td>
                   <td>

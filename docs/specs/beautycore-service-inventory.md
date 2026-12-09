@@ -20,3 +20,7 @@ Verify roles, stock bounds, units, expiry, idempotence, races, rollback, report 
 ## December extension
 
 See [the confirmed batch and reporting extension](beautycore-business-reporting.md). Refund functionality is excluded.
+
+## Admin layout refinement, 9 December 2026
+
+Keep the existing palette and inventory workflows. Organize summaries, navigation, filters, products and actions; place recent activity below the active section and secondary analytics in labeled disclosures. Forms use comfortable desktop columns and single-column phone layouts. Center dialogs, bound their scrolling, retain keyboard focus and the in-card How this works explanations. Preserve whole-unit validation for count units, fractional measured units, exact batch deductions, immutable history and category-driven batch expiration rules. [Layout evidence](../experiments/admin-finance-inventory-layout-20261209.md).

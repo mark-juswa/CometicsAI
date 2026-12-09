@@ -54,3 +54,7 @@ npm.cmd run db:apply:commissions
 These install migrations 0014, 0022 and 0023 in order. The existing `db:apply:enhancements` command also includes these migrations after its earlier prerequisites. Use these explicit migration scripts instead of resetting or seeding an existing database. The batch upgrade fingerprints old values while allowing its new columns and missing metadata rows. No configured/live database was migrated during this implementation.
 
 Verification and file inventory: [implementation evidence](../experiments/beautycore-business-enhancements-20261206.md).
+
+## Admin layout refinement, 9 December 2026
+
+Preserve the existing palette exactly. Group service sales, 30% aesthetician earnings and 70% company share separately from receipts and outstanding balances, with secondary totals and pricing adjustments in labeled disclosures. Use responsive filter grids, aligned controls and amounts, grouped exports, and locally scrollable tables. This presentation change retains the current authoritative rule: every assigned, priced completed service earns 30% of its final discounted amount on completion date regardless of payment status. Preserve reporting filters, refresh/reconnection behavior, exports and authorization. [Layout evidence](../experiments/admin-finance-inventory-layout-20261209.md).

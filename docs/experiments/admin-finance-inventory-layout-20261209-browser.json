@@ -1,0 +1,322 @@
+[
+  {
+    "name": "finance-report",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1425,
+    "fields": 5,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-report",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1009,
+    "fields": 5,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-report",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 753,
+    "fields": 5,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-report",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 375,
+    "fields": 5,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-report",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 305,
+    "fields": 5,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-custom",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1425,
+    "fields": 6,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-custom",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1009,
+    "fields": 6,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-custom",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 753,
+    "fields": 6,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-custom",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 375,
+    "fields": 6,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-custom",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 305,
+    "fields": 6,
+    "metricGroups": 3,
+    "dialog": null
+  },
+  {
+    "name": "finance-balances",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1425,
+    "fields": 2,
+    "metricGroups": 0,
+    "dialog": null
+  },
+  {
+    "name": "finance-balances",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1009,
+    "fields": 2,
+    "metricGroups": 0,
+    "dialog": null
+  },
+  {
+    "name": "finance-balances",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 753,
+    "fields": 2,
+    "metricGroups": 0,
+    "dialog": null
+  },
+  {
+    "name": "finance-balances",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 375,
+    "fields": 2,
+    "metricGroups": 0,
+    "dialog": null
+  },
+  {
+    "name": "finance-balances",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 305,
+    "fields": 2,
+    "metricGroups": 0,
+    "dialog": null
+  },
+  {
+    "name": "inventory-products",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1425,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": null
+  },
+  {
+    "name": "inventory-products",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1009,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": null
+  },
+  {
+    "name": "inventory-products",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 753,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": null
+  },
+  {
+    "name": "inventory-products",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 375,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": null
+  },
+  {
+    "name": "inventory-products",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 305,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": null
+  },
+  {
+    "name": "inventory-stock-dialog",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1440,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 240,
+      "y": 94,
+      "w": 960,
+      "h": 712
+    }
+  },
+  {
+    "name": "inventory-stock-dialog",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1024,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 32,
+      "y": 94,
+      "w": 960,
+      "h": 712
+    }
+  },
+  {
+    "name": "inventory-stock-dialog",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 768,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 94,
+      "w": 744,
+      "h": 712
+    }
+  },
+  {
+    "name": "inventory-stock-dialog",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 390,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 16,
+      "w": 366,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-stock-dialog",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 320,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 16,
+      "w": 296,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-product-dialog",
+    "width": 1440,
+    "colors": "identical",
+    "pageWidth": 1440,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 240,
+      "y": 16,
+      "w": 960,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-product-dialog",
+    "width": 1024,
+    "colors": "identical",
+    "pageWidth": 1024,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 32,
+      "y": 16,
+      "w": 960,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-product-dialog",
+    "width": 768,
+    "colors": "identical",
+    "pageWidth": 768,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 16,
+      "w": 744,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-product-dialog",
+    "width": 390,
+    "colors": "identical",
+    "pageWidth": 390,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 16,
+      "w": 366,
+      "h": 868
+    }
+  },
+  {
+    "name": "inventory-product-dialog",
+    "width": 320,
+    "colors": "identical",
+    "pageWidth": 320,
+    "fields": 6,
+    "metricGroups": 1,
+    "dialog": {
+      "x": 12,
+      "y": 16,
+      "w": 296,
+      "h": 868
+    }
+  }
+]

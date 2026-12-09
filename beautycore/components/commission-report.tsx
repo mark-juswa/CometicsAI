@@ -353,6 +353,23 @@ export function CommissionReport({
       : metricNames[key],
     Number(s?.[key] ?? 0),
   ]);
+  const metricCards = (rows: ReportCell[][]) =>
+    rows.map(([label, value]) => (
+      <div
+        key={String(label)}
+        className="rounded border border-purple-light/15 p-3"
+      >
+        <p className="text-xs text-muted">{String(label)}</p>
+        <p className="mt-1 text-lg text-white">
+          {counts.has(
+            Object.keys(metricNames).find((k) => metricNames[k] === label) ??
+              "",
+          )
+            ? String(value)
+            : formatPeso(Number(value))}
+        </p>
+      </div>
+    ));
   async function pdf() {
     if (!report) return;
     setExporting(true);
@@ -454,8 +471,11 @@ export function CommissionReport({
       </section>
     );
   return (
-    <section className="portal-panel space-y-5 p-5" aria-label={title}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section
+      className="portal-panel space-y-5 p-5 admin-ui-report"
+      aria-label={title}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3 admin-ui-report-header">
         <div>
           <p className="portal-eyebrow">Daily view</p>
           <h2 className="font-serif text-2xl">{title}</h2>
@@ -464,7 +484,11 @@ export function CommissionReport({
             amount, counted on the completion date regardless of payment status.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div
+          className="flex flex-wrap gap-2 admin-ui-actions"
+          role="group"
+          aria-label="Export this report"
+        >
           <button
             type="button"
             className="studio-secondary-button"
@@ -493,7 +517,11 @@ export function CommissionReport({
           </button>
         </div>
       </div>
-      <div className="flex flex-wrap items-end gap-3">
+      <div
+        className="flex flex-wrap items-end gap-3 admin-ui-filters"
+        role="group"
+        aria-label="Report filters"
+      >
         <label>
           Report period
           <select
@@ -604,7 +632,10 @@ export function CommissionReport({
         >
           Generate report
         </button>
-        <p className="portal-help basis-full" aria-live="polite">
+        <p
+          className="portal-help basis-full admin-ui-date-coverage"
+          aria-live="polite"
+        >
           Selected date coverage:{" "}
           {selectedCoverage || "Choose a valid date range"}. Both end dates are
           included. Generate the report to refresh the service history and
@@ -632,25 +663,81 @@ export function CommissionReport({
                 reporting period.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {summaryRows.map(([label, value]) => (
-                <div
-                  key={String(label)}
-                  className="rounded border border-purple-light/15 p-3"
-                >
-                  <p className="text-xs text-muted">{String(label)}</p>
-                  <p className="mt-1 text-lg text-white">
-                    {counts.has(
-                      Object.keys(metricNames).find(
-                        (k) => metricNames[k] === label,
-                      ) ?? "",
-                    )
-                      ? String(value)
-                      : formatPeso(Number(value))}
-                  </p>
+            {financial ? (
+              <>
+                <div className="admin-ui-finance-summary">
+                  <section>
+                    <h3 className="font-serif text-lg">
+                      Service sales and earnings
+                    </h3>
+                    <div
+                      className="admin-ui-metrics admin-ui-sales-metrics"
+                      role="group"
+                      aria-label="Service sales and earnings"
+                    >
+                      {metricCards(
+                        [
+                          "totalSales",
+                          "commissions",
+                          "companyServiceShare",
+                        ].map((key) =>
+                          summaryRows.find(
+                            (row) => row[0] === metricNames[key],
+                          )!,
+                        ),
+                      )}
+                    </div>
+                  </section>
+                  <section>
+                    <h3 className="font-serif text-lg">
+                      Receipts and balances
+                    </h3>
+                    <div
+                      className="admin-ui-metrics admin-ui-cash-metrics"
+                      role="group"
+                      aria-label="Receipts and balances"
+                    >
+                      {metricCards(
+                        ["collectedPayments", "outstandingBalance"].map((key) =>
+                          summaryRows.find(
+                            (row) => row[0] === metricNames[key],
+                          )!,
+                        ),
+                      )}
+                    </div>
+                  </section>
                 </div>
-              ))}
-            </div>
+                <details className="admin-ui-disclosure">
+                  <summary>Additional totals and service counts</summary>
+                  <div
+                    className="admin-ui-metrics"
+                    role="group"
+                    aria-label="Additional totals"
+                  >
+                    {metricCards(
+                      summaryRows.filter(
+                        (row) =>
+                          ![
+                            "totalSales",
+                            "commissions",
+                            "companyServiceShare",
+                            "collectedPayments",
+                            "outstandingBalance",
+                          ].some((key) => metricNames[key] === row[0]),
+                      ),
+                    )}
+                  </div>
+                </details>
+              </>
+            ) : (
+              <div
+                className="grid grid-cols-2 gap-3 lg:grid-cols-4 admin-ui-metrics"
+                role="group"
+                aria-label="Report summary"
+              >
+                {metricCards(summaryRows)}
+              </div>
+            )}
             <p className="portal-help">Report preview · {report.dateBasis}</p>
             {showSelectedServiceHistory && (
               <section
@@ -741,93 +828,98 @@ export function CommissionReport({
                 />
               ))}
             {financial && (
-              <>
-                <h3 className="font-serif text-lg">
-                  Record a price or discount
-                </h3>
-                <p className="portal-help">
-                  Select a completed service. Its final amount cannot be below
-                  payments already received.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {report.sales.map((r: any) => (
-                    <button
-                      className="studio-secondary-button"
-                      key={r.appointmentId}
-                      onClick={() => {
-                        setPricing(r);
-                        setOriginal(String(r.originalAmount ?? ""));
-                        setDiscount(String(r.discountAmount ?? 0));
-                        setReason("");
-                      }}
-                    >
-                      {r.clientName} · {r.serviceName} ·{" "}
-                      {r.appointmentId.slice(0, 8)}
-                    </button>
-                  ))}
-                </div>
-                {pricing && (
-                  <form
-                    className="rounded border border-purple-light/25 p-4"
-                    onSubmit={savePricing}
-                  >
-                    <p>
-                      {pricing.clientName} · {pricing.serviceName}
-                    </p>
-                    <fieldset
-                      disabled={saving}
-                      className="flex flex-wrap items-end gap-3"
-                    >
-                      <label>
-                        Original price (PHP)
-                        <input
-                          type="number"
-                          min="0"
-                          max="100000000"
-                          step="1"
-                          required
-                          value={original}
-                          onChange={(e) => setOriginal(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Discount (PHP)
-                        <input
-                          type="number"
-                          min="0"
-                          max={original || "0"}
-                          step="1"
-                          required
-                          value={discount}
-                          onChange={(e) => setDiscount(e.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Reason
-                        <input
-                          required
-                          maxLength={1000}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                        />
-                      </label>
-                      <p>
-                        Final: {formatPeso(Number(original) - Number(discount))}
-                      </p>
-                      <button type="submit" className="studio-primary-button">
-                        Save pricing
-                      </button>
+              <details className="admin-ui-disclosure">
+                <summary>
+                  <h3 className="font-serif text-lg">
+                    Record a price or discount
+                  </h3>
+                </summary>
+                <div className="space-y-4">
+                  <p className="portal-help">
+                    Select a completed service. Its final amount cannot be below
+                    payments already received.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {report.sales.map((r: any) => (
                       <button
-                        type="button"
                         className="studio-secondary-button"
-                        onClick={() => setPricing(null)}
+                        key={r.appointmentId}
+                        onClick={() => {
+                          setPricing(r);
+                          setOriginal(String(r.originalAmount ?? ""));
+                          setDiscount(String(r.discountAmount ?? 0));
+                          setReason("");
+                        }}
                       >
-                        Cancel
+                        {r.clientName} · {r.serviceName} ·{" "}
+                        {r.appointmentId.slice(0, 8)}
                       </button>
-                    </fieldset>
-                  </form>
-                )}
-              </>
+                    ))}
+                  </div>
+                  {pricing && (
+                    <form
+                      className="rounded border border-purple-light/25 p-4"
+                      onSubmit={savePricing}
+                    >
+                      <p>
+                        {pricing.clientName} · {pricing.serviceName}
+                      </p>
+                      <fieldset
+                        disabled={saving}
+                        className="flex flex-wrap items-end gap-3 admin-ui-filters"
+                      >
+                        <label>
+                          Original price (PHP)
+                          <input
+                            type="number"
+                            min="0"
+                            max="100000000"
+                            step="1"
+                            required
+                            value={original}
+                            onChange={(e) => setOriginal(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Discount (PHP)
+                          <input
+                            type="number"
+                            min="0"
+                            max={original || "0"}
+                            step="1"
+                            required
+                            value={discount}
+                            onChange={(e) => setDiscount(e.target.value)}
+                          />
+                        </label>
+                        <label>
+                          Reason
+                          <input
+                            required
+                            maxLength={1000}
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                          />
+                        </label>
+                        <p>
+                          Final:{" "}
+                          {formatPeso(Number(original) - Number(discount))}
+                        </p>
+                        <button type="submit" className="studio-primary-button">
+                          Save pricing
+                        </button>
+                        <button
+                          type="button"
+                          className="studio-secondary-button"
+                          onClick={() => setPricing(null)}
+                        >
+                          Cancel
+                        </button>
+                      </fieldset>
+                    </form>
+                  )}
+                </div>
+              </details>
             )}
           </>
         )
@@ -973,7 +1065,7 @@ function EarningDetailDialog({
 }
 function ReportPreview({ table, note }: { table: ReportTable; note?: string }) {
   return (
-    <section className="space-y-2">
+    <section className="space-y-2 admin-ui-report-table">
       <h3 className="font-serif text-lg">{table.title}</h3>
       {note && <p className="portal-help">{note}</p>}
       <div className="overflow-x-auto">
@@ -981,7 +1073,12 @@ function ReportPreview({ table, note }: { table: ReportTable; note?: string }) {
           <thead>
             <tr>
               {table.columns.map((label, i) => (
-                <th key={i} className="whitespace-nowrap p-2">
+                <th
+                  key={i}
+                  scope="col"
+                  data-numeric={/₱|Completed services/.test(label)}
+                  className="whitespace-nowrap p-2"
+                >
                   {label}
                 </th>
               ))}
@@ -991,7 +1088,11 @@ function ReportPreview({ table, note }: { table: ReportTable; note?: string }) {
             {table.rows.map((row, i) => (
               <tr key={i} className="border-t border-purple-light/15">
                 {row.map((cell, j) => (
-                  <td key={j} className="p-2">
+                  <td
+                    key={j}
+                    data-numeric={/₱|Completed services/.test(table.columns[j])}
+                    className="p-2"
+                  >
                     {cell == null
                       ? "Not recorded"
                       : cell instanceof Date

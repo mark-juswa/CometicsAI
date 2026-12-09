@@ -150,7 +150,7 @@ export function PaymentsBalances() {
               </strong>
             </div>
           </div>
-          <div className="mb-5 flex flex-wrap items-end gap-3">
+          <div className="mb-5 flex flex-wrap items-end gap-3 admin-ui-filters" role="group" aria-label="Balance filters">
             <label>
               Search services
               <input
@@ -215,9 +215,9 @@ export function PaymentsBalances() {
                   <tr>
                     <th>Client / service</th>
                     <th>Appointment</th>
-                    <th>Service price</th>
-                    <th>Received</th>
-                    <th>Balance</th>
+                    <th data-numeric="true">Service price</th>
+                    <th data-numeric="true">Received</th>
+                    <th data-numeric="true">Balance</th>
                     <th>Action</th>
                   </tr>
                 </thead>
@@ -237,9 +237,9 @@ export function PaymentsBalances() {
                           <StatusBadge status={row.status} />
                         </div>
                       </td>
-                      <td>{formatPeso(Number(row.totalPrice))}</td>
-                      <td>{formatPeso(Number(row.paidAmount))}</td>
-                      <td>
+                      <td data-numeric="true">{formatPeso(Number(row.totalPrice))}</td>
+                      <td data-numeric="true">{formatPeso(Number(row.paidAmount))}</td>
+                      <td data-numeric="true">
                         <strong>{formatPeso(Number(row.balance))}</strong>
                         <p className="text-xs">
                           {Number(row.paidAmount) > 0

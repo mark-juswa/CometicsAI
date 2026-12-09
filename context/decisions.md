@@ -516,3 +516,8 @@ CONFIRMED: display the paid eligible sales base next to daily earned commission 
 ## Booking defaults and exact-time assignment, 9 December 2026
 
 CONFIRMED: selecting a service category may prefill its first active eligible service and a qualified aesthetician. Keep appointment times authoritative: when the client chooses a time without a manually preferred stylist, check that exact service/time against stylist work availability and existing bookings, then assign a stylist returned as available. A manual preference narrows the available times. Preserve the existing final-price commission rule of 30%, earned only after completion and full payment.
+
+
+## Admin Finance and Inventory organization, 9 December 2026
+
+CONFIRMED: preserve the exact existing theme and organize these admin interfaces through layout, spacing, typography and disclosures. Keep the completion-date 30% rule for every assigned, priced completed service regardless of payment; retain all stock units, exact batches, historical records, filters, automatic refresh and permissions. Scope new geometry to Finance and administrator Inventory. No database or AI/model/training change is authorized by this UI task.

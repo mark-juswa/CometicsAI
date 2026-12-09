@@ -247,6 +247,17 @@ function Frame({
   close: () => void;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (previousFocus?.isConnected) previousFocus.focus();
+    };
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -257,12 +268,40 @@ function Frame({
   return (
     <div className="portal-overlay fixed inset-0 z-50 flex items-center justify-center p-3">
       <section
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-purple-light/25 bg-deep p-5 shadow-xl"
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          const controls = Array.from(
+            dialogRef.current?.querySelectorAll<HTMLElement>(
+              'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]',
+            ) ?? [],
+          ).filter((element) => {
+            if (element.closest("[hidden]") || element.tabIndex < 0) return false;
+            // Closed disclosures expose only their summary to keyboard focus.
+            for (let parent = element.parentElement; parent && parent !== dialogRef.current; parent = parent.parentElement) {
+              if (parent.tagName === "DETAILS" && !parent.hasAttribute("open")) {
+                const summary = Array.from(parent.children).find(child => child.tagName === "SUMMARY");
+                if (!summary?.contains(element)) return false;
+              }
+            }
+            return true;
+          });
+          const first = controls[0],
+            last = controls.at(-1);
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+          }
+        }}
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-purple-light/25 bg-deep p-5 shadow-xl admin-ui-dialog"
       >
-        <div className="mb-5 flex items-center justify-between gap-4">
+        <div className="mb-5 flex items-center justify-between gap-4 admin-ui-dialog-header">
           <h2 className="font-serif text-xl text-white">{title}</h2>
           <button
             type="button"
@@ -435,7 +474,11 @@ export function InventoryWorkspace({
       )}
       {!readOnly && stats && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4 admin-ui-metrics"
+            role="group"
+            aria-label="Inventory summary"
+          >
             {[
               ["Inventory products", stats.total],
               ["Consumable products", stats.consumables],
@@ -446,13 +489,20 @@ export function InventoryWorkspace({
               ["Expired", stats.expired],
               ["Expiring soon", stats.expiring],
             ].map(([name, value]) => (
-              <div key={String(name)} className="portal-panel inventory-summary-card p-4">
-                <p className="text-xs text-muted inventory-summary-label">{name}</p>
-                <p className="mt-2 text-2xl text-white inventory-summary-value">{value}</p>
+              <div
+                key={String(name)}
+                className="portal-panel inventory-summary-card p-4"
+              >
+                <p className="text-xs text-muted inventory-summary-label">
+                  {name}
+                </p>
+                <p className="mt-2 text-2xl text-white inventory-summary-value">
+                  {value}
+                </p>
               </div>
             ))}
           </div>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted admin-ui-stock-note">
             Value uses recorded purchase costs. {stats.unpriced} products have
             no purchase cost recorded.
           </p>
@@ -501,67 +551,6 @@ export function InventoryWorkspace({
           )}
         </>
       )}
-      {!readOnly && summary && (
-        <details className="portal-panel p-4">
-          <summary className="cursor-pointer font-serif text-lg">
-            Recent inventory activity
-          </summary>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-sm text-white">
-                Recently added products
-              </h3>
-              <ul className="space-y-1 text-sm text-secondary">
-                {summary.recentProducts?.map((r: any) => (
-                  <li key={r.id}>
-                    {r.productName} · {formatDate(r.createdAt)}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="portal-button mt-3 text-xs text-gold"
-                onClick={() => {
-                  setSort("newest");
-                  setQ("");
-                  setCategory("");
-                  setType("");
-                  setStock("");
-                  setActive("");
-                  setAttention(false);
-                  setTab("products");
-                }}
-              >
-                View recently added
-              </button>
-            </div>
-            <div>
-              <h3 className="mb-2 text-sm text-white">
-                Recent stock-in / stock-out
-              </h3>
-              <ul className="space-y-1 text-sm text-secondary">
-                {summary.recentMovements?.map((r: any) => (
-                  <li key={r.id}>
-                    {r.direction === "in" ? "+" : "−"}
-                    {Number(r.quantity)} {r.unit || "legacy units"} ·{" "}
-                    {r.productName} · {r.kind ? caption(r.kind) : r.direction}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                className="portal-button mt-3 text-xs text-gold"
-                onClick={() => {
-                  setHistoryProduct("");
-                  setTab("transactions");
-                }}
-              >
-                Open stock history
-              </button>
-            </div>
-          </div>
-        </details>
-      )}
       <nav
         className="portal-tabs flex flex-wrap gap-2"
         aria-label="Inventory sections"
@@ -580,10 +569,14 @@ export function InventoryWorkspace({
       </nav>
       {tab === "products" && (
         <section className="portal-panel p-4 sm:p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 admin-ui-section-header">
             <h2 className="font-serif text-xl text-white">Product register</h2>
             {!readOnly && (
-              <div className="flex flex-wrap gap-2">
+              <div
+                className="flex flex-wrap gap-2 admin-ui-actions"
+                role="group"
+                aria-label="Add inventory records"
+              >
                 <button
                   className="studio-secondary-button"
                   type="button"
@@ -604,7 +597,11 @@ export function InventoryWorkspace({
               </div>
             )}
           </div>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters"
+            role="group"
+            aria-label="Product filters"
+          >
             <Field
               label="Search name, brand or SKU"
               value={q}
@@ -668,7 +665,7 @@ export function InventoryWorkspace({
                 { value: "newest", label: "Recently added" },
               ]}
             />
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-sm admin-ui-checkbox">
               <input
                 type="checkbox"
                 checked={attention}
@@ -683,7 +680,10 @@ export function InventoryWorkspace({
             <p className="portal-empty">No products match these filters.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full text-left text-sm admin-ui-products">
+                <caption className="sr-only">
+                  Products, stock levels and inventory actions
+                </caption>
                 <thead className="text-xs text-muted">
                   <tr>
                     <th className="p-3">Product</th>
@@ -776,7 +776,7 @@ export function InventoryWorkspace({
                         <td className="p-3">{money(i.purchaseCost)}</td>
                       )}
                       <td className="p-3">
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-2 admin-ui-row-actions">
                           {readOnly ? (
                             <button
                               onClick={() =>
@@ -821,7 +821,7 @@ export function InventoryWorkspace({
               </table>
             </div>
           )}
-          <div className="mt-5 flex items-center justify-between gap-3">
+          <div className="mt-5 flex items-center justify-between gap-3 admin-ui-pagination">
             <button
               type="button"
               disabled={page <= 1 || loading}
@@ -968,6 +968,67 @@ export function InventoryWorkspace({
             </details>
           ))}
         </section>
+      )}
+      {!readOnly && summary && (
+        <details className="portal-panel p-4">
+          <summary className="cursor-pointer font-serif text-lg">
+            Recent inventory activity
+          </summary>
+          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm text-white">
+                Recently added products
+              </h3>
+              <ul className="space-y-1 text-sm text-secondary">
+                {summary.recentProducts?.map((r: any) => (
+                  <li key={r.id}>
+                    {r.productName} · {formatDate(r.createdAt)}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="portal-button mt-3 text-xs text-gold"
+                onClick={() => {
+                  setSort("newest");
+                  setQ("");
+                  setCategory("");
+                  setType("");
+                  setStock("");
+                  setActive("");
+                  setAttention(false);
+                  setTab("products");
+                }}
+              >
+                View recently added
+              </button>
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm text-white">
+                Recent stock-in / stock-out
+              </h3>
+              <ul className="space-y-1 text-sm text-secondary">
+                {summary.recentMovements?.map((r: any) => (
+                  <li key={r.id}>
+                    {r.direction === "in" ? "+" : "−"}
+                    {Number(r.quantity)} {r.unit || "legacy units"} ·{" "}
+                    {r.productName} · {r.kind ? caption(r.kind) : r.direction}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="portal-button mt-3 text-xs text-gold"
+                onClick={() => {
+                  setHistoryProduct("");
+                  setTab("transactions");
+                }}
+              >
+                Open stock history
+              </button>
+            </div>
+          </div>
+        </details>
       )}
       {modal && (
         <Frame
@@ -2233,7 +2294,7 @@ function ItemPicker({
     };
   }, [q]);
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 admin-ui-picker">
       <Field label={label + " search"} value={q} onChange={setQ} />
       <Select
         label={label}
@@ -2514,7 +2575,11 @@ function Ledger({
   return (
     <section className="portal-panel space-y-4 p-5">
       <h2 className="font-serif text-xl">Stock and purchase history</h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters"
+        role="group"
+        aria-label="Stock history filters"
+      >
         <ItemPicker
           label="History product"
           value={product}
@@ -2634,7 +2699,7 @@ function Ledger({
           )}
         </div>
       )}
-      <div className="flex justify-between">
+      <div className="flex justify-between admin-ui-pagination">
         <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
           Previous
         </button>
@@ -2921,7 +2986,11 @@ function Reports({
   return (
     <section className="portal-panel space-y-5 p-5">
       <h2 className="font-serif text-xl">Inventory reports & controls</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div
+        className="grid gap-3 sm:grid-cols-3 admin-ui-filters"
+        role="group"
+        aria-label="Inventory report filters"
+      >
         <Field
           label="Report from"
           type="date"
@@ -2930,8 +2999,6 @@ function Reports({
         />
         <Field label="Report through" type="date" value={to} onChange={setTo} />
         <Field label="Product or batch code" value={code} onChange={setCode} />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
         <Select
           label="Inventory report type"
           value={reportType}
@@ -2956,32 +3023,41 @@ function Reports({
           value={reportCategory}
           onChange={setReportCategory}
         />
-        <Field
-          label="Received from"
-          type="date"
-          value={receivedFrom}
-          onChange={setReceivedFrom}
-        />
-        <Field
-          label="Received through"
-          type="date"
-          value={receivedTo}
-          onChange={setReceivedTo}
-        />
-        <Field
-          label="Expiration from"
-          type="date"
-          value={expirationFrom}
-          onChange={setExpirationFrom}
-        />
-        <Field
-          label="Expiration through"
-          type="date"
-          value={expirationTo}
-          onChange={setExpirationTo}
-        />
       </div>
-      <div className="flex flex-wrap gap-2">
+      <details className="admin-ui-disclosure">
+        <summary>Filter by batch receipt or expiration dates</summary>
+        <div className="grid gap-3 sm:grid-cols-3 admin-ui-filters">
+          <Field
+            label="Received from"
+            type="date"
+            value={receivedFrom}
+            onChange={setReceivedFrom}
+          />
+          <Field
+            label="Received through"
+            type="date"
+            value={receivedTo}
+            onChange={setReceivedTo}
+          />
+          <Field
+            label="Expiration from"
+            type="date"
+            value={expirationFrom}
+            onChange={setExpirationFrom}
+          />
+          <Field
+            label="Expiration through"
+            type="date"
+            value={expirationTo}
+            onChange={setExpirationTo}
+          />
+        </div>
+      </details>
+      <div
+        className="flex flex-wrap gap-2 admin-ui-actions"
+        role="group"
+        aria-label="Generate and export inventory report"
+      >
         <button
           className="studio-primary-button"
           type="button"
@@ -3159,115 +3235,132 @@ function Reports({
           </tbody>
         </table>
       </div>
-      <h3 className="font-serif text-lg">Most frequently consumed products</h3>
-      {data?.consumption?.map((r: any) => (
-        <div key={r.inventoryId + r.productName + r.unit} className="space-y-1">
-          <div className="flex justify-between text-sm">
-            <span>{r.productName}</span>
-            <span>
-              {Number(r.quantity)} {r.unit} · {r.uses} uses
-            </span>
-          </div>
-          <div className="h-2 rounded bg-purple-light/10">
+      <details className="admin-ui-disclosure">
+        <summary>Consumption trends, withdrawals and replenishment</summary>
+        <div className="space-y-5">
+          <h3 className="font-serif text-lg">
+            Most frequently consumed products
+          </h3>
+          {data?.consumption?.map((r: any) => (
             <div
-              className="h-2 rounded bg-gold/70"
-              style={{
-                width:
-                  Math.max(
-                    2,
-                    (100 * r.uses) /
-                      Math.max(...data.consumption.map((x: any) => x.uses), 1),
-                  ) + "%",
-              }}
-            />
+              key={r.inventoryId + r.productName + r.unit}
+              className="space-y-1"
+            >
+              <div className="flex justify-between text-sm">
+                <span>{r.productName}</span>
+                <span>
+                  {Number(r.quantity)} {r.unit} · {r.uses} uses
+                </span>
+              </div>
+              <div className="h-2 rounded bg-purple-light/10">
+                <div
+                  className="h-2 rounded bg-gold/70"
+                  style={{
+                    width:
+                      Math.max(
+                        2,
+                        (100 * r.uses) /
+                          Math.max(
+                            ...data.consumption.map((x: any) => x.uses),
+                            1,
+                          ),
+                      ) + "%",
+                  }}
+                />
+              </div>
+            </div>
+          ))}
+          {!data?.consumption?.length && (
+            <p className="text-muted">
+              No recorded service consumption in this period.
+            </p>
+          )}
+          <h3 className="font-serif text-lg">Consumption by service</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Product</th>
+                  <th>Net consumption</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.serviceUsage?.map((r: any, i: number) => (
+                  <tr key={i} className="border-t border-purple-light/15">
+                    <td className="p-2">{r.serviceName}</td>
+                    <td className="p-2">{r.productName}</td>
+                    <td className="p-2">
+                      {Number(r.quantity)} {r.unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <h3 className="font-serif text-lg">Consumption over time</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th>Day (Philippine time)</th>
+                  <th>Unit</th>
+                  <th>Net quantity</th>
+                  <th>Recorded cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.byDay?.map((r: any) => (
+                  <tr
+                    key={r.day + r.unit}
+                    className="border-t border-purple-light/15"
+                  >
+                    <td className="p-2">{r.day}</td>
+                    <td>{r.unit}</td>
+                    <td>{Number(r.quantity)}</td>
+                    <td>{money(r.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 className="font-serif text-lg">
+            Expired and damaged withdrawals
+          </h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Reason type</th>
+                  <th>Quantity removed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.waste?.map((r: any) => (
+                  <tr key={r.productName + r.kind + r.unit}>
+                    <td>{r.productName}</td>
+                    <td>{r.kind}</td>
+                    <td>
+                      {Number(r.quantity)} {r.unit}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 className="font-serif text-lg">
+            Services requiring replenishment
+          </h3>
+          <ul className="text-sm">
+            {data?.servicesAtRisk?.map((r: any) => (
+              <li key={r.id}>
+                {r.name} · {r.shortages} unavailable requirements
+              </li>
+            ))}
+          </ul>
         </div>
-      ))}
-      {!data?.consumption?.length && (
-        <p className="text-muted">
-          No recorded service consumption in this period.
-        </p>
-      )}
-      <h3 className="font-serif text-lg">Consumption by service</h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr>
-              <th>Service</th>
-              <th>Product</th>
-              <th>Net consumption</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.serviceUsage?.map((r: any, i: number) => (
-              <tr key={i} className="border-t border-purple-light/15">
-                <td className="p-2">{r.serviceName}</td>
-                <td className="p-2">{r.productName}</td>
-                <td className="p-2">
-                  {Number(r.quantity)} {r.unit}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3 className="font-serif text-lg">Consumption over time</h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr>
-              <th>Day (Philippine time)</th>
-              <th>Unit</th>
-              <th>Net quantity</th>
-              <th>Recorded cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.byDay?.map((r: any) => (
-              <tr
-                key={r.day + r.unit}
-                className="border-t border-purple-light/15"
-              >
-                <td className="p-2">{r.day}</td>
-                <td>{r.unit}</td>
-                <td>{Number(r.quantity)}</td>
-                <td>{money(r.cost)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3 className="font-serif text-lg">Expired and damaged withdrawals</h3>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Reason type</th>
-              <th>Quantity removed</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.waste?.map((r: any) => (
-              <tr key={r.productName + r.kind + r.unit}>
-                <td>{r.productName}</td>
-                <td>{r.kind}</td>
-                <td>
-                  {Number(r.quantity)} {r.unit}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3 className="font-serif text-lg">Services requiring replenishment</h3>
-      <ul className="text-sm">
-        {data?.servicesAtRisk?.map((r: any) => (
-          <li key={r.id}>
-            {r.name} · {r.shortages} unavailable requirements
-          </li>
-        ))}
-      </ul>
+      </details>
       <div className="space-y-4 rounded-lg border border-purple-light/25 p-4">
         <h3 className="font-serif text-lg">
           Stock recording and shortage policy

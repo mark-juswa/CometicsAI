@@ -1188,6 +1188,31 @@ test('manual no-show is confirmed before it changes status and the client sees t
 });
 
 
+test('inventory dialog keeps keyboard focus, preserves stock input when help toggles and restores focus on close',async()=>{
+ actor=A;
+ await query("INSERT INTO inventory(product_name,category,current_stock) VALUES('Focus test product','Hair Care',100)");
+ mount(InventoryWorkspace);
+ const opener=await screen.findByRole('button',{name:'Stock transaction'});
+ opener.focus();fireEvent.click(opener);
+ const stockDialog=screen.getByRole('dialog');
+ const closeStock=within(stockDialog).getByRole('button',{name:'Close inventory dialog'});
+ assert.ok(document.activeElement===closeStock,'Expected focus on Close, got '+document.activeElement?.tagName);
+ fireEvent.keyDown(closeStock,{key:'Tab',shiftKey:true});
+ assert.ok(document.activeElement===within(stockDialog).getByLabelText('Reason (optional)'),'Expected focus on the last enabled field');
+ fireEvent.keyDown(document.activeElement,{key:'Tab'});assert.ok(document.activeElement===closeStock,'Expected focus on Close, got '+document.activeElement?.tagName);
+ const explain=within(stockDialog).getByRole('button',{name:'How this works'});
+ assert.equal(explain.getAttribute('aria-expanded'),'false');fireEvent.click(explain);
+ assert.equal(explain.getAttribute('aria-expanded'),'true');
+ assert.ok(within(stockDialog).getByRole('heading',{name:'Transaction types explained'}));
+ fireEvent.click(explain);assert.equal(explain.getAttribute('aria-expanded'),'false');
+ const quantity=screen.getByLabelText(/Quantity \(/);fireEvent.change(quantity,{target:{value:'4'}});
+ fireEvent.click(explain);fireEvent.click(explain);assert.equal(quantity.value,'4');
+ fireEvent.keyDown(stockDialog,{key:'Escape'});
+ assert.ok(!screen.queryByRole('dialog'),'Inventory dialog should close');assert.ok(document.activeElement===opener,'Expected focus returned to opener');
+ assert.equal(document.body.style.overflow,'');
+ assert.equal((await query('SELECT count(*)::int AS n FROM inventory_transactions'))[0].n,0);
+});
+
 test('inventory UI adds a real product, records a purchase, configures a service and deducts actual completion usage',async()=>{
  actor=A;await query("UPDATE inventory_policy SET shortage_policy='block',expiry_warning_days=30");mount(InventoryWorkspace);
  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add product',exact:true}).disabled,false));
@@ -1215,7 +1240,7 @@ test('inventory UI adds a real product, records a purchase, configures a service
  cleanup();actor=C;const response=await transport('/api/appointments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({serviceId:service,stylistId:S,appointmentDate:'2030-10-17T02:00:00Z'})});assert.equal(response.status,201);const id=(await response.json()).appointment.id;
  actor=S;mount(ServiceCompletion,{id,onCompleted:()=>{}});fireEvent.click(screen.getByRole('button',{name:'Mark as Completed'}));
  await waitFor(()=>assert.equal(screen.getByLabelText('Quantity used').value,'10'));
- const [selectedBatch]=await query('SELECT batch_code FROM inventory_batches WHERE inventory_id=$1',[item]);fireEvent.change(await screen.findByLabelText('Exact batch code'),{target:{value:selectedBatch.batch_code}});
+ const [selectedBatch]=await query('SELECT id FROM inventory_batches WHERE inventory_id=$1 ORDER BY created_at LIMIT 1',[item]);fireEvent.change(await screen.findByLabelText('Batch number for product 1'),{target:{value:selectedBatch.id}});
  fireEvent.change(screen.getByLabelText('Quantity used'),{target:{value:'8'}});fireEvent.change(screen.getByLabelText(/Reason for actual quantity change/),{target:{value:'Less required for this treatment'}});
  fireEvent.click(screen.getByRole('button',{name:'Confirm completion'}));await waitFor(async()=>assert.equal((await query('SELECT status FROM appointments WHERE id=$1',[id]))[0].status,'completed'));
  assert.equal(Number((await query('SELECT current_stock FROM inventory WHERE id=$1',[item]))[0].current_stock),97);
@@ -1324,7 +1349,7 @@ test('Finance balances lists only completed services, records partial and final 
    fireEvent.change(screen.getByLabelText('Receipt/reference (optional)'),{target:{value:ref}});
    fireEvent.click(screen.getByLabelText('I have verified that this payment was received.'));
    fireEvent.click(screen.getByRole('button',{name:'Save payment receipt'}));
-   await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));
+   await waitFor(()=>assert.ok(!screen.queryByRole('dialog'),'Payment dialog should close after confirmed save'));
  };
  await pay(40,'Partial receipt');await screen.findByText('Partially paid');
  const partial=await (await transport('/api/admin/payment-balances?status=partial&q=Unpaid')).json();assert.equal(partial.total,1);assert.equal(partial.outstandingTotal,60);assert.equal(partial.appointments[0].paidAmount,40);

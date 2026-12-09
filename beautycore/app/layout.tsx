@@ -8,6 +8,7 @@ import './consultation.css';
 import './portal-theme.css';
 import '../components/editorial-offers.css';
 import './management-ui.css';
+import './admin-workspaces.css';
 import '../components/sidebar-navigation.css';
 import './button-contrast.css';
 

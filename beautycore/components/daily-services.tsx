@@ -171,7 +171,7 @@ export function DailyServices() {
                         'Unpriced completed',
                         'Recorded amount',
                       ].map((h) => (
-                        <th key={h} scope="col">
+                        <th key={h} scope="col" data-numeric={![/date/i, /Aesthetician/, /Time/, /Client/, /Service/, /Status/].some(pattern => pattern.test(h))}>
                           {h}
                         </th>
                       ))}
@@ -182,12 +182,12 @@ export function DailyServices() {
                       <tr key={s.serviceDay + (s.stylistId ?? 'unassigned')}>
                         <td>{s.serviceDay}</td>
                         <td>{s.stylistName}</td>
-                        <td>{s.completed}</td>
-                        <td>{s.pending}</td>
-                        <td>{s.confirmed}</td>
-                        <td>{s.cancelled}</td>
-                        <td>{s.unpriced}</td>
-                        <td>{formatPeso(Number(s.amount))}</td>
+                        <td data-numeric="true">{s.completed}</td>
+                        <td data-numeric="true">{s.pending}</td>
+                        <td data-numeric="true">{s.confirmed}</td>
+                        <td data-numeric="true">{s.cancelled}</td>
+                        <td data-numeric="true">{s.unpriced}</td>
+                        <td data-numeric="true">{formatPeso(Number(s.amount))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -211,7 +211,7 @@ export function DailyServices() {
                         'Status',
                         'Recorded amount',
                       ].map((h) => (
-                        <th key={h} scope="col">
+                        <th key={h} scope="col" data-numeric={![/date/i, /Aesthetician/, /Time/, /Client/, /Service/, /Status/].some(pattern => pattern.test(h))}>
                           {h}
                         </th>
                       ))}

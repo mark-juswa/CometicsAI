@@ -95,7 +95,7 @@ export function StylistPerformance() {
                     'Recorded amount',
                     'Unpriced',
                   ].map((name) => (
-                    <th key={name} className="p-2">
+                    <th key={name} scope="col" data-numeric={name !== 'Aesthetician'} className="p-2">
                       {name}
                     </th>
                   ))}
@@ -105,15 +105,15 @@ export function StylistPerformance() {
                 {sorted.map((stylist) => (
                   <tr key={stylist.id}>
                     <td className="p-2">{stylist.name}</td>
-                    <td className="p-2">{stylist.completed}</td>
+                    <td data-numeric="true" className="p-2">{stylist.completed}</td>
                     <td className="p-2">
                       {stylist.rating === null
                         ? 'Unrated'
                         : `${Number(stylist.rating).toFixed(2)} / 5`}
                     </td>
-                    <td className="p-2">{stylist.reviews}</td>
-                    <td className="p-2">{formatPeso(Number(stylist.amount))}</td>
-                    <td className="p-2">{stylist.unpriced}</td>
+                    <td data-numeric="true" className="p-2">{stylist.reviews}</td>
+                    <td data-numeric="true" className="p-2">{formatPeso(Number(stylist.amount))}</td>
+                    <td data-numeric="true" className="p-2">{stylist.unpriced}</td>
                   </tr>
                 ))}
               </tbody>

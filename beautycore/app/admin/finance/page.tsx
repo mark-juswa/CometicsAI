@@ -114,7 +114,7 @@ export default function AdminFinancePage() {
           <p className="portal-help mt-2 max-w-3xl">{section.description}</p>
         </div>
       )}
-      <div key={active}>
+      <div key={active} className="admin-ui-view">
         {active === "revenue" ? (
           <>
             <CommissionReport scope="admin" financial />

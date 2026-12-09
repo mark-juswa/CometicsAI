@@ -334,6 +334,12 @@
   color: #39263d;
   box-shadow: 0 24px 100px #35113b33;
 }
+.management-portal .workspace-detail-dialog-wide { width: min(1240px,calc(100vw - 32px)); }
+.management-portal .appointment-manage-layout {
+  display: grid;
+  grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr);
+  gap: 24px;
+}
 .management-portal .workspace-detail-dialog::backdrop { background: #24102980; }
 .management-portal .workspace-detail-header { position: sticky; top: 0; z-index: 10; display: flex; align-items: start; justify-content: space-between; gap: 20px; padding: 22px 26px; border-bottom: 1px solid #e6e0e8; background: var(--portal-ivory); }
 .management-portal .workspace-detail-header h2 { font-family: Georgia,serif; font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -354,6 +360,10 @@
   .management-portal .workspace-visit-date { flex-basis: 96px; }
   .management-portal .workspace-visit-status { width: 100%; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee9f1; padding-top: 14px; }
   .management-portal .workspace-detail-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 12px; }
+  .management-portal .workspace-detail-dialog-wide { width: calc(100vw - 16px); }
   .management-portal :is(.workspace-detail-header,.workspace-detail-body) { padding: 20px; }
   .management-portal .workspace-client-totals { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 850px) {
+  .management-portal .appointment-manage-layout { grid-template-columns: minmax(0,1fr); }
 }

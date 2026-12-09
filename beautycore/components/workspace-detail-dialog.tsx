@@ -9,12 +9,14 @@ export function WorkspaceDetailDialog({
   children,
   onClose,
   busy = false,
+  wide = false,
 }: {
   title: string;
   eyebrow: string;
   children: ReactNode;
   onClose: () => void;
   busy?: boolean;
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -34,7 +36,7 @@ export function WorkspaceDetailDialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="workspace-detail-dialog"
+      className={`workspace-detail-dialog${wide ? " workspace-detail-dialog-wide" : ""}`}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();

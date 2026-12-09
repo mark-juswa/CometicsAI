@@ -417,6 +417,7 @@ export default function StylistAppointmentsPage() {
           key={selectedAppointment.id}
           title={selectedAppointment.serviceName}
           eyebrow="Appointment details"
+          wide
           busy={!!busy || completionBusy}
           onClose={() => setSelectedId(null)}
         >
@@ -453,7 +454,7 @@ export default function StylistAppointmentsPage() {
               {actionError}
             </p>
           )}
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="appointment-manage-layout">
             <div>
               <h4 className="portal-section-title mb-3">Visit details</h4>
               <p className="portal-help">

@@ -14,16 +14,16 @@ Completion locks the appointment, products and selected batches, validates combi
 
 ## Daily earnings and finance
 
-Each completed and fully paid service earns a 30% stylist commission. PostgreSQL decimal arithmetic rounds to two decimal places; company share is the remaining amount. A unique appointment commission record prevents duplicates. Payment after completion and completion after payment both activate eligibility. A price correction that creates an unpaid balance suspends eligibility until the balance is paid.
+CONFIRMED clarification, 9 December 2026: every assigned, priced completed service earns the aesthetician 30% of the final amount after discounts, regardless of payment status. Earnings are dated by actual completion. PostgreSQL decimal arithmetic rounds each service's commission to two decimal places; company share is the remaining 70%. A unique appointment commission record prevents duplicates. Receipts never postpone, move or duplicate earned commission. Final price corrections recalculate the same record immediately. This supersedes the earlier full-payment eligibility rule.
 
 Administrators can record original price, discount and reason. Pricing changes retain an audit record and cannot reduce the final price below existing receipts. No past discount is reconstructed from today's catalog prices.
 
-The commission migration derives eligible historical commissions only when actual completion and payment timestamps are available, preserving existing commission snapshots on repeat. Undated historical services are reported explicitly and are not assigned fabricated daily dates.
+Migration 0025 updates existing commission snapshots and creates missing commissions for completed services using actual completion dates. Previous snapshots changed by the date/eligibility rule are retained in `appointment_commission_rule_history`. Repeat application leaves matching commission records unchanged. Appointment records, receipts and inventory history remain intact. Undated historical services are reported explicitly and are not assigned fabricated daily dates.
 
 Financial reporting uses separate date bases:
 
 - Total completed service sales: actual service completion date, including unpaid final amounts.
-- Staff commissions and paid eligible sales: commission eligibility date.
+- Staff commission and commissionable service sales: actual completion date, independent of payment.
 - Payment collections: actual receipt date, including earlier/later service periods.
 - Outstanding balance: remaining balance on completed services in the selected completion period.
 

@@ -294,6 +294,7 @@ test.before(async () => {
     '0022_product_batch_codes.sql',
     '0023_service_commissions.sql',
     '0024_inventory_categories.sql',
+    '0025_completed_service_commissions.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#e1c9c2' } })
@@ -1293,26 +1294,25 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  mount(CommissionReport,{scope:'admin',financial:true});await screen.findByRole('heading',{name:'Totals for each stylist'});
  assert.equal(screen.getByLabelText('Report period').value,'day');
  assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱1,499/);
- assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱299.70/);
- assert.match(screen.getByText('Company service share (70%)',{exact:true}).parentElement.textContent,/₱699.30/);
+ assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱449.70/);
+ assert.match(screen.getByText('Company service share (70%)',{exact:true}).parentElement.textContent,/₱1,049.30/);
  const dailyTable=screen.getByRole('heading',{name:'Daily totals'}).closest('section');
- assert.ok(within(dailyTable).getByRole('columnheader',{name:'Paid eligible sales (₱)'}));
  assert.ok(within(dailyTable).getByRole('columnheader',{name:'Earned commission · 30% (₱)'}));
- assert.match(dailyTable.textContent,/Earned commission = paid eligible sales × 30%/);
- assert.equal(dailyTable.querySelector('tbody tr').cells[3].textContent,'₱999.00');
- assert.ok(within(dailyTable).getByText('₱299.70'));
+ assert.match(dailyTable.textContent,/Aesthetician earnings = completed service sales × 30%/);
+ assert.equal(dailyTable.querySelector('tbody tr').cells[3].textContent,'₱449.70');
+ assert.ok(within(dailyTable).getByText('₱449.70'));
  let savedBlob;const nativeCreate=URL.createObjectURL,nativeRevoke=URL.revokeObjectURL;
  Object.defineProperty(URL,'createObjectURL',{configurable:true,value:b=>{savedBlob=b;return 'blob:test';}});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:()=>{}});
  t.mock.method(dom.window.HTMLAnchorElement.prototype,'click',()=>{});
- try{fireEvent.click(screen.getByRole('button',{name:'Export Excel (.xlsx)'}));await waitFor(()=>assert.ok(savedBlob));assert.equal(savedBlob.type,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');const bytes=await savedBlob.text();assert.ok(bytes.includes('Paid haircut'));assert.ok(bytes.includes('<v>299.7</v>'));}finally{Object.defineProperty(URL,'createObjectURL',{configurable:true,value:nativeCreate});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:nativeRevoke});}
+ try{fireEvent.click(screen.getByRole('button',{name:'Export Excel (.xlsx)'}));await waitFor(()=>assert.ok(savedBlob));assert.equal(savedBlob.type,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');const bytes=await savedBlob.text();assert.ok(bytes.includes('Paid haircut'));assert.ok(bytes.includes('<v>449.7</v>'));}finally{Object.defineProperty(URL,'createObjectURL',{configurable:true,value:nativeCreate});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:nativeRevoke});}
  fireEvent.change(screen.getByLabelText('Service category'),{target:{value:'nail'}});fireEvent.click(screen.getByRole('button',{name:'Generate report'}));
  await waitFor(()=>assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱500/));
- assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱0/);
- cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Daily totals'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱299.70/);
+ assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱150/);
+ cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Daily totals'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱449.70/);
  const stylistDaily=screen.getByRole('heading',{name:'Daily totals'}).closest('section');
- assert.ok(within(stylistDaily).getByRole('columnheader',{name:'Paid eligible sales (₱)'}));
- assert.ok(within(stylistDaily).getByText('₱999.00'));
- assert.ok(within(stylistDaily).getByText('₱299.70'));
+ assert.equal(within(stylistDaily).queryByRole('columnheader',{name:'Paid eligible sales (₱)'}),null);
+ assert.ok(within(stylistDaily).getByText('₱1,499.00'));
+ assert.ok(within(stylistDaily).getByText('₱449.70'));
 });
 
 
@@ -1345,42 +1345,31 @@ test('Finance balances lists only completed services, records partial and final 
  fireEvent.click(screen.getByRole('button',{name:'Payments Received'}));await screen.findByText('Balance receipt');assert.ok(screen.getByText('Partial receipt'));
 });
 
-test('stylist and admin commission sessions refresh after final payment while partial payment stays ineligible',async()=>{
- const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Sync test manicure','nail',clock_timestamp(),'confirmed',100) RETURNING id",[C,S]);
- actor=S;
- const completed=await transport('/api/appointments/'+visit.id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[]})});
- assert.equal(completed.status,200);
+test('admin and aesthetician sessions refresh commission at completion and payments never duplicate it',async()=>{
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Sync test manicure','nail','2030-10-17T02:00:00','confirmed',100) RETURNING id",[C,S]);
  const adminSession=mount(CommissionReport,{scope:'admin',financial:true});
  const stylistSession=mount(CommissionReport,{scope:'stylist'});
- await screen.findByRole('heading',{name:'Eligible service transactions'});
  await screen.findByText('My commission (30%)');
- assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱0\.00/);
- fireEvent.change(within(adminSession.container).getByLabelText('Service category'),{target:{value:'nail'}});
- fireEvent.click(within(adminSession.container).getByRole('button',{name:'Generate report'}));
- await waitFor(()=>assert.ok(calls.some(call=>call.path==='/api/admin/commissions'&&call.search.includes('serviceType=nail'))));
+ await waitFor(()=>assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱0\.00/));
  const reportFilters=calls.filter(call=>call.path==='/api/stylist/earnings').at(-1).search;
- const sendPayment=async(amount,reference)=>{
-   actor=A;
-   const response=await transport('/api/admin/clients/'+C+'/payments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({appointmentId:visit.id,requestId:crypto.randomUUID(),amount,method:'cash',reference})});
-   assert.equal(response.status,201);
- };
- await sendPayment(40,'Cross-session partial');
- assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions WHERE appointment_id=$1 AND is_eligible',[visit.id]))[0].n,0);
- assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱0\.00/);
+ actor=S;
  const started=performance.now();
- await sendPayment(60,'Cross-session final');
- const [saved]=await query('SELECT commission_amount FROM appointment_commissions WHERE appointment_id=$1 AND is_eligible',[visit.id]);
- assert.equal(Number(saved.commission_amount),30);
+ const completed=await transport('/api/appointments/'+visit.id+'/complete',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({products:[]})});
+ assert.equal(completed.status,200);
  await waitFor(()=>assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱30\.00/),{timeout:7000,interval:30});
- const delayMs=Math.round(performance.now()-started);
- assert.ok(delayMs>=0&&delayMs<7000,`commission report update took ${delayMs}ms`);
  await waitFor(()=>assert.match(screen.getByText('Staff commissions (30%)').parentElement.textContent,/₱30\.00/),{timeout:7000,interval:30});
+ const before=await query('SELECT * FROM appointment_commissions WHERE appointment_id=$1',[visit.id]);
+ for(const amount of [40,60]){
+  actor=A;
+  const response=await transport('/api/admin/clients/'+C+'/payments',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({appointmentId:visit.id,requestId:crypto.randomUUID(),amount,method:'cash',reference:'Confirmed payment'})});
+  assert.equal(response.status,201);
+  assert.deepEqual(await query('SELECT * FROM appointment_commissions WHERE appointment_id=$1',[visit.id]),before);
+ }
  assert.equal(calls.filter(call=>call.path==='/api/stylist/earnings'&&call.search===reportFilters).length>1,true);
- assert.ok(calls.filter(call=>call.path==='/api/admin/commissions').some(call=>call.search.includes('serviceType=nail')));
- assert.equal((await query('SELECT count(*)::int AS n FROM appointment_commissions WHERE appointment_id=$1',[visit.id]))[0].n,1);
+ assert.equal(before.length,1);
  assert.ok(adminSession.container.isConnected&&stylistSession.container.isConnected);
+ console.log('Completion commission refreshed in '+Math.round(performance.now()-started)+'ms; partial/final receipts retained one commission.');
  cleanup();
- console.log(`Separate admin/stylist report sessions refreshed ${delayMs}ms after final payment (5s poll interval).`);
 });
 
 test('aesthetician reported-consumption form searches products and deducts only the selected batch',async()=>{

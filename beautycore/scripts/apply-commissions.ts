@@ -1,4 +1,4 @@
-/** Add automatic paid-service commissions without changing historical business rows. */
+/** Install completed-service commissions while preserving receipts and stock history. */
 import { readFileSync } from "node:fs";
 import { neon } from "@neondatabase/serverless";
 import { config } from "dotenv";
@@ -15,13 +15,15 @@ try {
   if ((!explicitApply && !renderBuild) || !process.env.DATABASE_URL)
     throw new Error("Explicit apply and database configuration required.");
   const sql = neon(process.env.DATABASE_URL);
-  const statements = readFileSync(
-    new URL("../db/migrations/0023_service_commissions.sql", import.meta.url),
-    "utf8",
-  )
-    .split("--> statement-breakpoint")
-    .map((statement) => statement.trim())
-    .filter(Boolean);
+  const statements = [
+    "0023_service_commissions.sql",
+    "0025_completed_service_commissions.sql",
+  ].flatMap((name) =>
+    readFileSync(new URL("../db/migrations/" + name, import.meta.url), "utf8")
+      .split("--> statement-breakpoint")
+      .map((statement) => statement.trim())
+      .filter(Boolean),
+  );
   const result = await sql.transaction(
     preservingBusinessRecords(statements, [
       "appointment_payments",
@@ -44,7 +46,8 @@ try {
       existingBusinessRecordsPreserved: true,
       preservedRecordCounts: result.at(-1),
       commissionRate: "30%",
-      paymentRule: "Completed service is fully paid",
+      commissionRule:
+        "30% of each completed service, dated by completion; independent of payments",
     }),
   );
 } catch (error) {

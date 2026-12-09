@@ -48,9 +48,8 @@ const metricNames: Record<string, string> = {
   outstandingBalance: "Outstanding on completed services",
   unpricedServices: "Services awaiting final price",
   unpaidServices: "Unpaid / partially paid services",
-  eligibleServiceSales: "Paid eligible service sales",
+  eligibleServiceSales: "Commissionable service sales",
   commissions: "Staff commissions (30%)",
-  estimatedCommissions: "Estimated commission (pending)",
   companyServiceShare: "Company service share (70%)",
   collectedPayments: "Payment receipts in period",
 };
@@ -196,14 +195,9 @@ export function CommissionReport({
   }
   const s = report?.summary;
   const keys = financial
-    ? Object.keys(metricNames).filter((key) => key !== "estimatedCommissions")
+    ? Object.keys(metricNames)
     : scope === "stylist"
-      ? [
-          "completedServices",
-          "eligibleServiceSales",
-          "commissions",
-          "estimatedCommissions",
-        ]
+      ? ["completedServices", "eligibleServiceSales", "commissions"]
       : [
           "completedServices",
           "eligibleServiceSales",
@@ -241,7 +235,7 @@ export function CommissionReport({
       "Stylist",
       "Completed services",
       "Completed sales (₱)",
-      "Paid eligible sales (₱)",
+      "Commissionable sales (₱)",
       "Commission (₱)",
       "Company share (₱)",
     ],
@@ -260,7 +254,6 @@ export function CommissionReport({
       "Date",
       "Completed services",
       "Completed sales (₱)",
-      "Paid eligible sales (₱)",
       "Earned commission · 30% (₱)",
       ...(scope === "admin" ? ["Company share (₱)", "Receipts (₱)"] : []),
     ],
@@ -268,7 +261,6 @@ export function CommissionReport({
       r.date,
       Number(r.completedServices),
       Number(r.totalSales),
-      Number(r.eligibleServiceSales),
       Number(r.commissions),
       ...(scope === "admin"
         ? [Number(r.companyServiceShare), Number(r.collectedPayments)]
@@ -358,9 +350,7 @@ export function CommissionReport({
   const summaryRows: ReportCell[][] = keys.map((key) => [
     scope === "stylist" && key === "commissions"
       ? "My commission (30%)"
-      : scope === "stylist" && key === "estimatedCommissions"
-        ? "Estimated commission · pending full payment"
-        : metricNames[key],
+      : metricNames[key],
     Number(s?.[key] ?? 0),
   ]);
   async function pdf() {
@@ -470,8 +460,8 @@ export function CommissionReport({
           <p className="portal-eyebrow">Daily view</p>
           <h2 className="font-serif text-2xl">{title}</h2>
           <p className="portal-help">
-            Stylist commission is 30% once a service is completed and fully
-            paid.
+            Aesthetician earnings are 30% of each completed service's final
+            amount, counted on the completion date regardless of payment status.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -706,9 +696,7 @@ export function CommissionReport({
                               {` · ${r.paymentStatus}`}
                               {r.hasCommission
                                 ? ` · Commission earned ${date(r.earnedAt)}`
-                                : Number(r.estimatedCommissionAmount) > 0
-                                  ? ` · Estimated commission ${formatPeso(r.estimatedCommissionAmount)} · pending full payment`
-                                  : " · No commission recorded"}
+                                : " · Commission awaiting a final price or assignment"}
                             </small>
                           </span>
                           <span className="earnings-history-amount">
@@ -720,9 +708,7 @@ export function CommissionReport({
                             <small>
                               {r.hasCommission
                                 ? `Commission ${formatPeso(r.commissionAmount)}`
-                                : Number(r.estimatedCommissionAmount) > 0
-                                  ? `Estimate ${formatPeso(r.estimatedCommissionAmount)} · Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`
-                                  : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
+                                : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
                             </small>
                           </span>
                           <span aria-hidden="true" className="text-gold">
@@ -952,7 +938,7 @@ function EarningDetailDialog({
                 <dd>{date(r.earnedAt)}</dd>
               </div>
               <div>
-                <dt>Paid eligible sales</dt>
+                <dt>Commissionable service amount</dt>
                 <dd>{formatPeso(r.eligibleAmount)}</dd>
               </div>
               <div>
@@ -965,19 +951,11 @@ function EarningDetailDialog({
               </div>
             </>
           )}
-          {Number(r.estimatedCommissionAmount) > 0 && !r.hasCommission && (
-            <div>
-              <dt>Estimated commission · pending full payment</dt>
-              <dd className="text-gold">
-                {formatPeso(r.estimatedCommissionAmount)}
-              </dd>
-            </div>
-          )}
         </dl>
         <p className="portal-help">
-          Commission is earned after the service is complete and fully paid. Any
-          estimate shown for a partially paid service is informational only; it
-          is not earned or payable until the remaining balance is paid.
+          The assigned aesthetician earns 30% of this service's final amount
+          after discounts when it is completed. Payment status is tracked
+          separately.
         </p>
         <p className="portal-help">Appointment reference: {r.appointmentId}</p>
       </div>

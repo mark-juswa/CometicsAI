@@ -1,5 +1,9 @@
 # Decision history
 
+## Commission earned for every completed service, 9 December 2026
+
+CONFIRMED latest user clarification supersedes all earlier full-payment eligibility and pending-payment estimate decisions. Each assigned, priced completed service earns the aesthetician 30% of the final amount after discounts on its completion date, including unpaid and partially paid services. Payments remain actual receipts and never create a second commission or move earnings to another day. Correct existing derived commissions under this rule while retaining their old snapshots and preserving appointments, payments and stock records. Prior paid-only records below are DEPRECATED where they conflict with this decision.
+
 ## Admin Inventory category and product forms, 9 December 2026
 
 CONFIRMED by the user's form and validation requirements: product categories own the product type and whether new stock batches require expiration dates. Add Product uses only saved categories, derives product type from the selected category, and requires a brand. Enforce required expiry dates in both the UI and inventory API. Keep product and batch codes system-generated; preserve batch-level expiry, existing stock ledgers, and historical expiration dates. Install the additive category table/backfill through migration 0024; no reset, live migration, or unrelated AI/model/training work.

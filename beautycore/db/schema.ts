@@ -580,3 +580,8 @@ export const appointmentCommissions = pgTable("appointment_commissions", {
     .notNull()
     .defaultNow(),
 });
+export const appointmentCommissionRuleHistory = pgTable("appointment_commission_rule_history", {
+  appointmentId: uuid("appointment_id").primaryKey().references(() => appointments.id),
+  previousSnapshot: jsonb("previous_snapshot").notNull(),
+  recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
+});

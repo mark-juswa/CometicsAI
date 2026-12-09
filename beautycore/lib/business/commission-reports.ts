@@ -81,7 +81,7 @@ export async function commissionReportApi(
       coalesce(pr.original_amount,a.total_price) AS "originalAmount",coalesce(pr.discount_amount,0) AS "discountAmount",
       coalesce(p.amount,0)::float8 AS "paidAmount",CASE WHEN a.total_price IS NULL THEN NULL ELSE greatest(a.total_price-coalesce(p.amount,0),0)::float8 END AS "outstandingAmount",
       c.earned_at AS "earnedAt",c.eligible_service_amount::float8 AS "eligibleAmount",c.commission_amount::float8 AS "commissionAmount",(c.appointment_id IS NOT NULL) AS "hasCommission",
-      CASE WHEN a.total_price IS NOT NULL AND coalesce(p.amount,0)>0 AND coalesce(p.amount,0)<a.total_price AND c.appointment_id IS NULL THEN round(a.total_price*0.30,2)::float8 ELSE 0::float8 END AS "estimatedCommissionAmount",
+      c.company_share::float8 AS "companyShare",c.commission_rate::float8 AS "commissionRate",
       CASE WHEN a.total_price IS NULL THEN 'Unpriced' WHEN coalesce(p.amount,0)>=a.total_price THEN 'Paid' WHEN coalesce(p.amount,0)>0 THEN 'Partially paid' ELSE 'Unpaid' END AS "paymentStatus"
       FROM appointments a LEFT JOIN users s ON s.id=a.stylist_id JOIN users cl ON cl.id=a.client_id
       LEFT JOIN paid p ON p.appointment_id=a.id LEFT JOIN appointment_pricing pr ON pr.appointment_id=a.id AND pr.original_amount-pr.discount_amount=a.total_price
@@ -90,11 +90,7 @@ export async function commissionReportApi(
       AND ($3::uuid IS NULL OR a.stylist_id=$3) AND ($4::text IS NULL OR a.service_type=$4)
     ), sales AS (SELECT * FROM services WHERE $5::text IS NULL OR "paymentStatus"=$5),
     earnings AS (
-      SELECT c.appointment_id AS "appointmentId",c.appointment_id AS "transactionId",c.stylist_id AS "stylistId",s.name AS "stylistName",a.completed_at AS "serviceDate",c.earned_at AS "earnedAt",
-      a.service_name AS "serviceName",a.service_type AS "serviceType",c.original_service_amount AS "originalAmount",c.discount_amount AS "discountAmount",c.eligible_service_amount AS "eligibleAmount",
-      c.commission_rate::float8 AS "commissionRate",c.commission_amount::float8 AS "commissionAmount",c.company_share::float8 AS "companyShare",coalesce(p.amount,0)::float8 AS "paidAmount",'Paid'::text AS "paymentStatus",cl.name AS "clientName"
-      FROM appointment_commissions c JOIN appointments a ON a.id=c.appointment_id JOIN users s ON s.id=c.stylist_id JOIN users cl ON cl.id=a.client_id LEFT JOIN paid p ON p.appointment_id=a.id CROSS JOIN bounds b
-      WHERE c.is_eligible AND c.earned_at>=b.start_at AND c.earned_at<b.end_at AND ($3::uuid IS NULL OR c.stylist_id=$3) AND ($4::text IS NULL OR a.service_type=$4) AND ($5::text IS NULL OR $5='Paid')
+      SELECT sales.*, "appointmentId" AS "transactionId" FROM sales WHERE "hasCommission"
     ), receipts AS (
       SELECT p.id,p.appointment_id AS "appointmentId",p.created_at AS "receivedAt",p.amount,p.method,p.reference,a.service_name AS "serviceName",a.service_type AS "serviceType",a.status AS "appointmentStatus",a.stylist_id AS "stylistId",coalesce(s.name,'Unassigned') AS "stylistName",cl.name AS "clientName",u.name AS "recordedBy"
       FROM appointment_payments p JOIN appointments a ON a.id=p.appointment_id JOIN users cl ON cl.id=a.client_id JOIN users u ON u.id=p.recorded_by LEFT JOIN users s ON s.id=a.stylist_id LEFT JOIN paid on paid.appointment_id=a.id CROSS JOIN bounds b
@@ -118,7 +114,7 @@ export async function commissionReportApi(
       receiptRows: Record<string, any>[],
     ) => ({
       completedServices: salesRows.length,
-      paidServices: earnedRows.length,
+      paidServices: salesRows.filter((r) => r.paymentStatus === "Paid").length,
       grossServiceSales: total(salesRows, "originalAmount"),
       discounts: total(salesRows, "discountAmount"),
       totalSales: total(salesRows, "finalAmount"),
@@ -129,7 +125,6 @@ export async function commissionReportApi(
       ).length,
       eligibleServiceSales: total(earnedRows, "eligibleAmount"),
       commissions: total(earnedRows, "commissionAmount"),
-      estimatedCommissions: total(salesRows, "estimatedCommissionAmount"),
       companyServiceShare: total(earnedRows, "companyShare"),
       collectedPayments: total(receiptRows, "amount"),
       commissionRate: 0.3,
@@ -169,7 +164,7 @@ export async function commissionReportApi(
         date,
         ...aggregate(
           sales.filter((r) => dayOf(r.serviceDate) === date),
-          transactions.filter((r) => dayOf(r.earnedAt) === date),
+          transactions.filter((r) => dayOf(r.serviceDate) === date),
           payments.filter((r) => dayOf(r.receivedAt) === date),
         ),
       });
@@ -186,11 +181,11 @@ export async function commissionReportApi(
       stylistOptions: scope === "admin" ? roster : [],
       undatedLegacyServices: Number(snapshot.undatedLegacyServices),
       dateBasis:
-        "Sales use the actual completion date. Commissions use the eligibility date after completion and full payment. Receipts use the actual payment date.",
+        "Service sales and commissions use the service completion date. Payment receipts use the actual payment date.",
       dailyBasis:
-        "Earned commission = paid eligible sales × 30%, calculated per service after discounts. Paid eligible sales appear on the date commission is confirmed after completion and full payment, which may differ from the service completion date. Unpaid and partially paid services do not earn commission yet.",
+        "Aesthetician earnings = completed service sales × 30%, after discounts, counted on the service completion date. Every assigned, priced completed service earns commission regardless of payment status.",
       amountBasis:
-        "Company service share is paid eligible service sales less staff commissions, before business expenses. It is not net profit.",
+        "Company service share is commissionable completed service sales less the aesthetician's 30% commission, before business expenses. Payment receipts and outstanding balances are tracked separately.",
     });
   } catch (error) {
     if (error instanceof BusinessError)

@@ -50,7 +50,7 @@ const sections = [
     title: "Staff commissions",
     icon: Users,
     description:
-      "Review eligible paid service sales, individual 30% commissions and company service shares.",
+      "Review completed service sales, each aesthetician's 30% earnings and company service shares.",
   },
 ] as const;
 export default function AdminFinancePage() {

@@ -80,14 +80,14 @@ test.after(async () => {
   await db.close();
 });
 
-test("commission is created once after full payment, whether payment or completion comes first", async () => {
+test("commission is created at completion for every assigned service and payment never duplicates it", async () => {
   const appt = await service();
   await pay(appt, 500);
   assert.equal(
     Number(
       (await query("SELECT count(*) AS n FROM appointment_commissions"))[0].n,
     ),
-    0,
+    1,
   );
   await pay(appt, 500);
   const [row] = await query(
@@ -191,8 +191,8 @@ test("financial report separates completed sales, actual receipts, unpaid balanc
   assert.equal(report.summary.totalSales, 2699);
   assert.equal(report.summary.collectedPayments, 1199);
   assert.equal(report.summary.outstandingBalance, 1500);
-  assert.equal(report.summary.commissions, 299.7);
-  assert.equal(report.summary.companyServiceShare, 699.3);
+  assert.equal(report.summary.commissions, 809.7);
+  assert.equal(report.summary.companyServiceShare, 1889.3);
   assert.equal(report.sales.length, 3);
   assert.equal(report.payments.length, 2);
   assert.equal(
@@ -201,10 +201,10 @@ test("financial report separates completed sales, actual receipts, unpaid balanc
   );
   assert.equal(
     report.staff.find((r: any) => r.stylistId === S2).commissions,
-    0,
+    360,
   );
   assert.equal(report.daily.length, 1);
-  assert.equal(report.daily[0].commissions, 299.7);
+  assert.equal(report.daily[0].commissions, 809.7);
   assert.equal(
     report.sales.find((r: any) => r.appointmentId === unpaid).paymentStatus,
     "Unpaid",
@@ -222,7 +222,7 @@ test("financial report separates completed sales, actual receipts, unpaid balanc
   ).json();
   assert.equal(filtered.summary.totalSales, 1200);
   assert.equal(filtered.summary.collectedPayments, 200);
-  assert.equal(filtered.summary.commissions, 0);
+  assert.equal(filtered.summary.commissions, 360);
 });
 test("discounts retain original price, update the 30/70 split, and cannot undercut existing receipts", async () => {
   const appt = await service(S, 1000);
@@ -295,149 +295,96 @@ test("discounts retain original price, update the 30/70 split, and cannot underc
     403,
   );
 });
-test("Manila midnight assigns completion, commission earning and receipt dates independently", async () => {
+test("sales and commissions use completion date while receipts keep payment date", async () => {
   const appt = await service(S, 1000, "2030-10-16T15:59:59Z");
   await pay(appt, 1000);
-  await query(
-    "UPDATE appointment_commissions SET earned_at='2030-10-16T16:00:00Z' WHERE appointment_id=$1",
-    [appt],
-  );
   await query(
     "UPDATE appointment_payments SET created_at='2030-10-16T16:00:00Z' WHERE appointment_id=$1",
     [appt],
   );
-  const today = await (
-    await commissionReportApi(
-      request("/api/admin/commissions?from=2030-10-17&to=2030-10-17"),
-      "admin",
-      deps,
-    )
-  ).json();
-  assert.equal(today.summary.totalSales, 0);
-  assert.equal(today.summary.commissions, 300);
-  assert.equal(today.summary.collectedPayments, 1000);
-  assert.equal(today.daily[0].eligibleServiceSales, 1000);
-  assert.equal(today.daily[0].commissions, 300);
-  const previous = await (
-    await commissionReportApi(
-      request("/api/admin/commissions?from=2030-10-16&to=2030-10-16"),
-      "admin",
-      deps,
-    )
-  ).json();
-  assert.equal(previous.summary.totalSales, 1000);
-  assert.equal(previous.summary.commissions, 0);
-  assert.equal(previous.summary.collectedPayments, 0);
-  assert.equal(previous.daily[0].eligibleServiceSales, 0);
-  assert.equal(previous.daily[0].commissions, 0);
-  const empty = await (
-    await commissionReportApi(
-      request("/api/admin/commissions?from=2031-01-01&to=2031-01-02"),
-      "admin",
-      deps,
-    )
-  ).json();
-  assert.equal(empty.summary.totalSales, 0);
-  assert.equal(empty.daily.length, 2);
-  assert.ok(empty.staff.every((r: any) => r.commissions === 0));
+  for (const [date, sales, commission, receipts] of [
+    ["2030-10-16", 1000, 300, 0],
+    ["2030-10-17", 0, 0, 1000],
+  ] as const) {
+    const report = await (
+      await commissionReportApi(
+        request(`/api/admin/commissions?from=${date}&to=${date}`),
+        "admin",
+        deps,
+      )
+    ).json();
+    assert.equal(report.summary.totalSales, sales);
+    assert.equal(report.summary.commissions, commission);
+    assert.equal(report.summary.collectedPayments, receipts);
+    assert.equal(report.daily[0].commissions, commission);
+  }
 });
 
-test("admin and aesthetician daily commission uses the paid eligible base when services and payments fall on different days", async () => {
-  const paidVisits = [
-    { amount: 298, completed: "2026-12-01", earned: "2026-12-01" },
-    { amount: 650, completed: "2026-12-01", earned: "2026-12-08" },
-    { amount: 298, completed: "2026-12-03", earned: "2026-12-09" },
-  ];
-  for (const visit of paidVisits) {
-    const appointment = await service(S, visit.amount, visit.completed + "T04:00:00Z");
-    await pay(appointment, visit.amount);
-    await query(
-      "UPDATE appointment_commissions SET earned_at=$2::timestamptz WHERE appointment_id=$1",
-      [appointment, visit.earned + "T05:00:00Z"],
-    );
-    await query(
-      "UPDATE appointment_payments SET created_at=$2::timestamptz WHERE appointment_id=$1",
-      [appointment, visit.earned + "T05:00:00Z"],
-    );
-  }
+test("admin and aesthetician earn 30% of every completed service on its completion date, regardless of payment", async () => {
+  const first = await service(S, 298, "2026-12-01T04:00:00Z");
+  const second = await service(S, 650, "2026-12-01T05:00:00Z");
+  const third = await service(S, 298, "2026-12-03T04:00:00Z");
   await service(S, 750, "2026-12-09T04:00:00Z");
-  const partial = await service(S, 400, "2026-12-09T04:00:00Z");
+  const partial = await service(S, 400, "2026-12-09T05:00:00Z");
+  await pay(first, 298);
+  await pay(second, 650);
+  await pay(third, 298);
   await pay(partial, 100);
+  await query(
+    "UPDATE appointment_payments SET created_at='2026-12-08T04:00:00Z' WHERE appointment_id=$1",
+    [second],
+  );
   let adminDaily;
   for (const scope of ["admin", "stylist"] as const) {
     actor = scope === "admin" ? A : S;
-    const response = await commissionReportApi(
-      request(`/api/${scope === "admin" ? "admin/commissions" : "stylist/earnings"}?from=2026-12-01&to=2026-12-09`),
-      scope,
-      deps,
-    );
-    assert.equal(response.status, 200);
-    const report = await response.json();
-    const day = (date: string) => report.daily.find((row: any) => row.date === date);
+    const report = await (
+      await commissionReportApi(
+        request(
+          `/api/${scope === "admin" ? "admin/commissions" : "stylist/earnings"}?from=2026-12-01&to=2026-12-09`,
+        ),
+        scope,
+        deps,
+      )
+    ).json();
+    const day = (date: string) =>
+      report.daily.find((row: any) => row.date === date);
     assert.deepEqual(
-      [day("2026-12-01").totalSales, day("2026-12-01").eligibleServiceSales, day("2026-12-01").commissions],
-      [948, 298, 89.4],
+      [day("2026-12-01").totalSales, day("2026-12-01").commissions],
+      [948, 284.4],
     );
     assert.deepEqual(
-      [day("2026-12-08").totalSales, day("2026-12-08").eligibleServiceSales, day("2026-12-08").commissions],
-      [0, 650, 195],
+      [day("2026-12-03").totalSales, day("2026-12-03").commissions],
+      [298, 89.4],
     );
     assert.deepEqual(
-      [day("2026-12-09").totalSales, day("2026-12-09").eligibleServiceSales, day("2026-12-09").commissions],
-      [1150, 298, 89.4],
+      [day("2026-12-08").totalSales, day("2026-12-08").commissions],
+      [0, 0],
     );
+    assert.deepEqual(
+      [day("2026-12-09").totalSales, day("2026-12-09").commissions],
+      [1150, 345],
+    );
+    assert.equal(report.summary.commissions, 718.8);
+    assert.equal(report.summary.eligibleServiceSales, 2396);
+    assert.equal(report.transactions.length, 5);
     for (const row of report.daily)
-      assert.equal(row.commissions, Math.round(row.eligibleServiceSales * 30) / 100);
-    assert.equal(report.summary.eligibleServiceSales, 1246);
-    assert.equal(report.summary.commissions, 373.8);
-    assert.equal(report.transactions.length, 3);
-    assert.equal(report.sales.find((row: any) => row.appointmentId === partial).hasCommission, false);
-    assert.equal(report.sales.find((row: any) => row.appointmentId === partial).estimatedCommissionAmount, 120);
-    assert.match(report.dailyBasis, /paid eligible sales × 30%/);
+      assert.equal(row.commissions, Math.round(row.totalSales * 30) / 100);
+    assert.equal(
+      report.sales.find((row: any) => row.appointmentId === partial)
+        .hasCommission,
+      true,
+    );
+    assert.equal(
+      report.transactions.find((row: any) => row.appointmentId === partial)
+        .paymentStatus,
+      "Partially paid",
+    );
     if (scope === "admin") adminDaily = report.daily;
     else assert.deepEqual(report.daily, adminDaily);
   }
 });
-test("payment before completion creates commission only when the service actually completes", async () => {
-  await query("INSERT INTO stylist_specialties VALUES($1,'hair')", [S]);
-  await query("SELECT beautycore_set_work($1,true,$2::jsonb)", [
-    S,
-    JSON.stringify(
-      Array.from({ length: 7 }, (_, day) => ({
-        day,
-        start: "09:00",
-        end: "17:00",
-      })),
-    ),
-  ]);
-  const [row] = await query(
-    "INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,total_price,status) VALUES($1,$2,'Awaiting work','hair','2030-10-17T02:00:00',777,'confirmed') RETURNING id",
-    [C, S],
-  );
-  const appt = String(row.id);
-  await pay(appt, 777);
-  assert.equal(
-    (
-      await query(
-        "SELECT * FROM appointment_commissions WHERE appointment_id=$1",
-        [appt],
-      )
-    ).length,
-    0,
-  );
-  await query(
-    "SELECT * FROM beautycore_complete_appointment_with_batches($1,$2,'stylist','[]'::jsonb)",
-    [appt, S],
-  );
-  const [commission] = await query(
-    "SELECT commission_amount,company_share FROM appointment_commissions WHERE appointment_id=$1",
-    [appt],
-  );
-  assert.equal(Number(commission.commission_amount), 233.1);
-  assert.equal(Number(commission.company_share), 543.9);
-});
 
-test("a corrected price that creates an unpaid balance suspends commission until the remaining payment arrives", async () => {
+test("price corrections recalculate 30% immediately without waiting for the outstanding receipt", async () => {
   const appt = await service(S, 1000);
   await pay(appt, 1000);
   const response = await appointmentPricingApi(
@@ -445,7 +392,7 @@ test("a corrected price that creates an unpaid balance suspends commission until
       appointmentId: appt,
       originalAmount: 1500,
       discountAmount: 0,
-      reason: "Corrected final service price",
+      reason: "Corrected final price",
     }),
     deps,
   );
@@ -453,73 +400,109 @@ test("a corrected price that creates an unpaid balance suspends commission until
   let report = await (
     await commissionReportApi(request("/api/admin/commissions"), "admin", deps)
   ).json();
-  assert.equal(report.summary.totalSales, 1500);
+  assert.equal(report.summary.commissions, 450);
   assert.equal(report.summary.outstandingBalance, 500);
-  assert.equal(report.summary.commissions, 0);
-  assert.equal(
-    (
-      await query(
-        "SELECT * FROM appointment_commissions WHERE appointment_id=$1",
-        [appt],
-      )
-    ).length,
-    1,
+  const before = await query(
+    "SELECT * FROM appointment_commissions WHERE appointment_id=$1",
+    [appt],
   );
   await pay(appt, 500);
-  report = await (
-    await commissionReportApi(request("/api/admin/commissions"), "admin", deps)
-  ).json();
-  assert.equal(report.summary.commissions, 450);
-  assert.equal(report.summary.companyServiceShare, 1050);
-  assert.equal(
-    (
-      await query(
-        "SELECT * FROM appointment_commissions WHERE appointment_id=$1",
-        [appt],
-      )
-    ).length,
-    1,
+  assert.deepEqual(
+    await query(
+      "SELECT * FROM appointment_commissions WHERE appointment_id=$1",
+      [appt],
+    ),
+    before,
   );
 });
 
-test("repeatable commission migration includes dated paid history without inventing dates or rewriting existing commission snapshots", async () => {
-  const dated = await service(S, 999, "2026-11-01T02:00:00Z");
-  await pay(dated, 999);
+test("incomplete, cancelled, unpriced and unassigned services do not create commission", async () => {
+  await query("INSERT INTO stylist_specialties VALUES($1,'hair')", [S]);
+  await query("SELECT beautycore_set_work($1,true,$2::jsonb)", [S, JSON.stringify(Array.from({length:7}, (_,day) => ({day,start:'00:00',end:'23:59'})))]);
+  for (const [index, status] of ["pending", "confirmed", "cancelled", "no_show"].entries())
+    await query(
+      "INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,total_price,status) VALUES($1,$2,'Not completed','hair','2030-10-17T02:00'::timestamp+make_interval(days=>$4),100,$3)",
+      [C, S, status, index],
+    );
   await query(
-    "UPDATE appointment_payments SET created_at='2026-11-02T03:00:00Z' WHERE appointment_id=$1",
-    [dated],
+    "INSERT INTO appointments(client_id,service_name,service_type,appointment_date,total_price,status,completed_at) VALUES($1,'Unassigned','hair',clock_timestamp(),100,'completed',clock_timestamp())",
+    [C],
   );
-  const [undated] = await query(
-    "INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,total_price,status) VALUES($1,$2,'Legacy undated','hair','2026-10-01',500,'completed') RETURNING id",
+  await query(
+    "INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,completed_at) VALUES($1,$2,'Unpriced','hair',clock_timestamp(),'completed',clock_timestamp())",
     [C, S],
   );
-  await pay(String(undated.id), 500);
-  await query("DELETE FROM appointment_commissions");
-  const statements = readFileSync(
-    "db/migrations/0023_service_commissions.sql",
-    "utf8",
-  )
-    .split("--> statement-breakpoint")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const sql of statements) await query(sql);
-  const rows = await query("SELECT * FROM appointment_commissions");
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].appointment_id, dated);
   assert.equal(
-    new Date(String(rows[0].earned_at)).toISOString(),
-    "2026-11-02T03:00:00.000Z",
+    (await query("SELECT count(*)::int AS n FROM appointment_commissions"))[0]
+      .n,
+    0,
   );
-  assert.equal(Number(rows[0].commission_amount), 299.7);
-  for (const sql of statements) await query(sql);
-  assert.deepEqual(await query("SELECT * FROM appointment_commissions"), rows);
-  const report = await (
-    await commissionReportApi(
-      request("/api/admin/commissions?from=2026-11-02&to=2026-11-02"),
-      "admin",
-      deps,
+});
+
+test("completed-service upgrade corrects old history, preserves originals and receipts, and is repeatable", async () => {
+  await db.exec(
+    readFileSync("db/migrations/0023_service_commissions.sql", "utf8"),
+  );
+  const paid = await service(S, 650, "2026-12-01T04:00:00Z");
+  await pay(paid, 650);
+  await query(
+    "UPDATE appointment_commissions SET earned_at='2026-12-08T05:00:00Z' WHERE appointment_id=$1",
+    [paid],
+  );
+  await service(S, 400, "2026-12-09T04:00:00Z");
+  await query(
+    "INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,total_price,status) VALUES($1,$2,'Undated legacy','hair','2026-10-01',100,'completed')",
+    [C, S],
+  );
+  const old = (
+    await query(
+      "SELECT to_jsonb(c) AS snapshot FROM appointment_commissions c WHERE appointment_id=$1",
+      [paid],
     )
-  ).json();
-  assert.equal(report.summary.commissions, 299.7);
-  assert.equal(report.undatedLegacyServices, 1);
+  )[0].snapshot;
+  const appointmentsBefore = await query(
+    "SELECT * FROM appointments ORDER BY id",
+  );
+  const receiptsBefore = await query(
+    "SELECT * FROM appointment_payments ORDER BY id",
+  );
+  const migration = readFileSync(
+    "db/migrations/0025_completed_service_commissions.sql",
+    "utf8",
+  );
+  await db.exec(migration);
+  const rows = await query(
+    "SELECT * FROM appointment_commissions ORDER BY appointment_id",
+  );
+  assert.equal(rows.length, 2);
+  assert.equal(
+    new Date(
+      String(rows.find((r) => r.appointment_id === paid)!.earned_at),
+    ).toISOString(),
+    "2026-12-01T04:00:00.000Z",
+  );
+  assert.deepEqual(
+    (
+      await query(
+        "SELECT previous_snapshot FROM appointment_commission_rule_history WHERE appointment_id=$1",
+        [paid],
+      )
+    )[0].previous_snapshot,
+    old,
+  );
+  await db.exec(migration);
+  assert.deepEqual(
+    await query(
+      "SELECT * FROM appointment_commissions ORDER BY appointment_id",
+    ),
+    rows,
+  );
+  assert.deepEqual(
+    await query("SELECT * FROM appointments ORDER BY id"),
+    appointmentsBefore,
+  );
+  assert.deepEqual(
+    await query("SELECT * FROM appointment_payments ORDER BY id"),
+    receiptsBefore,
+  );
 });

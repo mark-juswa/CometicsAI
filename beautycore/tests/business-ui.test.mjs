@@ -1295,6 +1295,12 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱1,499/);
  assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱299.70/);
  assert.match(screen.getByText('Company service share (70%)',{exact:true}).parentElement.textContent,/₱699.30/);
+ const dailyTable=screen.getByRole('heading',{name:'Daily totals'}).closest('section');
+ assert.ok(within(dailyTable).getByRole('columnheader',{name:'Paid eligible sales (₱)'}));
+ assert.ok(within(dailyTable).getByRole('columnheader',{name:'Earned commission · 30% (₱)'}));
+ assert.match(dailyTable.textContent,/Earned commission = paid eligible sales × 30%/);
+ assert.equal(dailyTable.querySelector('tbody tr').cells[3].textContent,'₱999.00');
+ assert.ok(within(dailyTable).getByText('₱299.70'));
  let savedBlob;const nativeCreate=URL.createObjectURL,nativeRevoke=URL.revokeObjectURL;
  Object.defineProperty(URL,'createObjectURL',{configurable:true,value:b=>{savedBlob=b;return 'blob:test';}});Object.defineProperty(URL,'revokeObjectURL',{configurable:true,value:()=>{}});
  t.mock.method(dom.window.HTMLAnchorElement.prototype,'click',()=>{});
@@ -1302,7 +1308,11 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  fireEvent.change(screen.getByLabelText('Service category'),{target:{value:'nail'}});fireEvent.click(screen.getByRole('button',{name:'Generate report'}));
  await waitFor(()=>assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱500/));
  assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱0/);
- cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Eligible service transactions'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱299.70/);
+ cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Daily totals'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱299.70/);
+ const stylistDaily=screen.getByRole('heading',{name:'Daily totals'}).closest('section');
+ assert.ok(within(stylistDaily).getByRole('columnheader',{name:'Paid eligible sales (₱)'}));
+ assert.ok(within(stylistDaily).getByText('₱999.00'));
+ assert.ok(within(stylistDaily).getByText('₱299.70'));
 });
 
 

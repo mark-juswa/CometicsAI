@@ -260,13 +260,15 @@ export function CommissionReport({
       "Date",
       "Completed services",
       "Completed sales (₱)",
-      "Earned commission (₱)",
+      "Paid eligible sales (₱)",
+      "Earned commission · 30% (₱)",
       ...(scope === "admin" ? ["Company share (₱)", "Receipts (₱)"] : []),
     ],
     rows: (report?.daily ?? []).map((r: any) => [
       r.date,
       Number(r.completedServices),
       Number(r.totalSales),
+      Number(r.eligibleServiceSales),
       Number(r.commissions),
       ...(scope === "admin"
         ? [Number(r.companyServiceShare), Number(r.collectedPayments)]
@@ -350,6 +352,7 @@ export function CommissionReport({
     `Stylist: ${scope === "admin" ? selectedStaff : "My account"} · Category: ${applied.serviceType || "All"} · Payment: ${applied.paymentStatus || "All"}`,
     `Generated: ${date(report?.generatedAt)}`,
     report?.dateBasis ?? "",
+    report?.dailyBasis ?? "",
     ...(scope === "admin" ? [report?.amountBasis ?? ""] : []),
   ];
   const summaryRows: ReportCell[][] = keys.map((key) => [
@@ -745,7 +748,11 @@ export function CommissionReport({
                   ),
               )
               .map((table) => (
-                <ReportPreview key={table.title} table={table} />
+                <ReportPreview
+                  key={table.title}
+                  table={table}
+                  note={table === daily ? report.dailyBasis : undefined}
+                />
               ))}
             {financial && (
               <>
@@ -986,10 +993,11 @@ function EarningDetailDialog({
     </dialog>
   );
 }
-function ReportPreview({ table }: { table: ReportTable }) {
+function ReportPreview({ table, note }: { table: ReportTable; note?: string }) {
   return (
     <section className="space-y-2">
       <h3 className="font-serif text-lg">{table.title}</h3>
+      {note && <p className="portal-help">{note}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>

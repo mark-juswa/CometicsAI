@@ -187,6 +187,8 @@ export async function commissionReportApi(
       undatedLegacyServices: Number(snapshot.undatedLegacyServices),
       dateBasis:
         "Sales use the actual completion date. Commissions use the eligibility date after completion and full payment. Receipts use the actual payment date.",
+      dailyBasis:
+        "Earned commission = paid eligible sales × 30%, calculated per service after discounts. Paid eligible sales appear on the date commission is confirmed after completion and full payment, which may differ from the service completion date. Unpaid and partially paid services do not earn commission yet.",
       amountBasis:
         "Company service share is paid eligible service sales less staff commissions, before business expenses. It is not net profit.",
     });

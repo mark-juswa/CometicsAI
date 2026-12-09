@@ -316,6 +316,8 @@ test("Manila midnight assigns completion, commission earning and receipt dates i
   assert.equal(today.summary.totalSales, 0);
   assert.equal(today.summary.commissions, 300);
   assert.equal(today.summary.collectedPayments, 1000);
+  assert.equal(today.daily[0].eligibleServiceSales, 1000);
+  assert.equal(today.daily[0].commissions, 300);
   const previous = await (
     await commissionReportApi(
       request("/api/admin/commissions?from=2030-10-16&to=2030-10-16"),
@@ -326,6 +328,8 @@ test("Manila midnight assigns completion, commission earning and receipt dates i
   assert.equal(previous.summary.totalSales, 1000);
   assert.equal(previous.summary.commissions, 0);
   assert.equal(previous.summary.collectedPayments, 0);
+  assert.equal(previous.daily[0].eligibleServiceSales, 0);
+  assert.equal(previous.daily[0].commissions, 0);
   const empty = await (
     await commissionReportApi(
       request("/api/admin/commissions?from=2031-01-01&to=2031-01-02"),
@@ -336,6 +340,63 @@ test("Manila midnight assigns completion, commission earning and receipt dates i
   assert.equal(empty.summary.totalSales, 0);
   assert.equal(empty.daily.length, 2);
   assert.ok(empty.staff.every((r: any) => r.commissions === 0));
+});
+
+test("admin and aesthetician daily commission uses the paid eligible base when services and payments fall on different days", async () => {
+  const paidVisits = [
+    { amount: 298, completed: "2026-12-01", earned: "2026-12-01" },
+    { amount: 650, completed: "2026-12-01", earned: "2026-12-08" },
+    { amount: 298, completed: "2026-12-03", earned: "2026-12-09" },
+  ];
+  for (const visit of paidVisits) {
+    const appointment = await service(S, visit.amount, visit.completed + "T04:00:00Z");
+    await pay(appointment, visit.amount);
+    await query(
+      "UPDATE appointment_commissions SET earned_at=$2::timestamptz WHERE appointment_id=$1",
+      [appointment, visit.earned + "T05:00:00Z"],
+    );
+    await query(
+      "UPDATE appointment_payments SET created_at=$2::timestamptz WHERE appointment_id=$1",
+      [appointment, visit.earned + "T05:00:00Z"],
+    );
+  }
+  await service(S, 750, "2026-12-09T04:00:00Z");
+  const partial = await service(S, 400, "2026-12-09T04:00:00Z");
+  await pay(partial, 100);
+  let adminDaily;
+  for (const scope of ["admin", "stylist"] as const) {
+    actor = scope === "admin" ? A : S;
+    const response = await commissionReportApi(
+      request(`/api/${scope === "admin" ? "admin/commissions" : "stylist/earnings"}?from=2026-12-01&to=2026-12-09`),
+      scope,
+      deps,
+    );
+    assert.equal(response.status, 200);
+    const report = await response.json();
+    const day = (date: string) => report.daily.find((row: any) => row.date === date);
+    assert.deepEqual(
+      [day("2026-12-01").totalSales, day("2026-12-01").eligibleServiceSales, day("2026-12-01").commissions],
+      [948, 298, 89.4],
+    );
+    assert.deepEqual(
+      [day("2026-12-08").totalSales, day("2026-12-08").eligibleServiceSales, day("2026-12-08").commissions],
+      [0, 650, 195],
+    );
+    assert.deepEqual(
+      [day("2026-12-09").totalSales, day("2026-12-09").eligibleServiceSales, day("2026-12-09").commissions],
+      [1150, 298, 89.4],
+    );
+    for (const row of report.daily)
+      assert.equal(row.commissions, Math.round(row.eligibleServiceSales * 30) / 100);
+    assert.equal(report.summary.eligibleServiceSales, 1246);
+    assert.equal(report.summary.commissions, 373.8);
+    assert.equal(report.transactions.length, 3);
+    assert.equal(report.sales.find((row: any) => row.appointmentId === partial).hasCommission, false);
+    assert.equal(report.sales.find((row: any) => row.appointmentId === partial).estimatedCommissionAmount, 120);
+    assert.match(report.dailyBasis, /paid eligible sales × 30%/);
+    if (scope === "admin") adminDaily = report.daily;
+    else assert.deepEqual(report.daily, adminDaily);
+  }
 });
 test("payment before completion creates commission only when the service actually completes", async () => {
   await query("INSERT INTO stylist_specialties VALUES($1,'hair')", [S]);

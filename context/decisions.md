@@ -497,6 +497,10 @@ CONFIRMED: use the existing plum/lavender/ivory theme for search and filter tool
 
 CONFIRMED: apply explicit surface/text color pairs at the shared dashboard theme level for all roles. Keep rich plum header/availability surfaces with ivory text and light history/detail surfaces with plum text. Center appointment and earnings record dialogs with fixed inset positioning and automatic margins, preserving their scrolling and content.
 
+## Daily commission calculation display, 9 December 2026
+
+CONFIRMED: display the paid eligible sales base next to daily earned commission across admin and aesthetician reports and exports. Preserve 30% of each assigned service's final discounted price, earned after completion and full payment. Explain that the confirmation date can differ from completion date; do not retroactively change eligibility timestamps or award commission on unpaid service sales to make adjacent columns appear proportional.
+
 ## Booking defaults and exact-time assignment, 9 December 2026
 
 CONFIRMED: selecting a service category may prefill its first active eligible service and a qualified aesthetician. Keep appointment times authoritative: when the client chooses a time without a manually preferred stylist, check that exact service/time against stylist work availability and existing bookings, then assign a stylist returned as available. A manual preference narrows the available times. Preserve the existing final-price commission rule of 30%, earned only after completion and full payment.

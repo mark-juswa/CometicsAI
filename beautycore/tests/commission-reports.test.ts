@@ -144,6 +144,7 @@ test("earnings endpoints enforce own-stylist and admin-only access", async () =>
   );
   report = await response.json();
   assert.equal(report.transactions.length, 0);
+  assert.deepEqual(report.daily, []);
   actor = C;
   assert.equal(
     (
@@ -316,7 +317,11 @@ test("sales and commissions use completion date while receipts keep payment date
     assert.equal(report.summary.totalSales, sales);
     assert.equal(report.summary.commissions, commission);
     assert.equal(report.summary.collectedPayments, receipts);
-    assert.equal(report.daily[0].commissions, commission);
+    if (sales > 0) assert.equal(report.daily[0].commissions, commission);
+    else {
+      assert.deepEqual(report.daily, []);
+      assert.equal(report.payments.length, 1);
+    }
   }
 });
 
@@ -356,10 +361,10 @@ test("admin and aesthetician earn 30% of every completed service on its completi
       [day("2026-12-03").totalSales, day("2026-12-03").commissions],
       [298, 89.4],
     );
-    assert.deepEqual(
-      [day("2026-12-08").totalSales, day("2026-12-08").commissions],
-      [0, 0],
-    );
+    assert.deepEqual(report.daily.map((row: any) => row.date), [
+      "2026-12-01", "2026-12-03", "2026-12-09",
+    ]);
+    assert.equal(day("2026-12-08"), undefined);
     assert.deepEqual(
       [day("2026-12-09").totalSales, day("2026-12-09").commissions],
       [1150, 345],
@@ -381,6 +386,26 @@ test("admin and aesthetician earn 30% of every completed service on its completi
     );
     if (scope === "admin") adminDaily = report.daily;
     else assert.deepEqual(report.daily, adminDaily);
+  }
+});
+
+test("daily totals retain actual zero-price services and omit empty dates after filtering", async () => {
+  await service(S, 0, "2026-12-01T04:00:00Z");
+  await service(S2, 500, "2026-12-03T04:00:00Z");
+  for (const scope of ["admin", "stylist"] as const) {
+    actor = scope === "admin" ? A : S;
+    const path = scope === "admin" ? "admin/commissions" : "stylist/earnings";
+    const filter = scope === "admin" ? `&stylistId=${S}` : "";
+    const report = await (await commissionReportApi(
+      request(`/api/${path}?from=2026-12-01&to=2026-12-09${filter}`), scope, deps,
+    )).json();
+    assert.deepEqual(report.daily.map((row: any) => [row.date, row.completedServices, row.commissions]), [
+      ["2026-12-01", 1, 0],
+    ]);
+    const empty = await (await commissionReportApi(
+      request(`/api/${path}?from=2026-12-02&to=2026-12-09${filter}`), scope, deps,
+    )).json();
+    assert.deepEqual(empty.daily, []);
   }
 });
 

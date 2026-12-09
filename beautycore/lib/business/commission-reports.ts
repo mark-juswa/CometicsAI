@@ -154,20 +154,21 @@ export async function commissionReportApi(
         ),
       });
     const dayOf = (value: string) => salonDay(new Date(value));
-    const daily = [];
-    for (
-      let date = from;
-      date <= to;
-      date = new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10)
-    )
-      daily.push({
-        date,
-        ...aggregate(
-          sales.filter((r) => dayOf(r.serviceDate) === date),
-          transactions.filter((r) => dayOf(r.serviceDate) === date),
-          payments.filter((r) => dayOf(r.receivedAt) === date),
-        ),
-      });
+    // Daily earnings list recorded service dates, not every calendar day.
+    // Receipts on other dates remain in payment totals and receipt history.
+    const serviceDays = [
+      ...new Set(
+        [...sales, ...transactions].map((row) => dayOf(row.serviceDate)),
+      ),
+    ].sort();
+    const daily = serviceDays.map((date) => ({
+      date,
+      ...aggregate(
+        sales.filter((r) => dayOf(r.serviceDate) === date),
+        transactions.filter((r) => dayOf(r.serviceDate) === date),
+        payments.filter((r) => dayOf(r.receivedAt) === date),
+      ),
+    }));
     return json({
       period: { from, to, timeZone: "Asia/Manila" },
       generatedAt: snapshot.generatedAt,
@@ -183,7 +184,7 @@ export async function commissionReportApi(
       dateBasis:
         "Service sales and commissions use the service completion date. Payment receipts use the actual payment date.",
       dailyBasis:
-        "Aesthetician earnings = completed service sales × 30%, after discounts, counted on the service completion date. Every assigned, priced completed service earns commission regardless of payment status.",
+        "Aesthetician earnings = completed service sales × 30%, after discounts, counted on the service completion date. Every assigned, priced completed service earns commission regardless of payment status. Only dates with recorded completed services or earnings are listed. Receipts on other dates remain included in payment totals and receipt history.",
       amountBasis:
         "Company service share is commissionable completed service sales less the aesthetician's 30% commission, before business expenses. Payment receipts and outstanding balances are tracked separately.",
     });

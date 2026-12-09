@@ -57,4 +57,6 @@ Verification and file inventory: [implementation evidence](../experiments/beauty
 
 ## Admin layout refinement, 9 December 2026
 
+Daily totals display only dates with filtered completed-service or earnings records; do not fill empty calendar dates. Apply this to both roles and preview/PDF/Excel/print. Preserve actual zero-price service records. Receipt-only dates remain in receipt history and payment totals, with explanatory text in the report.
+
 Preserve the existing palette exactly. Group service sales, 30% aesthetician earnings and 70% company share separately from receipts and outstanding balances, with secondary totals and pricing adjustments in labeled disclosures. Use responsive filter grids, aligned controls and amounts, grouped exports, and locally scrollable tables. This presentation change retains the current authoritative rule: every assigned, priced completed service earns 30% of its final discounted amount on completion date regardless of payment status. Preserve reporting filters, refresh/reconnection behavior, exports and authorization. [Layout evidence](../experiments/admin-finance-inventory-layout-20261209.md).

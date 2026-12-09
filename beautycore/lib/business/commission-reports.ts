@@ -81,6 +81,7 @@ export async function commissionReportApi(
       coalesce(pr.original_amount,a.total_price) AS "originalAmount",coalesce(pr.discount_amount,0) AS "discountAmount",
       coalesce(p.amount,0)::float8 AS "paidAmount",CASE WHEN a.total_price IS NULL THEN NULL ELSE greatest(a.total_price-coalesce(p.amount,0),0)::float8 END AS "outstandingAmount",
       c.earned_at AS "earnedAt",c.eligible_service_amount::float8 AS "eligibleAmount",c.commission_amount::float8 AS "commissionAmount",(c.appointment_id IS NOT NULL) AS "hasCommission",
+      CASE WHEN a.total_price IS NOT NULL AND coalesce(p.amount,0)>0 AND coalesce(p.amount,0)<a.total_price AND c.appointment_id IS NULL THEN round(a.total_price*0.30,2)::float8 ELSE 0::float8 END AS "estimatedCommissionAmount",
       CASE WHEN a.total_price IS NULL THEN 'Unpriced' WHEN coalesce(p.amount,0)>=a.total_price THEN 'Paid' WHEN coalesce(p.amount,0)>0 THEN 'Partially paid' ELSE 'Unpaid' END AS "paymentStatus"
       FROM appointments a LEFT JOIN users s ON s.id=a.stylist_id JOIN users cl ON cl.id=a.client_id
       LEFT JOIN paid p ON p.appointment_id=a.id LEFT JOIN appointment_pricing pr ON pr.appointment_id=a.id AND pr.original_amount-pr.discount_amount=a.total_price
@@ -128,6 +129,7 @@ export async function commissionReportApi(
       ).length,
       eligibleServiceSales: total(earnedRows, "eligibleAmount"),
       commissions: total(earnedRows, "commissionAmount"),
+      estimatedCommissions: total(salesRows, "estimatedCommissionAmount"),
       companyServiceShare: total(earnedRows, "companyShare"),
       collectedPayments: total(receiptRows, "amount"),
       commissionRate: 0.3,

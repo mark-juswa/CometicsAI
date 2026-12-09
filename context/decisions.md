@@ -484,3 +484,7 @@ CONFIRMED 6 December 2026: the user authorizes pushing this enhancement to mark-
 ## Cross-session commission refresh, 9 December 2026
 
 CONFIRMED implementation choice for the existing report architecture: poll commission/finance reports every 5 seconds while visible, then refresh immediately on same-session business events, focus, tab return and network reconnect. Keep the applied date/stylist/category/payment filters as the poll query. This supports separate browsers/devices without introducing a new real-time service. The database's existing payment trigger remains the source of eligibility and commission records; never show a commission before its committed report query returns it. Local two-role PGlite verification measured 4.8–4.9 seconds from full payment response to report refresh. Production delay is bounded by the configured polling interval plus network/query time and has not been measured against a live deployment.
+
+## Pending commission estimate, 9 December 2026
+
+CONFIRMED: show a separate, informational 30% commission estimate for completed services after a confirmed partial payment. The existing commission remains earned only after completed service and full payment. Keep estimates out of admin finance totals and actual commission tables; expose them in aesthetician earnings summary/history, honoring active date, service, and payment filters. Do not add a database write or alter the eligibility trigger.

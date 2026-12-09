@@ -50,6 +50,7 @@ const metricNames: Record<string, string> = {
   unpaidServices: "Unpaid / partially paid services",
   eligibleServiceSales: "Paid eligible service sales",
   commissions: "Staff commissions (30%)",
+  estimatedCommissions: "Estimated commission (pending)",
   companyServiceShare: "Company service share (70%)",
   collectedPayments: "Payment receipts in period",
 };
@@ -195,9 +196,14 @@ export function CommissionReport({
   }
   const s = report?.summary;
   const keys = financial
-    ? Object.keys(metricNames)
+    ? Object.keys(metricNames).filter((key) => key !== "estimatedCommissions")
     : scope === "stylist"
-      ? ["completedServices", "eligibleServiceSales", "commissions"]
+      ? [
+          "completedServices",
+          "eligibleServiceSales",
+          "commissions",
+          "estimatedCommissions",
+        ]
       : [
           "completedServices",
           "eligibleServiceSales",
@@ -349,7 +355,9 @@ export function CommissionReport({
   const summaryRows: ReportCell[][] = keys.map((key) => [
     scope === "stylist" && key === "commissions"
       ? "My commission (30%)"
-      : metricNames[key],
+      : scope === "stylist" && key === "estimatedCommissions"
+        ? "Estimated commission · pending full payment"
+        : metricNames[key],
     Number(s?.[key] ?? 0),
   ]);
   async function pdf() {
@@ -604,9 +612,10 @@ export function CommissionReport({
           Generate report
         </button>
         <p className="portal-help basis-full" aria-live="polite">
-          Selected date coverage: {selectedCoverage || "Choose a valid date range"}.
-          Both end dates are included. Generate the report to refresh the
-          service history and totals.
+          Selected date coverage:{" "}
+          {selectedCoverage || "Choose a valid date range"}. Both end dates are
+          included. Generate the report to refresh the service history and
+          totals.
         </p>
       </div>
       {error && (
@@ -694,7 +703,9 @@ export function CommissionReport({
                               {` · ${r.paymentStatus}`}
                               {r.hasCommission
                                 ? ` · Commission earned ${date(r.earnedAt)}`
-                                : " · No commission recorded"}
+                                : Number(r.estimatedCommissionAmount) > 0
+                                  ? ` · Estimated commission ${formatPeso(r.estimatedCommissionAmount)} · pending full payment`
+                                  : " · No commission recorded"}
                             </small>
                           </span>
                           <span className="earnings-history-amount">
@@ -706,7 +717,9 @@ export function CommissionReport({
                             <small>
                               {r.hasCommission
                                 ? `Commission ${formatPeso(r.commissionAmount)}`
-                                : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
+                                : Number(r.estimatedCommissionAmount) > 0
+                                  ? `Estimate ${formatPeso(r.estimatedCommissionAmount)} · Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`
+                                  : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
                             </small>
                           </span>
                           <span aria-hidden="true" className="text-gold">
@@ -945,11 +958,19 @@ function EarningDetailDialog({
               </div>
             </>
           )}
+          {Number(r.estimatedCommissionAmount) > 0 && !r.hasCommission && (
+            <div>
+              <dt>Estimated commission · pending full payment</dt>
+              <dd className="text-gold">
+                {formatPeso(r.estimatedCommissionAmount)}
+              </dd>
+            </div>
+          )}
         </dl>
         <p className="portal-help">
-          Commission is calculated after the service is complete and fully paid.
-          Services with an outstanding balance remain in your service history;
-          their commission becomes eligible when fully paid.
+          Commission is earned after the service is complete and fully paid. Any
+          estimate shown for a partially paid service is informational only; it
+          is not earned or payable until the remaining balance is paid.
         </p>
         <p className="portal-help">Appointment reference: {r.appointmentId}</p>
       </div>

@@ -294,7 +294,7 @@ export function ServiceCompletion({
                 aria-label={`Product name for product ${index + 1}`}
                 list={`inventory-products-${id}-${index}`}
                 value={line.inventoryId ? `${line.productName}${line.brand ? ` · ${line.brand}` : ""}${line.productCode ? ` (${line.productCode})` : ""}` : line.productName}
-                placeholder="Search inventory by product or brand"
+                placeholder="Search products"
                 autoComplete="off"
                 required
                 onChange={(e) => {
@@ -310,10 +310,10 @@ export function ServiceCompletion({
                 {catalog.filter((item) => item.itemType !== "equipment").map((item) => <option key={item.id} value={`${item.productName}${item.brand ? ` · ${item.brand}` : ""}${item.productCode ? ` (${item.productCode})` : ""}`} />)}
               </datalist>
             </label>
-            {line.inventoryId && <label>
+            <label>
               Category
-              <input aria-label={`Category for product ${index + 1}`} value={catalog.find((item) => item.id === line.inventoryId)?.category ?? ""} readOnly />
-            </label>}
+              <input aria-label={`Category for product ${index + 1}`} value={catalog.find((item) => item.id === line.inventoryId)?.category ?? "Choose a product first"} readOnly />
+            </label>
           </> : <label>
             Product code
             <input
@@ -456,8 +456,7 @@ export function ServiceCompletion({
                 ))}
             </select>
           </label>}
-          {line.inventoryId &&
-            line.consumeStock !== false &&
+          {(reportedOnly || (line.inventoryId && line.consumeStock !== false)) &&
             (() => {
               const selected = batches.find((b) => b.id === line.batchId);
               const choices = batches
@@ -487,11 +486,14 @@ export function ServiceCompletion({
                     Batch number
                     <select
                       aria-label={`Batch number for product ${index + 1}`}
-                      required
+                      required={!!line.inventoryId}
+                      disabled={!line.inventoryId}
                       value={line.batchId}
                       onChange={(e) => update(index, { batchId: e.target.value, batchCodeInput: "" })}
                     >
-                      <option value="">Choose the batch used</option>
+                      <option value="">
+                        {line.inventoryId ? "Choose the batch used" : "Choose a product first"}
+                      </option>
                       {choices.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.batchCode ?? "Unlabeled batch"} · {b.availableQuantity ?? (["Available", "Near Expiration"].includes(b.status) ? b.remainingQuantity : 0)} {b.unit} available · expires {b.expirationDate ?? "not recorded"} · {b.status}
@@ -500,8 +502,9 @@ export function ServiceCompletion({
                     </select>
                   </label>
                   <p className="text-xs text-muted">
-                    Recommended order: nearest expiration first. Select the
-                    exact physical batch used.
+                    {line.inventoryId
+                      ? "Select the exact batch used. Available quantity and expiration are shown in the list."
+                      : "Choose a product to see its batches, available stock, and expiration dates."}
                   </p>
                   {selected ? (
                     <div role="status" className="text-sm">
@@ -608,16 +611,16 @@ export function ServiceCompletion({
                 type="number"
                 required={reportedOnly}
                 min={line.configured ? "0" : "0.001"}
-                max={reportedOnly ? batchCapacity(lines, index, batches) : 1000000}
+                max={reportedOnly && line.batchId ? batchCapacity(lines, index, batches) : 1000000}
                 step="0.001"
                 value={line.quantity}
                 onChange={(e) => update(index, { quantity: e.target.value })}
               />
-              {reportedOnly && line.unit && (
-                <span className="shrink-0 text-xs text-secondary">{line.unit}</span>
+              {reportedOnly && (
+                <span className="shrink-0 text-xs text-secondary">{line.unit || "stock unit"}</span>
               )}
             </div>
-            {reportedOnly && Number(line.quantity) > batchCapacity(lines, index, batches) && (
+            {reportedOnly && line.batchId && Number(line.quantity) > batchCapacity(lines, index, batches) && (
               <span role="alert" className="text-xs text-error">
                 Quantity exceeds the selected batch’s available stock.
               </span>

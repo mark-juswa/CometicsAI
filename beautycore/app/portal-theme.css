@@ -191,6 +191,96 @@
 .dashboard-theme .portal-workspace .finance-navigation button > svg { color: currentColor; }
 .dashboard-theme .portal-workspace .finance-navigation button[aria-pressed="true"] { background-color: #eee4f1; color: var(--portal-plum); }
 
+/* Pair component surfaces with their text across every portal role. */
+.dashboard-theme .work-availability-panel,
+.dashboard-theme .earnings-history-heading,
+.dashboard-theme .appointment-detail-head {
+  background: var(--portal-plum) !important;
+  color: var(--portal-ivory);
+}
+.dashboard-theme :is(.work-availability-panel > div:first-child, .earnings-history-heading, .appointment-detail-head) :is(h2, h3) {
+  color: var(--portal-ivory);
+}
+.dashboard-theme .work-availability-panel > div:first-child p,
+.dashboard-theme .work-availability-panel > div:nth-child(2) > .text-muted,
+.dashboard-theme .earnings-history-heading p,
+.dashboard-theme .appointment-detail-head .portal-eyebrow {
+  color: #f1e8f2 !important;
+}
+.dashboard-theme .work-availability-panel > div:first-child > div > p:first-child,
+.dashboard-theme .earnings-history-heading .portal-eyebrow,
+.dashboard-theme .appointment-detail-head .portal-eyebrow {
+  color: #e6d1a5 !important;
+}
+.dashboard-theme .work-availability-panel fieldset > details,
+.dashboard-theme .work-availability-panel fieldset > details[open] {
+  background: var(--portal-lavender) !important;
+  color: var(--portal-ink);
+}
+.dashboard-theme .work-availability-panel summary,
+.dashboard-theme .work-availability-panel summary::after {
+  color: var(--portal-plum) !important;
+}
+.dashboard-theme .work-availability-panel > :is(p[role="status"], p[role="alert"]) {
+  color: var(--portal-ivory) !important;
+}
+.dashboard-theme .earnings-history-panel {
+  background: var(--portal-ivory);
+  color: var(--portal-ink);
+}
+.dashboard-theme .earnings-history-row {
+  background: var(--portal-ivory);
+  color: var(--portal-plum);
+}
+.dashboard-theme .earnings-history-row :is(strong, .earnings-history-date),
+.dashboard-theme .earnings-history-row > span:last-child {
+  color: var(--portal-plum) !important;
+}
+.dashboard-theme .earnings-history-row small {
+  color: #594c5d;
+}
+.dashboard-theme :is(.appointment-detail-grid, .earning-detail-grid) > div {
+  background: var(--portal-lavender);
+  color: var(--portal-ink);
+}
+.dashboard-theme .appointment-detail-grid > div > span,
+.dashboard-theme .earning-detail-grid dt {
+  color: #594c5d;
+}
+.dashboard-theme .appointment-detail-grid strong,
+.dashboard-theme .earning-detail-grid dd {
+  color: var(--portal-plum);
+}
+.dashboard-theme .earning-detail-grid dd.text-gold {
+  color: var(--portal-plum) !important;
+}
+.dashboard-theme .appointment-detail-body section h3,
+.dashboard-theme .portal-section-title {
+  color: var(--portal-plum);
+}
+.dashboard-theme .appointment-detail-body section p,
+.dashboard-theme .portal-help,
+.dashboard-theme .portal-table td > small,
+.dashboard-theme .portal-pagination,
+.dashboard-theme .portal-panel-heading p {
+  color: #594c5d;
+}
+.dashboard-theme .portal-table td > span:not([class]) { color: #594c5d; }
+.dashboard-theme .appointment-summary-card:hover { background: var(--portal-lavender); }
+.dashboard-theme .appointment-open-hint { color: var(--portal-plum); }
+.dashboard-theme .inventory-product-name { color: var(--portal-plum); }
+.dashboard-theme .inventory-product-name:hover { color: #61356b; }
+.dashboard-theme .finance-workspace details > summary,
+.dashboard-theme .inventory-workspace .portal-tabs {
+  background: var(--portal-lavender);
+  color: var(--portal-plum);
+}
+.dashboard-theme .portal-eyebrow { color: #846b38 !important; }
+.dashboard-theme :is(.portal-metric, .inventory-summary-card) :is(p, strong, span, .text-white, .text-gold, .text-muted) {
+  color: var(--portal-ivory) !important;
+}
+.dashboard-theme .portal-metric-icon { color: #e6d1a5; }
+
 /* Original dark navigation palette shared by all portals. */
 .dashboard-theme aside.fixed,
 .dashboard-theme .sticky.top-0.z-40 {

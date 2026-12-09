@@ -248,8 +248,14 @@
 }
 .appointment-detail-dialog,
 .earning-detail-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(680px, calc(100vw - 28px));
+  max-width: none;
   max-height: min(86vh, 820px);
+  max-height: min(calc(100dvh - 32px), 820px);
+  overscroll-behavior: contain;
   padding: 0;
   overflow: auto;
   color: #fff;
@@ -435,9 +441,7 @@
 .work-availability-panel {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 95% 0%, #d6ad4b10, transparent 34%),
-    linear-gradient(135deg, #21132f, #180d26) !important;
+  background: #4b1d52;
   box-shadow: 0 12px 32px #0904102c;
 }
 .work-availability-panel > div:first-child {

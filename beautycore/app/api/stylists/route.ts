@@ -2,7 +2,9 @@ import { NextResponse } from 'next/server';
 import { db, databaseSql } from '@/db';
 import { users } from '@/db/schema';
 import { hashPassword, requireRole } from '@/lib/auth';
-import { serviceGroups, serviceDurationMinutes } from '@/lib/services';
+import { serviceGroups } from '@/lib/services';
+import { bookingStaff } from '@/lib/business/booking-staff';
+import { BusinessError, PRIVATE } from '@/lib/business/core';
 import { mutationOrigin } from '@/lib/business/core';
 
 export const dynamic = 'force-dynamic';
@@ -15,34 +17,10 @@ export async function GET(request: Request) {
     const manage = params.get('manage') === 'true';
     if (manage && !(await requireRole(['admin'])))
       return NextResponse.json({ error: 'Admins only.' }, { status: 403 });
-    const serviceType = params.get('serviceType');
-    if (serviceType && !serviceTypes.includes(serviceType as (typeof serviceTypes)[number]))
-      return NextResponse.json({ error: 'Invalid service type.' }, { status: 400 });
-    const serviceName = params.get('serviceName') ?? '';
-    const date = params.get('appointmentDate');
-    if (date && (!/(?:Z|[+-]\d{2}:\d{2})$/.test(date) || !Number.isFinite(Date.parse(date))))
-      return NextResponse.json({ error: 'Invalid appointment time.' }, { status: 400 });
-    const duration = serviceDurationMinutes(serviceName, serviceType ?? '');
-    const rows = await databaseSql.query(
-      `SELECT u.id,u.name,u.avatar,u.is_active AS "isActive",CASE WHEN $1::boolean THEN u.email ELSE NULL END AS email,
-        (SELECT round(avg(r.rating)::numeric, 2)::float8 FROM appointment_reviews r WHERE r.stylist_id=u.id) AS rating,
-        (SELECT count(*)::int FROM appointment_reviews r WHERE r.stylist_id=u.id) AS "reviewCount",
-        EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available) AS "workAvailable",
-        coalesce(array_agg(DISTINCT ss.service_type) FILTER(WHERE ss.service_type IS NOT NULL),'{}') AS specialties
-       FROM users u LEFT JOIN stylist_specialties ss ON ss.stylist_id=u.id
-       WHERE u.role='stylist' AND ($1::boolean OR u.is_active)
-         AND ($1::boolean OR EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available))
-         AND ($1::boolean OR $3::timestamptz IS NULL OR beautycore_work_available(u.id,$3::timestamptz,$4))
-         AND ($2::text IS NULL OR ss.service_type=$2)
-         AND ($3::timestamptz IS NULL OR NOT EXISTS(
-           SELECT 1 FROM appointments a WHERE a.stylist_id=u.id AND a.status IN ('pending','confirmed','in_progress')
-            AND ($3::timestamptz AT TIME ZONE 'UTC') < CASE WHEN a.status='in_progress' THEN greatest(a.appointment_date+make_interval(mins=>90),(date_trunc('minute',clock_timestamp())+interval '91 minutes') AT TIME ZONE 'UTC') ELSE a.appointment_date + make_interval(mins=>90) END
-            AND a.appointment_date < ($3::timestamptz AT TIME ZONE 'UTC') + make_interval(mins=>$4)))
-       GROUP BY u.id ORDER BY u.name,u.id`,
-      [manage, serviceType, date, duration],
-    );
-    return NextResponse.json({ stylists: rows });
+    const rows = await bookingStaff(databaseSql.query.bind(databaseSql), params, manage);
+    return NextResponse.json({ stylists: rows }, { headers: PRIVATE });
   } catch (error) {
+    if (error instanceof BusinessError) return NextResponse.json({error:error.message}, {status:error.status,headers:PRIVATE});
     console.error('[api/stylists GET]', error);
     return NextResponse.json({ error: 'Could not load stylists.' }, { status: 500 });
   }

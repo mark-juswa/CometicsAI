@@ -1,4 +1,5 @@
 import { PRODUCT_UNITS, type ProductUsage } from './workflow-types';
+import { wholeStockUnit } from './stock-quantity';
 import { allServices, parsePrice, serviceDurationMinutes } from '../services';
 import {
   Actor,
@@ -425,6 +426,8 @@ function productsInput(value: unknown): ProductUsage[] {
     const quantity = measured(item.quantity, 'quantity', 3, false);
     const unitCost = measured(item.unitCost, 'cost per unit', 2, false);
     const unit = shortText(item.unit, 'Unit', 32);
+    if (unit && wholeStockUnit(unit) && quantity !== null && !Number.isInteger(quantity))
+      fail('Enter a whole quantity for this stock unit. Enter 1 to deduct one piece.');
     if (unit && !(PRODUCT_UNITS as readonly string[]).includes(unit))
       fail('Choose a supported measurement unit.');
     if (quantity !== null && !unit) fail('Choose the unit for the recorded quantity.');
@@ -452,6 +455,7 @@ async function completeResult(
   let result;
   try{result=await deps.store.complete(identity, actor, products);}catch(cause){
     const error=cause as {code?:string;message?:string};
+    if(error.code==='22023'&&/whole_stock_quantity/.test(error.message??''))fail('Enter whole quantities for count-based stock units. Enter 1 to deduct one piece.',400);
     if(error.code==='22023'&&/unit_mismatch|quantity_precision/.test(error.message??''))fail('Use compatible stock units and a quantity that converts to at most three decimals.',400);
     if(error.code==='23514'&&/insufficient_stock|product_unavailable/.test(error.message??''))fail('A required product is unavailable or has insufficient stock. No completion or stock changes were saved.',409);
     throw cause;

@@ -27,6 +27,7 @@ export async function applySavedLookMigrations(
     ["0023_service_commissions.sql"],
     ["0024_inventory_categories.sql"],
     ["0025_completed_service_commissions.sql"],
+    ["0026_whole_stock_units.sql"],
   );
   for (const names of additionalOnly
     ? [
@@ -43,6 +44,7 @@ export async function applySavedLookMigrations(
         ["0023_service_commissions.sql"],
         ["0024_inventory_categories.sql"],
         ["0025_completed_service_commissions.sql"],
+        ["0026_whole_stock_units.sql"],
       ]
     : groups) {
     const statements = names.flatMap((name) =>

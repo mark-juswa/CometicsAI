@@ -72,6 +72,7 @@ const { default: HairPage } = await import('../app/client/hair-studio/page.tsx')
 const { default: MakeupPage } = await import('../app/client/makeup-studio/page.tsx');
 const { BookingNotifications } = await import('../components/booking-notifications.tsx');
 const { ConsultationHistory } = await import('../components/consultation-history.tsx');
+const { bookingStaff } = await import('../lib/business/booking-staff.ts');
 const { bookingAvailability } = await import('../lib/business/booking-availability.ts');
 const { bookingNotifications } = await import('../lib/business/booking-notifications.ts');
 const { stylistServiceHistory } = await import('../lib/business/stylist-history.ts');
@@ -190,19 +191,7 @@ async function transport(input, init = {}) {
     const rows=await query('SELECT beautycore_update_stylist($1,$2,$3,$4,$5::text[]) AS updated',[body.id,body.name,body.email,body.isActive,body.specialties]);
     return Response.json({stylist:{id:body.id},updated:rows[0].updated});
   }
-  if (url.pathname === '/api/stylists') {
-    const serviceType=url.searchParams.get('serviceType');
-    const appointmentDate=url.searchParams.get('appointmentDate');
-    let stylists=await query(`SELECT u.id,u.name,u.email,u.is_active AS "isActive",
-        EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available) AS "workAvailable",
-        ARRAY(SELECT service_type FROM stylist_specialties s WHERE s.stylist_id=u.id) AS specialties
-        FROM users u WHERE u.role='stylist' AND u.is_active
-          AND EXISTS(SELECT 1 FROM stylist_work_settings w WHERE w.stylist_id=u.id AND w.available)
-          AND ($1::text IS NULL OR EXISTS(SELECT 1 FROM stylist_specialties ss WHERE ss.stylist_id=u.id AND ss.service_type=$1))`,[serviceType]);
-    if(appointmentDate)
-      stylists=await Promise.all(stylists.map(async stylist=>await deps.store.isAvailable(stylist.id,appointmentDate,90)?stylist:null)).then(rows=>rows.filter(Boolean));
-    return Response.json({stylists});
-  }
+  if (url.pathname === '/api/stylists') return Response.json({stylists:await bookingStaff(query,url.searchParams,url.searchParams.get('manage')==='true')});
   if (/^\/api\/ai\/features\/(hairstyle|makeup|nails)\/styles$/.test(url.pathname))
     return Response.json(
       Object.entries(catalog[url.pathname.split('/')[4]]).map(([id, info]) => ({
@@ -295,6 +284,7 @@ test.before(async () => {
     '0023_service_commissions.sql',
     '0024_inventory_categories.sql',
     '0025_completed_service_commissions.sql',
+    '0026_whole_stock_units.sql',
   ])
     await db.exec(readFileSync('db/migrations/' + file, 'utf8'));
   png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#e1c9c2' } })
@@ -1384,12 +1374,14 @@ test('aesthetician reported-consumption form searches products and deducts only 
  const received=await transport('/api/inventory/batches',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({inventoryId:item,quantity:20,unit:'piece',dateReceived:today,expirationDate:expiration,requestId:crypto.randomUUID(),unitCost:10})});
  assert.equal(received.status,201);
  const batch=(await received.json()).batch;
- const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Reported use test','nail',clock_timestamp(),'confirmed',100) RETURNING id",[C,S]);
+ const [visit]=await query("INSERT INTO appointments(client_id,stylist_id,service_name,service_type,appointment_date,status,total_price) VALUES($1,$2,'Reported use test','nail','2030-10-17T02:00:00','confirmed',100) RETURNING id",[C,S]);
  actor=S;mount(ServiceCompletion,{id:visit.id,onCompleted:()=>{},initiallyOpen:true});
  await waitFor(()=>assert.equal(screen.getByRole('button',{name:'Add another product'}).disabled,false));
  fireEvent.click(screen.getByRole('button',{name:'Add another product'}));
  fireEvent.change(screen.getByLabelText('Product name for product 1'),{target:{value:`Searchable Nail Polish · Studio Brand (${(await query('SELECT product_code FROM inventory_details WHERE inventory_id=$1',[item]))[0].product_code})`}});
  await screen.findByDisplayValue(category.name);
+ assert.equal(screen.getByLabelText('Quantity consumed').getAttribute('step'),'1');
+ assert.equal(screen.getByLabelText('Quantity consumed').value,'1');
  const batchSelect=await screen.findByLabelText('Batch number for product 1');
  assert.ok([...batchSelect.options].some(option=>option.textContent.includes(batch.batch_code)&&option.textContent.includes('20 piece available')));
  fireEvent.change(batchSelect,{target:{value:batch.batch_id}});

@@ -15,13 +15,12 @@ try {
   if ((!explicitApply && !renderBuild) || !process.env.DATABASE_URL)
     throw new Error("Explicit apply and database configuration required.");
   const sql = neon(process.env.DATABASE_URL);
-  const statements = readFileSync(
-    new URL("../db/migrations/0022_product_batch_codes.sql", import.meta.url),
-    "utf8",
+  const statements = ["0022_product_batch_codes.sql", "0026_whole_stock_units.sql"].flatMap(name => readFileSync(
+    new URL("../db/migrations/" + name, import.meta.url), "utf8",
   )
     .split("--> statement-breakpoint")
     .map((statement) => statement.trim())
-    .filter(Boolean);
+    .filter(Boolean));
   const result = await sql.transaction(
     preservingBusinessRecords(
       statements,

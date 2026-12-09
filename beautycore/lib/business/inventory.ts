@@ -710,6 +710,7 @@ export async function inventoryApi(
       unit_mismatch:
         "These units cannot be converted. Use the product stock unit.",
       quantity_precision: "The converted quantity needs more than 3 decimals.",
+      whole_stock_quantity: "Enter a whole quantity for pieces, pairs, bottles, tubes, packs, sets or applications. Use 1 for one stock unit.",
       request_conflict:
         "This request was already used for different transaction details.",
       product_unavailable: "Inactive or expired products cannot be consumed.",

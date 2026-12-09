@@ -122,6 +122,23 @@ test("only reported used-up units are deducted once, and omitted supplies are un
   const rows=await query("SELECT t.quantity,d.reason,d.unit FROM inventory_transactions t JOIN inventory_transaction_details d ON d.transaction_id=t.id WHERE d.kind='service_consumption'");
   assert.equal(rows.length,1);assert.equal(Number(rows[0].quantity),1);assert.equal(rows[0].unit,'bottle');assert.match(String(rows[0].reason),/used-up supply/);
 });
+
+test("piece consumption rejects fractional units and deducts exactly one from 100 once", async () => {
+  const item = await add({unit:'piece',currentStock:100});
+  await query("UPDATE inventory_policy SET consumption_mode='reported_only'");
+  const appointment = await book();
+  const [batch] = await query('SELECT id FROM inventory_batches WHERE inventory_id=$1',[item]);
+  const line = {inventoryId:item,batchId:batch.id,productName:'Shampoo',unit:'piece',consumeStock:true};
+  const invalid = await complete(appointment,[{...line,quantity:0.001}]);
+  assert.equal(invalid.status,400);
+  assert.equal(await balance(item),100);
+  await assert.rejects(query("SELECT beautycore_inventory_convert(0.001,'piece','piece')"), /whole_stock_quantity/);
+  assert.equal((await complete(appointment,[{...line,quantity:1}])).status,200);
+  assert.equal((await complete(appointment,[{...line,quantity:1}])).status,200);
+  assert.equal(await balance(item),99);
+  assert.equal(Number((await query('SELECT remaining_quantity FROM inventory_batches WHERE id=$1',[batch.id]))[0].remaining_quantity),99);
+  assert.equal((await query('SELECT count(*)::int AS n FROM inventory_batch_consumption WHERE appointment_id=$1',[appointment]))[0].n,1);
+});
 test("reported-only consumption requires a positive quantity and rejects reusable equipment", async () => {
   const item=await add({currentStock:3,unit:'piece'}),tool=await add({productName:'Dryer',itemType:'equipment',unit:'piece',currentStock:2});
   await query("UPDATE inventory_policy SET consumption_mode='reported_only'");

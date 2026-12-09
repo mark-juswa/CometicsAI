@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { businessRequest } from "../lib/business/client";
+import { stockQuantityStep } from "../lib/business/stock-quantity";
 import { salonDay } from "../lib/business/dates";
 import { INVENTORY_REFERENCE } from "../lib/business/inventory-reference";
 import {
@@ -1295,7 +1296,7 @@ function ProductForm({
             value={draft.currentStock}
             onChange={set("currentStock")}
             type="number"
-            step="0.001"
+            step={stockQuantityStep(draft.unit)}
             required
           />
         )}
@@ -1363,7 +1364,7 @@ function ProductForm({
             value={draft.minimumThreshold}
             onChange={set("minimumThreshold")}
             type="number"
-            step="0.001"
+            step={stockQuantityStep(draft.unit)}
             required
           />
           <Field
@@ -1371,7 +1372,7 @@ function ProductForm({
             value={draft.maximumStock}
             onChange={set("maximumStock")}
             type="number"
-            step="0.001"
+            step={stockQuantityStep(draft.unit)}
           />
           <Field
             label="Selling price (optional, PHP)"
@@ -1705,7 +1706,7 @@ function MovementForm({
             value={adjusted}
             onChange={setAdjusted}
             type="number"
-            step="0.001"
+            step={stockQuantityStep(item.unit)}
             required
           />
         ) : (
@@ -1714,7 +1715,7 @@ function MovementForm({
             value={quantity}
             onChange={setQuantity}
             type="number"
-            step="0.001"
+            step={stockQuantityStep(item.unit)}
             required
           />
         )}
@@ -2247,7 +2248,7 @@ function RequirementsEditor({
                       )
                     }
                     type="number"
-                    step="0.001"
+                    step={stockQuantityStep(r.unit)}
                   />
                 )}
                 {!readOnly && (
@@ -2286,7 +2287,7 @@ function RequirementsEditor({
                   value={quantity}
                   onChange={setQuantity}
                   type="number"
-                  step="0.001"
+                  step={stockQuantityStep(chosenItem?.unit ?? "piece")}
                 />
                 <button
                   type="button"

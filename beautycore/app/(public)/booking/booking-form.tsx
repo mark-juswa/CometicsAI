@@ -137,6 +137,8 @@ export default function BookingForm() {
   const [stylists, setStylists] = useState<Array<{ id: string; name: string; rating: number | null; reviewCount: number }>>(
     [],
   );
+  const [stylistsError, setStylistsError] = useState("");
+  const [stylistsRevision, setStylistsRevision] = useState(0);
   const [stylistsLoading, setStylistsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -171,8 +173,12 @@ export default function BookingForm() {
       serviceName,
     });
 
+    const selectedService = catalog.find(s => s.groupId === group.id && s.name === serviceName);
+    if (selectedService?.id) params.set("serviceId", selectedService.id);
+    setStylists([]);
+    setStylistsError("");
     setStylistsLoading(true);
-    fetch("/api/stylists?" + params, { signal: controller.signal })
+    fetch("/api/stylists?" + params, { signal: controller.signal, cache: "no-store" })
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok)
@@ -189,14 +195,14 @@ export default function BookingForm() {
           });
         }
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setStylists([]);
+      .catch((cause) => {
+        if (!controller.signal.aborted) { setStylists([]); setStylistId(""); setStylistsError(cause.message || "Could not load qualified aestheticians."); }
       })
       .finally(() => {
         if (!controller.signal.aborted) setStylistsLoading(false);
       });
     return () => controller.abort();
-  }, [group.serviceType, serviceName]);
+  }, [group.id, group.serviceType, serviceName, catalog, stylistsRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -411,6 +417,8 @@ export default function BookingForm() {
       serviceName,
       appointmentDate,
     });
+    const selectedService = catalog.find(s => s.groupId === group.id && s.name === serviceName);
+    if (selectedService?.id) params.set("serviceId", selectedService.id);
     setAutoAssigningStylist(true);
     try {
       const data = await businessRequest(`/api/stylists?${params}`);
@@ -630,6 +638,7 @@ export default function BookingForm() {
                   {(() => { const service = catalog.find((s) => s.groupId === group.id && s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
                 </p>
               )}
+              {stylistsError && <p role="alert" className="mb-3 text-sm text-error">{stylistsError} <button type="button" className="underline" onClick={() => setStylistsRevision(n => n + 1)}>Retry aestheticians</button></p>}
               {/* Aesthetician selection */}
               <div className="mb-5">
                 <label
@@ -653,7 +662,7 @@ export default function BookingForm() {
                   required
                   className="w-full rounded-sm border border-purple-light/20 bg-surface/40 px-4 py-2.5 text-[13px] text-white focus:border-purple-light focus:outline-none"
                 >
-                  <option value="">Select an aesthetician</option>
+                  <option value="">{stylistsLoading ? "Loading qualified aestheticians…" : stylists.length ? "Select an aesthetician" : "No available specialists for this service"}</option>
                   {stylistsLoading && (
                     <option disabled>Checking qualified aestheticians…</option>
                   )}
@@ -675,7 +684,7 @@ export default function BookingForm() {
                   </p> : null;
                 })()}
                 <p className="mt-2 text-xs text-muted">
-                  We preselect a qualified aesthetician. You can choose another; available times will match your selection.
+                  {stylists.length ? "Only available aestheticians who handle this service are listed. Appointment times are checked against their schedules." : "No active aesthetician with this specialty is currently available for bookings. Choose another service or contact the salon."}
                 </p>
               </div>
 

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { businessRequest } from "../lib/business/client";
 import { PRODUCT_UNITS } from "../lib/business/workflow-types";
+import { wholeStockUnit, stockQuantityStep } from "../lib/business/stock-quantity";
 type CatalogProduct = {
   id: string;
   productCode?: string;
@@ -179,6 +180,8 @@ export function ServiceCompletion({
     setError("");
     try {
       for (const line of lines) {
+        if (wholeStockUnit(line.unit) && !Number.isInteger(Number(line.quantity)))
+          throw Error(`Enter a whole number of ${line.unit}. For example, enter 1 to deduct one stock unit.`);
         if (
           reportedOnly &&
           line.productName.trim() &&
@@ -302,7 +305,7 @@ export function ServiceCompletion({
                   const item = catalog.find((product) => `${product.productName}${product.brand ? ` · ${product.brand}` : ""}${product.productCode ? ` (${product.productCode})` : ""}`.toLowerCase() === value.trim().toLowerCase());
                   update(index, item ? {
                     inventoryId: item.id, productCode: item.productCode ?? "", productName: item.productName,
-                    brand: item.brand ?? "", unit: item.unit ?? "", batchId: "", batchCodeInput: "", quantity: "", consumeStock: true,
+                    brand: item.brand ?? "", unit: item.unit ?? "", batchId: "", batchCodeInput: "", quantity: wholeStockUnit(item.unit ?? "") ? "1" : "", consumeStock: true,
                   } : { inventoryId: "", batchId: "", batchCodeInput: "", productName: value, brand: "", unit: "" });
                 }}
               />
@@ -508,6 +511,9 @@ export function ServiceCompletion({
                   </p>
                   {selected ? (
                     <div role="status" className="text-sm">
+                      {wholeStockUnit(selected.unit) && !Number.isInteger(selected.remainingQuantity) && (
+                        <p className="text-warning">This batch has a fractional balance from earlier records. Ask an administrator to reconcile its physical count through a stock adjustment.</p>
+                      )}
                       <p
                         className={
                           selected.status === "Expired"
@@ -610,9 +616,9 @@ export function ServiceCompletion({
                 aria-label={reportedOnly ? "Quantity consumed" : undefined}
                 type="number"
                 required={reportedOnly}
-                min={line.configured ? "0" : "0.001"}
+                min={line.configured ? "0" : stockQuantityStep(line.unit)}
                 max={reportedOnly && line.batchId ? batchCapacity(lines, index, batches) : 1000000}
-                step="0.001"
+                step={stockQuantityStep(line.unit)}
                 value={line.quantity}
                 onChange={(e) => update(index, { quantity: e.target.value })}
               />
@@ -620,6 +626,7 @@ export function ServiceCompletion({
                 <span className="shrink-0 text-xs text-secondary">{line.unit || "stock unit"}</span>
               )}
             </div>
+            {wholeStockUnit(line.unit) && <span className="text-xs text-secondary">Use whole quantities. 1 means one {line.unit} deducted from stock.</span>}
             {reportedOnly && line.batchId && Number(line.quantity) > batchCapacity(lines, index, batches) && (
               <span role="alert" className="text-xs text-error">
                 Quantity exceeds the selected batch’s available stock.

@@ -1,5 +1,9 @@
 # Decision history
 
+## Booking specialties and count-based inventory units, 9 December 2026
+
+CONFIRMED: the booking dropdown must use the chosen catalog service's saved specialty and availability. Nail services list nail-qualified aestheticians; the same applies to every other service type. Whole stock units use integer quantities, so 100 pieces minus 1 is exactly 99. Preserve measured volume/mass fractions. Do not guess corrections to historical consumption; retain its original ledger and use recorded physical stock adjustments for earlier fractional count balances.
+
 ## Commission earned for every completed service, 9 December 2026
 
 CONFIRMED latest user clarification supersedes all earlier full-payment eligibility and pending-payment estimate decisions. Each assigned, priced completed service earns the aesthetician 30% of the final amount after discounts on its completion date, including unpaid and partially paid services. Payments remain actual receipts and never create a second commission or move earnings to another day. Correct existing derived commissions under this rule while retaining their old snapshots and preserving appointments, payments and stock records. Prior paid-only records below are DEPRECATED where they conflict with this decision.

@@ -139,39 +139,56 @@
 }
 .appointment-filters {
   display: grid;
-  grid-template-columns: minmax(240px, 2fr) repeat(3, minmax(120px, 1fr)) auto;
+  grid-template-columns: minmax(250px, 1.7fr) repeat(3, minmax(140px, 1fr)) auto;
+  align-items: end;
   gap: 12px;
-  padding: 16px;
+  padding: 18px;
   margin-bottom: 22px;
-  border: 1px solid var(--portal-line);
+  border: 1px solid #e4d7e8;
   border-radius: 14px;
-  background: #180d26;
+  background: #f6f0f8;
+  box-shadow: 0 8px 22px rgb(53 17 59 / 5%);
 }
 .appointment-filter-reset {
   align-self: end;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 8px;
+  white-space: nowrap;
 }
 .appointment-filters label {
-  display: block;
-  color: #ad97c0;
-  font-size: 11px;
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: #5f4c65;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 .appointment-filters label input,
 .appointment-filters label select {
   display: block;
   width: 100%;
-  margin-top: 6px;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
 }
 .appointment-search {
   position: relative;
+  padding-top: 20px;
+}
+.appointment-search input {
+  padding-left: 40px !important;
 }
 .appointment-search svg {
   position: absolute;
-  left: 13px;
-  top: 19px;
-  color: #ac94be;
-}
-.appointment-search input {
-  padding-left: 38px !important;
+  left: 14px;
+  bottom: 14px;
+  color: #806b87;
+  pointer-events: none;
 }
 .appointment-summary-card {
   display: flex;
@@ -498,13 +515,28 @@
   min-width: 0;
 }
 
-@container (max-width: 650px) {
+@media (max-width: 760px) {
   .appointment-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .appointment-search {
     grid-column: 1/-1;
   }
+}
+@media (max-width: 520px) {
+  .appointment-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .appointment-search {
+    grid-column: auto;
+  }
+  .appointment-filter-reset {
+    width: 100%;
+  }
+}
+@media (max-width: 650px) {
   .earnings-history-row {
     grid-template-columns: 1fr auto;
     gap: 8px 14px;

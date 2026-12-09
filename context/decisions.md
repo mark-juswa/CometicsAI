@@ -488,3 +488,7 @@ CONFIRMED implementation choice for the existing report architecture: poll commi
 ## Pending commission estimate, 9 December 2026
 
 CONFIRMED: show a separate, informational 30% commission estimate for completed services after a confirmed partial payment. The existing commission remains earned only after completed service and full payment. Keep estimates out of admin finance totals and actual commission tables; expose them in aesthetician earnings summary/history, honoring active date, service, and payment filters. Do not add a database write or alter the eligibility trigger.
+
+## Shared portal filter presentation, 9 December 2026
+
+CONFIRMED: use the existing plum/lavender/ivory theme for search and filter toolbars across client, admin, and aesthetician portals. Keep the filters' behavior and field order, but align labels and controls, use readable 44px ivory fields on a light lavender panel, and stack responsively on smaller screens.

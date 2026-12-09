@@ -1,8 +1,8 @@
 .business-panel {padding:1.4rem;margin-bottom:1.25rem;border:1px solid #b891d52b;border-radius:.4rem;background:#25173688;}
 .business-panel h2 {font-size:1.35rem;margin-bottom:.5rem;color:#fff;}
-.business-filters {display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;}
-.business-filters label {display:grid;gap:.4rem;min-width:150px;font-size:.85rem;color:#d9cbe6;}
-.business-filters input,.business-filters select,.booking-admin-controls input,.booking-admin-controls select {padding:.6rem;border-radius:.2rem;max-width:100%;}
+.business-filters {display:flex;flex-wrap:wrap;align-items:end;gap:.85rem;margin:1rem 0;padding:1rem;border:1px solid #e4d7e8;border-radius:.75rem;background:#f6f0f8;box-shadow:0 8px 22px rgb(53 17 59 / 5%);}
+.business-filters label {display:grid;gap:.4rem;min-width:150px;flex:1;font-size:.78rem;font-weight:600;line-height:1.35;color:#5f4c65;}
+.business-filters input,.business-filters select,.booking-admin-controls input,.booking-admin-controls select {min-height:44px;padding:.6rem .75rem;border:1px solid rgb(184 155 94 / 40%);border-radius:.5rem;background:#faf8f5;color:#4b1d52;font-size:.8125rem;max-width:100%;}
 .business-table-wrap {overflow:auto;max-width:100%;}
 .business-table {width:100%;border-collapse:collapse;font-size:.85rem;}
 .business-table th,.business-table td {padding:.75rem;text-align:left;border-bottom:1px solid #ba9acc2b;white-space:nowrap;}

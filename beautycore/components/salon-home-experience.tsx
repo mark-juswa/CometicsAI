@@ -15,10 +15,10 @@ import facePhoto from "@/public/shop/signature-face-and-skin.jpg";
 import spaPhoto from "@/public/shop/signature-spa.jpg";
 
 const serviceCardStyles = [
-  { id: "hair-design", number: "01", category: "A GOOD HAIR DAY, EVERY DAY", title: "Hair Design", image: hairPhoto, alt: "Highlighted curls and straight brown hair shown side by side", shape: "arch" },
-  { id: "nail-studio", number: "02", category: "THE LITTLE DETAILS MATTER", title: "Nail Studio", image: nailsPhoto, alt: "Close-up of blue and silver chrome nail art", shape: "soft" },
-  { id: "face-laser", number: "03", category: "LET YOUR NATURAL GLOW SHOW", title: "Face & Skin", image: facePhoto, alt: "A client receiving a facial treatment", shape: "round" },
-  { id: "massage-therapy", number: "04", category: "BREATHE IN. BLISS OUT.", title: "Spa & Wellness", image: spaPhoto, alt: "Lotion being massaged into the skin", shape: "soft" },
+  { id: "hair-design", number: "01", category: "A GOOD HAIR DAY, EVERY DAY", title: "Hair Design", image: hairPhoto, alt: "Highlighted curls and straight brown hair shown side by side" },
+  { id: "nail-studio", number: "02", category: "THE LITTLE DETAILS MATTER", title: "Nail Studio", image: nailsPhoto, alt: "Close-up of blue and silver chrome nail art" },
+  { id: "face-laser", number: "03", category: "LET YOUR NATURAL GLOW SHOW", title: "Face & Skin", image: facePhoto, alt: "A client receiving a facial treatment" },
+  { id: "massage-therapy", number: "04", category: "BREATHE IN. BLISS OUT.", title: "Spa & Wellness", image: spaPhoto, alt: "Lotion being massaged into the skin" },
 ];
 
 const benefits = [
@@ -135,14 +135,32 @@ export default function Home() {
           <p>A little refresh or a whole new chapter.<br />There’s a feel-good ritual for every you.</p>
         </div>
         <div className="salon-service-grid">
-          {serviceCards.map((service) => <article className="salon-service-card" key={service.title}>
-            <Link className={`salon-service-image salon-service-image-${service.shape}`} href={`/services#${service.id}`} aria-label={`Explore ${service.title}`}>
-              <Image src={service.image} alt={service.alt} sizes="(max-width: 420px) calc(100vw - 36px), (max-width: 1000px) 50vw, (max-width: 1240px) 25vw, 300px" />
-            </Link>
-            <p className="salon-card-kicker"><span>{service.number}</span> &nbsp; {service.category}</p>
-            <h3>{service.title}</h3><p className="salon-service-copy">{service.copy}</p>
-            <Link className="salon-service-link" href={`/services#${service.id}`}>Explore treatments <span aria-hidden="true">→</span></Link>
-          </article>)}
+          {serviceCards.map((service) => (
+            <article className="salon-service-card" key={service.id}>
+              <Link
+                className="salon-service-link"
+                href={`/services#${service.id}`}
+                aria-label={`Explore treatments for ${service.title}`}
+              >
+                <div className="salon-service-image">
+                  <Image
+                    src={service.image}
+                    alt={service.alt}
+                    sizes="(max-width: 559px) calc(100vw - 36px), (max-width: 1000px) 50vw, (max-width: 1296px) 25vw, 295px"
+                  />
+                  <span aria-hidden="true">{service.number}</span>
+                </div>
+                <div className="salon-service-body">
+                  <p className="salon-card-kicker">{service.category}</p>
+                  <h3>{service.title}</h3>
+                  <p className="salon-service-copy">{service.copy}</p>
+                  <span className="salon-service-action">
+                    Explore treatments <ArrowRight size={16} aria-hidden="true" />
+                  </span>
+                </div>
+              </Link>
+            </article>
+          ))}
         </div>
         <Link className="salon-help-strip" href="/services">
           <span className="salon-help-icon"><FlowerMark /></span>

@@ -32,7 +32,7 @@
 .salon-brand-type small { color: #8d6f91; font-size: 8px; letter-spacing: .23em; white-space: nowrap; }
 .salon-nav { display: flex; align-items: center; justify-content: center; gap: clamp(19px, 2.5vw, 37px); }
 .salon-nav a { padding: 11px 0; color: #351c3d; font-size: 12px; text-decoration: none; transition: color .18s ease; }
-.salon-nav a:hover, .salon-footer nav a:hover, .salon-text-link:hover, .salon-service-link:hover { color: var(--salon-purple); }
+.salon-nav a:hover, .salon-footer nav a:hover, .salon-text-link:hover { color: var(--salon-purple); }
 .salon-button { display: inline-flex; min-height: 50px; align-items: center; justify-content: center; gap: 24px; padding: 0 21px; border: 0; border-radius: 999px; color: #faf8f5 !important; font-size: 11px; font-weight: 650; text-decoration: none; transition: transform .2s ease, background .2s ease, box-shadow .2s ease; }
 .salon-button span { color: var(--salon-gold); font-size: 17px; line-height: 1; }
 .salon-button:hover { transform: translateY(-2px); box-shadow: 0 9px 20px #35134320; }
@@ -60,7 +60,7 @@
 .salon-hero-feature-link { display: inline-flex; align-items: center; gap: 9px; margin-top: 13px; border-bottom: 1px solid #c9ae78; color: var(--salon-plum); font-size: 11px; line-height: 1.8; text-decoration: none; }
 .salon-hero-feature-link:hover { color: var(--salon-purple); }
 .salon-hero-feature-link:focus-visible { outline: 2px solid var(--salon-gold); outline-offset: 4px; }
-.salon-story-visual > img, .salon-service-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.salon-story-visual > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .salon-hero-reel {
   --reel-arch-radius: clamp(100px, 12vw, 160px);
   --reel-frame-padding: 9px;
@@ -134,22 +134,121 @@
 .salon-section-heading h2, .salon-story-copy h2, .salon-visit-intro h2 { margin: 16px 0 0; color: #271833; font: 400 clamp(31px, 3.1vw, 43px)/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.037em; }
 .salon-section-heading h2 em { color: var(--salon-gold); font-weight: 400; }
 .salon-section-heading > p { margin: 0 5px 4px 0; color: var(--salon-copy); font-size: 11px; line-height: 1.8; }
-.salon-service-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 24px; align-items: start; }
-.salon-service-card { min-width: 0; }
-.salon-service-image { display: block; height: 245px; overflow: hidden; background: #eee4e8; }
-.salon-service-image img { transition: transform .4s ease; }
-.salon-service-image:hover img { transform: scale(1.035); }
-.salon-service-image-arch { border-radius: 140px 140px 8px 8px; }
-.salon-service-image-soft { border-radius: 9px 9px 78px 9px; }
-.salon-service-image-round { border-radius: 50% 50% 10px 10px; }
-.salon-service-card:nth-child(2) { padding-top: 24px; }
-.salon-service-card:nth-child(4) { padding-top: 24px; }
-.salon-card-kicker { margin: 20px 0 9px; color: var(--salon-gold); font-size: 8px; font-weight: 650; letter-spacing: .1em; }
-.salon-card-kicker span { color: var(--salon-purple); }
-.salon-service-card h3 { margin: 0; color: #39143f; font: 400 28px/1.18 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
-.salon-service-copy { min-height: 49px; margin: 12px 0 16px; color: var(--salon-copy); font-size: 11px; line-height: 1.8; }
-.salon-service-link { display: flex; min-height: 39px; align-items: center; justify-content: space-between; border-top: 1px solid #e5d9e5; color: var(--salon-purple) !important; font-size: 10px; text-decoration: none; transition: color .18s ease; }
-.salon-service-link span { font-size: 16px; }
+
+/* Homepage signature rituals */
+.salon-service-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 1.6vw, 20px);
+}
+.salon-service-card { display: grid; min-width: 0; }
+.salon-service-link {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e4cfe0;
+  border-radius: 18px;
+  background: #fffafd;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.salon-service-image {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-bottom-right-radius: 52px;
+  background: var(--salon-mist);
+}
+.salon-service-image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .35s ease;
+}
+.salon-service-image span {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--salon-paper);
+  color: var(--salon-plum);
+  font: italic 18px/1 Georgia, serif;
+}
+.salon-service-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(16px, 1.5vw, 20px);
+}
+.salon-service-body .salon-card-kicker {
+  margin: 0 0 6px;
+  color: var(--salon-gold-ink);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .05em;
+  line-height: 1.5;
+}
+.salon-service-card h3 {
+  margin: 0;
+  color: var(--salon-plum);
+  font: 400 27px/1.18 Georgia, "Times New Roman", serif;
+  letter-spacing: -.025em;
+}
+.salon-service-body .salon-service-copy {
+  margin: 10px 0 20px;
+  color: var(--salon-copy);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.salon-service-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: var(--salon-mist);
+  color: var(--salon-plum);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color .2s ease, background-color .2s ease;
+}
+.salon-service-action svg { flex: none; }
+.salon-service-link:is(:hover, :focus-visible) {
+  border-color: var(--salon-gold);
+  box-shadow: 0 8px 24px rgb(75 29 82 / 10%);
+}
+.salon-service-link:is(:hover, :focus-visible) .salon-service-action {
+  background: var(--salon-plum);
+  color: var(--salon-paper);
+}
+.salon-service-card .salon-service-link:focus-visible {
+  outline: 3px solid var(--salon-plum);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .salon-service-link:hover img { transform: scale(1.035); }
+}
+@media (max-width: 1000px) {
+  .salon-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 559px) {
+  .salon-service-grid { grid-template-columns: minmax(0, 1fr); }
+  .salon-service-image { aspect-ratio: 16 / 9; }
+}
+
 .salon-help-strip { display: flex; min-height: 83px; align-items: center; gap: 14px; margin-top: 37px; padding: 15px 21px; border: 1px solid #e9ddec; border-radius: 14px; background: #f2ebf4; text-decoration: none; transition: background .2s ease, border-color .2s ease; }
 .salon-help-strip:hover { border-color: #dfcce5; background: #eee5f1; }
 .salon-help-icon { width: 43px; height: 43px; }
@@ -207,8 +306,6 @@
   .salon-header-book { grid-column: 2; grid-row: 2; min-height: 40px; }
   .salon-hero { min-height: 540px; }
   .salon-hero-inner { min-height: 540px; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .salon-service-grid { gap: 17px; }
-  .salon-service-image { height: 210px; }
   .salon-benefit { padding: 0 9px; gap: 9px; }
   .salon-benefit-icon { width: 40px; height: 40px; }
   .salon-benefit small { max-width: 150px; line-height: 1.4; }
@@ -285,13 +382,6 @@
   .salon-section-heading { display: block; margin-bottom: 22px; }
   .salon-section-heading h2, .salon-story-copy h2 { font-size: 34px; }
   .salon-section-heading > p { margin-top: 13px; font-size: 10px; }
-  .salon-service-grid { grid-template-columns: 1fr 1fr; gap: 23px 14px; }
-  .salon-service-card:nth-child(2), .salon-service-card:nth-child(4) { padding-top: 0; }
-  .salon-service-image { height: clamp(165px, 49vw, 240px); }
-  .salon-card-kicker { margin: 13px 0 8px; font-size: 7px; line-height: 1.5; }
-  .salon-service-card h3 { font-size: 24px; }
-  .salon-service-copy { min-height: 64px; margin: 9px 0 10px; font-size: 10px; line-height: 1.65; }
-  .salon-service-link { font-size: 9px; }
   .salon-help-strip { gap: 9px; margin-top: 28px; padding: 13px 11px; }
   .salon-help-icon { width: 37px; height: 37px; }
   .salon-help-copy strong { font-size: 10px; }
@@ -398,8 +488,6 @@
 .salon-page .salon-portal-links a:hover { text-decoration: underline; text-decoration-color: #b89b5e; text-underline-offset: 4px; }
 .salon-page .salon-mobile-toggle { display: none; border: 0; background: transparent; color: #4b1d52; }
 .salon-page .salon-nav a[aria-current="page"] { color: #78008b; text-decoration: underline; text-decoration-color: #b89b5e; text-underline-offset: 6px; }
-.salon-page .salon-service-card { display: flex; min-height: 100%; flex-direction: column; padding-bottom: 16px; }
-.salon-page .salon-service-copy { flex: 1; }
 .salon-page .salon-footer { flex-wrap: wrap; }
 .salon-page .salon-footer-brand .salon-brand-logo { width: 38px; height: 38px; padding: 3px; }
 .salon-page .salon-footer .salon-portal-links { flex-basis: 100%; justify-content: flex-end; margin-top: 9px; padding-top: 10px; border-top: 1px solid #e7dce8; }
@@ -505,11 +593,10 @@
 .salon-hero { background: linear-gradient(105deg, #FCFAF8 0%, #F3EBF6 62%, #F3EBF6 100%); }
 .salon-eyebrow { color: var(--salon-plum); font-size: 10px; font-weight: 700; }
 .salon-eyebrow-gold { color: var(--salon-gold-ink); }
-.salon-hero h1, .salon-section-heading h2, .salon-story-copy h2, .salon-visit-intro h2,
-.salon-service-card h3 { color: var(--salon-plum); }
+.salon-hero h1, .salon-section-heading h2, .salon-story-copy h2, .salon-visit-intro h2 { color: var(--salon-plum); }
 .salon-hero h1 em { color: #936d9d; }
 .salon-hero-description, .salon-section-heading > p, .salon-benefit small,
-.salon-service-copy, .salon-story-copy > p:not(.salon-eyebrow):not(.salon-story-signoff),
+.salon-story-copy > p:not(.salon-eyebrow):not(.salon-story-signoff),
 .salon-visit-detail p { color: var(--salon-copy); }
 .salon-hero-note { color: #746876; }
 .salon-hero-note span { width: 18px; height: 1px; background: var(--salon-gold); }
@@ -521,18 +608,7 @@
 .salon-benefit { border-color: #e8e0d8; }
 .salon-benefit-icon, .salon-help-icon { background: var(--salon-mist); color: #81648b; }
 .salon-section-heading h2 em { color: var(--salon-gold-ink); }
-.salon-service-grid { align-items: stretch; gap: 25px; }
-.salon-service-card { display: flex; flex-direction: column; }
-.salon-service-image { height: 245px; border: 1px solid #e5dce4; box-shadow: 0 4px 16px #28152d0a; }
-.salon-service-image-arch { border-radius: 140px 140px 8px 8px; }
-.salon-service-image-soft { border-radius: 9px 9px 66px 9px; }
-.salon-service-image-round { border-radius: 50% 50% 10px 10px; }
-.salon-card-kicker { min-height: 25px; color: var(--salon-gold-ink); font-size: 9px; line-height: 1.55; }
-.salon-card-kicker span { color: var(--salon-plum); }
-.salon-service-card h3 { font-size: 27px; }
-.salon-service-copy { flex: 1; min-height: 64px; font-size: 12px; line-height: 1.75; }
-.salon-service-link, .salon-help-link, .salon-story-link, .salon-visit-detail a { color: var(--salon-plum) !important; }
-.salon-service-link { min-height: 43px; border-color: #dfd4df; font-size: 11px; }
+.salon-help-link, .salon-story-link, .salon-visit-detail a { color: var(--salon-plum) !important; }
 .salon-help-strip { background: var(--salon-mist); border-color: #e7dce9; }
 .salon-help-copy small { color: #685b69; font-size: 11px; }
 .salon-visit { background: var(--salon-mist); }
@@ -592,8 +668,6 @@
   .salon-ribbon-mark { width: 12px; height: 12px; }
   .salon-eyebrow { font-size: 9px; }
   .salon-benefit small { font-size: 9px; line-height: 1.5; }
-  .salon-card-kicker { min-height: 25px; font-size: 8px; }
-  .salon-service-copy { min-height: 73px; font-size: 11px; }
   .salon-story-visual { height: clamp(320px, 96vw, 430px); }
   .salon-story-photo-main { right: 7%; border-radius: 125px 125px 8px 8px; }
   .salon-story-photo-detail { right: 0; bottom: 25px; width: 38%; height: 39%; }
@@ -1246,7 +1320,6 @@
 .salon-page .salon-nav a:hover,
 .salon-page .salon-nav a[aria-current="page"],
 .salon-page .salon-login-trigger:hover,
-.salon-page .salon-service-link:hover,
 .salon-page .salon-footer nav a:hover { color: #d72b80; }
 .salon-page .salon-menu-tabs a:hover,
 .salon-page .salon-menu-tabs a:focus-visible,
@@ -1265,7 +1338,6 @@
 .salon-page .salon-visit-detail a:hover,
 .salon-page .salon-visit-gallery-copy .salon-eyebrow,
 .salon-page .salon-eyebrow-gold,
-.salon-page .salon-card-kicker,
 .salon-page .salon-shop-footnote a { color: #ad286a; }
 .salon-page .salon-appointment-banner .salon-eyebrow,
 .salon-page .salon-ai-feature .salon-eyebrow,
@@ -1347,7 +1419,6 @@
 @media (min-width: 701px) and (max-width: 1000px) {
   .salon-page .salon-hero-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .salon-page .salon-hero h1 { font-size: clamp(42px, 6.2vw, 62px); }
-  .salon-page .salon-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 700px) {
@@ -1367,8 +1438,6 @@
 
 @media (max-width: 420px) {
   .salon-page .salon-hero h1 { font-size: clamp(40px, 12vw, 52px); }
-  .salon-page .salon-service-grid { grid-template-columns: minmax(0, 1fr); }
-  .salon-page .salon-service-image { height: auto; aspect-ratio: 4 / 3; }
   .salon-page .salon-appointment-banner .salon-button,
   .salon-page .salon-hero-actions .salon-button {
     min-width: 0;

@@ -1,5 +1,7 @@
 # Current state
 
+12 December 2026 homepage service cards. DONE locally. The four featured services use one row on desktop, two columns through 1000px and one through 559px. Each card links to its existing service category with one keyboard stop. VERIFIED BeautyCore typecheck. Browser rendering NEEDS VERIFICATION.
+
 12 December 2026 action controls. DONE locally. Finance, inventory, booking, promotions, studio and consultation actions now use bordered controls with hover and keyboard focus. The finance header wraps on narrow screens. The original labels, handlers and destinations are preserved. VERIFIED BeautyCore Webpack build before the final inventory, consultation and mobile CSS adjustments. The separate frontend lacked a local Next installation. Mobile CSS was reviewed in source. Browser rendering NEEDS VERIFICATION because Edge closed at startup.
 
 9 December 2026 Daily totals active dates: Removed generated empty calendar rows from the shared admin/aesthetician daily report. Dates now come from filtered service/earnings records; receipt-only dates stay in receipt history and payment totals. Preview, PDF, Excel and printing use the same daily rows. Actual recorded zero-price services remain visible. VERIFIED typecheck and ten commission tests; no migration or source-data changes. [Evidence](../docs/experiments/daily-totals-active-dates-20261209.md).

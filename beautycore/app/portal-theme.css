@@ -394,7 +394,7 @@
 .dashboard-theme .promo-admin-offer-filters { align-items: end; margin-bottom: 0; }
 .dashboard-theme .promo-admin-offer-filters .promo-admin-filter-label { min-width: min(100%, 160px); }
 .dashboard-theme .promo-admin-offer-error { justify-content: space-between; flex-wrap: wrap; }
-.dashboard-theme .promo-admin-empty a { text-decoration: underline; }
+.dashboard-theme .promo-admin-empty a { text-decoration: none; }
 .dashboard-theme .promo-admin-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .dashboard-theme .promo-admin-page .promo-admin-stat { display: flex; align-items: center; gap: 13px; min-height: 104px; border: 1px solid var(--portal-line); background: #f3ebf6; }
 .dashboard-theme .promo-admin-stat-icon { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; border: 1px solid #d9c4df; border-radius: 50%; background: var(--portal-ivory); color: var(--portal-plum); }

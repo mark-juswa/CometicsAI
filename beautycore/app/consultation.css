@@ -557,15 +557,28 @@
   border-color: rgba(176, 64, 216, 0.5);
 }
 .consultation-workspace .cc-text-button {
-  border: 0;
-  padding: 4px 0;
-  background: none;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid rgba(240, 168, 0, 0.38);
+  border-radius: 8px;
+  background: rgba(45, 16, 84, 0.35);
   color: var(--cc-gold-light);
   font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
   text-align: left;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, color 0.18s;
 }
 .consultation-workspace .cc-text-button:hover {
-  text-decoration: underline;
+  border-color: var(--cc-gold);
+  background: rgba(240, 168, 0, 0.14);
+  color: #fff0c2;
+  text-decoration: none;
+}
+.consultation-workspace .cc-text-button:focus-visible {
+  outline: 2px solid var(--cc-gold);
+  outline-offset: 3px;
 }
 .consultation-workspace .cc-attachments {
   border: 1px dashed rgba(176, 64, 216, 0.45);
@@ -692,7 +705,17 @@
   text-align: center;
 }
 .consultation-workspace .cc-custom .consult-custom-link {
-  font-size: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--cc-secondary);
+  background: var(--cc-card);
+  border-color: var(--cc-gold);
+}
+.consultation-workspace .cc-custom .consult-custom-link:hover {
+  background: var(--cc-surface);
+}
+.consultation-workspace .cc-custom .consult-custom-link:focus-visible {
+  outline-color: var(--cc-gold);
 }
 .consultation-workspace .cc-custom strong {
   color: var(--cc-gold-light);

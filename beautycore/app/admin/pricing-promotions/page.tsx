@@ -297,7 +297,7 @@ export default function PricingPromotionsPage() {
             {promosLoading ? (
               <Card className="promo-admin-empty">Loading offers…</Card>
             ) : promotions.length === 0 ? (
-              <Card className="promo-admin-empty">No saved offers yet. <a href="#promo-editor">Create an offer</a> to get started.</Card>
+              <Card className="promo-admin-empty">No saved offers yet. <a className="promo-admin-small-button" href="#promo-editor">Create an offer</a> to get started.</Card>
             ) : filteredOffers.length === 0 ? (
               <Card className="promo-admin-empty">No offers match these filters.</Card>
             ) : (

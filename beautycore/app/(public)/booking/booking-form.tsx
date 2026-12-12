@@ -508,7 +508,7 @@ export default function BookingForm() {
               {lookError}{" "}
               <button
                 type="button"
-                className="underline"
+                className="portal-action-control portal-action-compact"
                 onClick={() => setLookRevision((value) => value + 1)}
               >
                 Retry loading look
@@ -638,7 +638,7 @@ export default function BookingForm() {
                   {(() => { const service = catalog.find((s) => s.groupId === group.id && s.name === serviceName); const price = service && appliedPromo && promotionPrice(service.price, appliedPromo); return price ? <><s>{formatPromotionPeso(price.base)}</s> <strong>{formatPromotionPeso(price.final)}</strong> with {appliedPromo?.title}</> : service?.price; })()}
                 </p>
               )}
-              {stylistsError && <p role="alert" className="mb-3 text-sm text-error">{stylistsError} <button type="button" className="underline" onClick={() => setStylistsRevision(n => n + 1)}>Retry aestheticians</button></p>}
+              {stylistsError && <p role="alert" className="mb-3 text-sm text-error">{stylistsError} <button type="button" className="portal-action-control portal-action-compact" onClick={() => setStylistsRevision(n => n + 1)}>Retry aestheticians</button></p>}
               {/* Aesthetician selection */}
               <div className="mb-5">
                 <label
@@ -806,7 +806,7 @@ export default function BookingForm() {
                       {slotsError}{" "}
                       <button
                         type="button"
-                        className="underline"
+                        className="portal-action-control portal-action-compact"
                         onClick={() => setSlotRevision((value) => value + 1)}
                       >
                         Retry available times

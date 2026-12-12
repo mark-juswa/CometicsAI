@@ -140,6 +140,30 @@
 .management-portal :is(.studio-primary-button, .portal-primary):hover:not(:disabled) { background: #61356b; }
 .management-portal :is(.studio-secondary-button, .portal-button):hover:not(:disabled) { background: #f6f2f8; border-color: #c8b7d0; }
 .management-portal button:disabled { opacity: .5; cursor: not-allowed; }
+.portal-action-control {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid #b89b5e;
+  border-radius: 9px;
+  background: #faf8f5;
+  color: #4b1d52;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.portal-action-control:hover:not(:disabled) { background: #eadced; border-color: #795480; text-decoration: none; }
+.portal-action-control:focus-visible { outline: 2px solid #795480; outline-offset: 3px; }
+.portal-action-control:disabled { cursor: not-allowed; opacity: .55; }
+.portal-action-compact { min-height: 36px; padding: 6px 10px; font-size: 11px; }
 .management-portal :is(.portal-tabs, .finance-navigation) {
   display: flex;
   align-items: center;
@@ -195,7 +219,18 @@
   color: #913d53;
   font-size: 13px;
 }
-.management-portal .portal-alert button { margin-left: 6px; font-weight: 600; text-decoration: underline; }
+.management-portal .portal-alert button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; margin: 5px 0 0 6px; padding: 6px 10px; border: 1px solid #b89b5e; border-radius: 8px; background: #faf8f5; color: #4b1d52; font-weight: 600; text-decoration: none; cursor: pointer; }
+.management-portal .portal-alert button:hover:not(:disabled) { border-color: #795480; background: #eadced; text-decoration: none; }
+.management-portal .portal-alert button:focus-visible { outline: 2px solid #795480; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .portal-action-control,
+  .studio-text-button,
+  .studio-alert button,
+  .consultation-workspace .cc-text-button,
+  .consult-trial-intro summary,
+  .dashboard-theme .promo-admin-empty .promo-admin-small-button,
+  .management-portal .portal-alert button { min-height: 44px; }
+}
 .management-portal .report-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 .management-portal .report-header h2 { font-size: 24px; letter-spacing: -.4px; }
 .management-portal .report-actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -4,7 +4,7 @@
 @layer form-controls {
   :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
     a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
-      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book, .portal-action-control,
       .bg-gold, .bg-purple, .bg-error)) {
     --button-ink: #4b1d52;
     --button-paper: #faf8f5;
@@ -52,7 +52,7 @@
 
   :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
     a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
-      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book, .portal-action-control,
       .bg-gold, .bg-purple, .bg-error)):is(:hover, :focus-visible):not(:disabled):not([aria-disabled='true']) {
     color: var(--button-hover-ink) !important;
     background-color: var(--button-hover-paper) !important;
@@ -62,7 +62,7 @@
   /* Prevent nested utility-colored labels/icons from disappearing on a dark action. */
   :root :is(button, [role='button'], [role='tab'],
     a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
-      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book, .portal-action-control,
       .bg-gold, .bg-purple, .bg-error))
     :is(svg, .text-white, .text-primary, .text-secondary, .text-muted, .text-gold, .text-gold-light, .text-purple-glow) {
     color: inherit !important;
@@ -71,7 +71,7 @@
 
   :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
     a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
-      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book, .portal-action-control,
       .bg-gold, .bg-purple, .bg-error)):is(:disabled, [aria-disabled='true']) {
     color: #655b6b !important;
     background-color: #ece7ef !important;
@@ -82,7 +82,7 @@
 
   :root :is(button, [role='button'], [role='tab'], input[type='submit'], input[type='button'], input[type='reset'],
     a:where([class*='-button'], [class*='-primary'], .portal-button, .cc-secondary, .cc-send,
-      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book,
+      .salon-header-book, .salon-menu-cta, .salon-service-book, .salon-story-cta, .editorial-offer-book, .portal-action-control,
       .bg-gold, .bg-purple, .bg-error)):focus-visible {
     outline: 2px solid #795480 !important;
     outline-offset: 3px;

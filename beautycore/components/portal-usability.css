@@ -392,21 +392,9 @@
   gap: 5px;
 }
 .inventory-product-name {
-  min-height: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   white-space: normal;
-}
-.inventory-product-name:hover {
-  color: #f4ce7a;
-  text-decoration: underline;
 }
 .inventory-product-meta,
 .inventory-product-type {

@@ -435,9 +435,9 @@ export function CommissionReport({
   if (compact)
     return (
       <section className="portal-panel mb-6 p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-xl">Daily business totals</h2>
-          <a className="text-sm text-gold underline" href="/admin/finance">
+          <a className="portal-action-control" href="/admin/finance">
             Detailed financial report
           </a>
         </div>

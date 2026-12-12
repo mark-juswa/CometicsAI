@@ -714,7 +714,7 @@ export function InventoryWorkspace({
                           <div>
                             <button
                               type="button"
-                              className="inventory-product-name"
+                              className="inventory-product-name portal-action-control"
                               onClick={() =>
                                 setModal({ kind: "detail", item: i })
                               }

@@ -17,7 +17,7 @@ import {
   salonDay,
   validateLook,
 } from './core';
-import { BusinessStore, Settings, lookView } from './store';
+import { BusinessStore, Settings, clientAppointment, lookView } from './store';
 import { revenueWindow } from './revenue-periods';
 export type Dependencies = {
   actor: () => Promise<Actor | null>;
@@ -287,7 +287,7 @@ export function bookingApi(
     if (!identity) fail('Operation not found.', 404);
     const row = await deps.store.appointment(identity, actor);
     if (!row) fail('Appointment not found.', 404);
-    if (request.method === 'GET') return json({ appointment: row });
+    if (request.method === 'GET') return json({ appointment: actor.role === 'client' ? clientAppointment(row) : row });
     if (request.method === 'DELETE') {
       if (actor.role !== 'admin') fail('Admin access is required.', 403);
       if (['completed','no_show','in_progress'].includes(String(row.status))) fail('Service history cannot be deleted.', 409);
@@ -514,7 +514,7 @@ export function appointmentReview(request: Request, identity: string, deps: Depe
     if (result.outcome === 'conflict')
       fail('A review has already been submitted for this appointment.', 409);
     return json(
-      { appointment: await deps.store.appointment(identity, actor) },
+      { appointment: clientAppointment((await deps.store.appointment(identity, actor))!) },
       result.outcome === 'created' ? 201 : 200,
     );
   });
@@ -550,7 +550,7 @@ export function serviceLifecycle(request:Request,identity:string,deps:Dependenci
  return controlled(async()=>{
   const actor=await user(request,deps);id(identity);
   const appointment=await deps.store.appointment(identity,actor);if(!appointment)fail('Appointment not found.',404);
-  if(request.method==='GET')return json({appointment});
+  if(request.method==='GET')return json({appointment:actor.role==='client'?clientAppointment(appointment):appointment});
   if(request.method!=='POST')fail('Operation not found.',404);
   if(actor.role!=='stylist'&&actor.role!=='admin')fail('Assigned stylist or administrator access required.',403);
   const body=await boundedJson(request);

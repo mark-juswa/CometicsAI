@@ -63,6 +63,7 @@ export default function ClientAppointmentsPage() {
   const [to, setTo] = searchFilters.field("to");
   const [status, setStatus] = searchFilters.field("status");
   const [selected, setSelected] = useState<Row | null>(null);
+  const openedVisit = useRef("");
   const [cancelling, setCancelling] = useState<string | null>(null);
   const bookingTarget = useBookingTarget(rows, () => setFilter("all"));
 
@@ -76,6 +77,15 @@ export default function ClientAppointmentsPage() {
 
   useEffect(load, []);
   useAppointmentRefresh(load);
+  useEffect(() => {
+    const visitId = new URLSearchParams(window.location.search).get("visit");
+    if (!visitId || !/^[0-9a-f-]{36}$/i.test(visitId) || openedVisit.current === visitId) return;
+    const visit = rows.find((row) => row.id === visitId);
+    if (!visit) return;
+    openedVisit.current = visitId;
+    setFilter("past");
+    setSelected(visit);
+  }, [rows]);
 
   const cancel = async (id: string) => {
     if (!confirm("Cancel this appointment?")) return;
@@ -412,7 +422,7 @@ function AppointmentDetailsDialog({
           </section>
         )}
         <AppointmentLookPreview look={r.look} />
-        <AppointmentServiceRecord record={r} />
+        <AppointmentServiceRecord record={r} clientView />
         {r.status === "completed" && r.stylist && (
           <AppointmentReviewForm
             id={r.id}

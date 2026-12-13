@@ -39,6 +39,36 @@ const appointmentFields = `a.id,(SELECT service_id FROM appointment_services WHE
 const lookJoin = `CASE WHEN g.id IS NULL THEN NULL ELSE json_build_object('id',g.id,'styleType',g.style_type,'styleName',g.style_name,'styleId',g.style_id,'lookDetails',g.look_details,'imageUrl','/api/saved-looks/'||g.id||'/image') END AS look`;
 const serviceRecords = `coalesce((SELECT json_agg(json_build_object('productName',c.product_name,'unit',c.unit,'requestedQuantity',c.requested_quantity,'deductedQuantity',c.deducted_quantity,'netQuantity',c.deducted_quantity+coalesce((SELECT sum(CASE WHEN t.direction='out' THEN t.quantity ELSE -t.quantity END) FROM inventory_transactions t JOIN inventory_transaction_details d ON d.transaction_id=t.id WHERE d.appointment_id=c.appointment_id AND t.inventory_id=c.inventory_id AND d.kind='correction'),0),'shortage',greatest(c.shortage-coalesce((SELECT sum(CASE WHEN t.direction='out' THEN t.quantity ELSE -t.quantity END) FROM inventory_transactions t JOIN inventory_transaction_details d ON d.transaction_id=t.id WHERE d.appointment_id=c.appointment_id AND t.inventory_id=c.inventory_id AND d.kind='correction'),0),0),'equipment',c.equipment)) FROM inventory_service_consumption c WHERE c.appointment_id=a.id),'[]'::json) AS "inventoryConsumption",(SELECT json_build_object('rating',r.rating,'comment',r.comment,'createdAt',r.created_at) FROM appointment_reviews r WHERE r.appointment_id=a.id) AS review,
  coalesce((SELECT json_agg(json_build_object('inventoryId',p.inventory_id,'productName',p.product_name,'brand',p.brand,'quantity',p.quantity,'unit',p.unit,'unitCost',CASE WHEN $1='client' THEN NULL ELSE p.unit_cost END) ORDER BY p.created_at,p.id) FROM appointment_product_usage p WHERE p.appointment_id=a.id),'[]'::json) AS products`;
+export function clientAppointment(row: Record<string, unknown>): Record<string, unknown> {
+  const { activity, tracking, stylist, products, completedBy, stylistId, inventoryConsumption, ...visible } = row;
+  void completedBy;
+  void stylistId;
+  void inventoryConsumption;
+  return {
+    ...visible,
+    stylist: stylist && typeof stylist === 'object'
+      ? { name: (stylist as Record<string, unknown>).name }
+      : stylist,
+    products: Array.isArray(products)
+      ? products.map((product: Record<string, unknown>) => {
+          const { inventoryId, ...item } = product;
+          void inventoryId;
+          return item;
+        })
+      : products,
+    tracking: tracking && typeof tracking === 'object'
+      ? Object.fromEntries(Object.entries(tracking).filter(([key]) => key !== 'last_actor'))
+      : tracking,
+    activity: Array.isArray(activity)
+      ? activity.map((event: Record<string, unknown>) => ({
+          id: event.id,
+          action: event.action,
+          status: event.status,
+          happened_at: event.happened_at,
+        }))
+      : [],
+  };
+}
 const promotionFields = `p.id,p.title,p.description,p.discount_type AS "discountType",p.discount_value::float8 AS "discountValue",p.storewide,p.starts_at AS "startsAt",p.expires_at AS "expiresAt",p.active,(CASE WHEN p.expires_at<=now() THEN 'expired' WHEN NOT p.active THEN 'inactive' WHEN p.starts_at>now() THEN 'upcoming' ELSE 'active' END) AS status,coalesce(json_agg(json_build_object('id',s.id,'name',s.name,'serviceType',s.service_type,'groupId',s.group_id,'groupLabel',s.group_label,'price',s.price) ORDER BY s.group_label,s.name) FILTER(WHERE s.id IS NOT NULL),'[]'::json) AS "eligibleServices"`;
 export function createBusinessStore(query: Query) {
   const getLook = async (identity: string, owner: string) =>
@@ -120,18 +150,22 @@ export function createBusinessStore(query: Query) {
           [identity, actor.id, actor.role],
         )
       )[0],
-    appointments: async (actor: Actor, upcoming: boolean) =>
-      query(
+    appointments: async (actor: Actor, upcoming: boolean) => {
+      const rows = await query(
         `SELECT ${appointmentFields},json_build_object('id',c.id,'name',c.name,'email',c.email) AS client,CASE WHEN s.id IS NULL THEN NULL ELSE json_build_object('id',s.id,'name',s.name) END AS stylist,${lookJoin},${serviceRecords} FROM appointments a JOIN users c ON c.id=a.client_id LEFT JOIN users s ON s.id=a.stylist_id LEFT JOIN ai_generations g ON g.id=a.ai_generation_id WHERE ($1='admin' OR ($1='client' AND a.client_id=$2) OR ($1='stylist' AND a.stylist_id=$2)) AND (NOT $3::boolean OR a.status='in_progress' OR (a.status IN ('pending','confirmed') AND a.appointment_date >= (now() AT TIME ZONE 'UTC'))) ORDER BY a.appointment_date DESC,a.id`,
         [actor.role, actor.id, upcoming],
-      ),
-    appointment: async (identity: string, actor: Actor) =>
-      (
+      );
+      return actor.role === 'client' ? rows.map(clientAppointment) : rows;
+    },
+    appointment: async (identity: string, actor: Actor) => {
+      const row = (
         await query(
           `SELECT ${appointmentFields},${serviceRecords} FROM appointments a WHERE a.id=$3 AND ($1='admin' OR ($1='client' AND a.client_id=$2) OR ($1='stylist' AND a.stylist_id=$2))`,
           [actor.role, actor.id, identity],
         )
-      )[0],
+      )[0];
+      return row;
+    },
     serviceCatalog: async () => query('SELECT id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price,90 AS "durationMinutes" FROM salon_services WHERE active ORDER BY group_id,id'),
     updateServicePrice: async (identity: string, price: string) => (await query('UPDATE salon_services SET price=$2 WHERE id=$1 AND active RETURNING id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price',[identity,price]))[0],
     promotions: async (activeOnly = false) => query(`SELECT ${promotionFields} FROM salon_promotions p LEFT JOIN salon_promotion_services ps ON ps.promotion_id=p.id LEFT JOIN salon_services s ON s.active=true AND (p.storewide OR s.id=ps.service_id) WHERE (NOT $1::boolean OR (p.active AND p.starts_at<=now() AND p.expires_at>now())) GROUP BY p.id HAVING (NOT $1::boolean OR p.storewide OR count(s.id)>0) ORDER BY p.starts_at DESC,p.created_at DESC`, [activeOnly]),

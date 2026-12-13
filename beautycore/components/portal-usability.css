@@ -301,6 +301,45 @@
   gap: 20px;
   padding: 24px 26px;
 }
+.appointment-detail-body .client-appointment-record {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.client-appointment-record [aria-label="Service timing"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.client-appointment-record [aria-label="Service timing"] p,
+.client-appointment-record > p,
+.client-appointment-record > details,
+.client-appointment-record > div:has(> .font-semibold) {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--portal-line);
+  border-radius: 10px;
+  background: var(--portal-lavender);
+  color: var(--portal-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.client-appointment-record summary {
+  cursor: pointer;
+  color: var(--portal-plum);
+  font-weight: 600;
+}
+.client-appointment-record summary:focus-visible {
+  outline: 2px solid var(--portal-plum);
+  outline-offset: 3px;
+}
+.client-appointment-record :is(ol, ul) {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding-left: 20px;
+  list-style: disc;
+}
 .appointment-detail-grid,
 .earning-detail-grid {
   display: grid;

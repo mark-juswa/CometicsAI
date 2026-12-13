@@ -762,14 +762,14 @@ test('both home dashboards share the booked look; product completion enables a c
   actor = C;
   mount(ClientDashboard, {}, '', true);
   await screen.findByRole('heading', { name: 'Recently Completed' });
-  const details = screen.getByRole('button', { name: 'Visit details', expanded: false });
+  const [completedVisit] = await query('SELECT id FROM appointments');
+  const details = screen.getByRole('link', { name: 'Visit details' });
+  assert.equal(details.getAttribute('href'), '/client/appointments?visit=' + completedVisit.id);
   const rate = screen.getByRole('button', { name: 'Rate visit', expanded: false });
   assert.equal(screen.queryByRole('button', { name: 'Submit review' }), null);
-  fireEvent.click(details);
-  assert.ok(await screen.findByText(/Top coat.*Brand Demo/));
+  assert.equal(screen.queryByText(/Top coat.*Brand Demo/), null);
   assert.equal(screen.queryByText(/PHP 1.5 per ml/), null);
   fireEvent.click(rate);
-  assert.equal(details.getAttribute('aria-expanded'), 'false');
   const stars = screen.getByRole('group', { name: 'Rating' });
   const starRow = stars.querySelector('.review-rating-options');
   starRow.querySelectorAll('.review-rating-star').forEach((star, index) => {
@@ -785,7 +785,7 @@ test('both home dashboards share the booked look; product completion enables a c
   fireEvent.change(screen.getByLabelText('Review (optional)'), {
     target: { value: 'Loved the booked look' },
   });
-  fireEvent.click(details);
+  fireEvent.click(rate);
   assert.equal(rate.getAttribute('aria-expanded'), 'false');
   fireEvent.click(rate);
   assert.equal(screen.getByLabelText('Review (optional)').value, 'Loved the booked look');
@@ -795,9 +795,18 @@ test('both home dashboards share the booked look; product completion enables a c
   assert.ok(screen.getByRole('button', { name: 'Your review · 5/5', expanded: true }));
   assert.equal(screen.queryByRole('button', { name: 'Submit review' }), null);
   cleanup();
+  window.history.replaceState(null, '', details.getAttribute('href'));
+  const clientResponse = await (await transport('/api/appointments')).json();
+  const clientVisit = clientResponse.appointments.find((row) => row.id === completedVisit.id);
+  assert.ok(clientVisit.activity.length > 0);
+  assert.equal(JSON.stringify(clientVisit.activity).includes('actor_id'), false);
+  assert.equal(JSON.stringify(clientVisit).includes('completedBy'), false);
   mount(ClientAppointments);
-  fireEvent.click(screen.getByRole('button', { name: 'Past' }));
-  fireEvent.click(await screen.findByRole('button', { name: /Gel Manicure/ }));
+  const popup = await screen.findByRole('dialog', { name: 'Gel Manicure' });
+  assert.ok(popup);
+  assert.ok(await screen.findByText(/Top coat.*Brand Demo/));
+  assert.equal(popup.textContent.includes('Staff/account'), false);
+  assert.equal(popup.textContent.includes(S), false);
   assert.ok(await screen.findByAltText('Requested Nude Pink Gloss'));
   await screen.findByText('Loved the booked look');
   cleanup();

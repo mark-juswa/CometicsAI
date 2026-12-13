@@ -47,41 +47,12 @@
 .visit-actions [aria-expanded="true"] {
   box-shadow: inset 0 0 0 1px var(--portal-plum);
 }
-.visit-actions [aria-expanded="true"] .lucide-chevron-down {
-  transform: rotate(180deg);
-}
-.visit-details,
 .completed-visit .visit-review .service-workflow-form {
   margin: 16px 0 0;
   padding: 18px;
   border: 0;
   border-radius: 12px;
   background: var(--portal-lavender);
-}
-.visit-details > :first-child {
-  margin-top: 0;
-}
-.visit-details [aria-label="Service timing"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-  font-variant-numeric: tabular-nums;
-}
-.visit-details summary {
-  width: fit-content;
-  cursor: pointer;
-  padding-block: 10px;
-  color: var(--portal-plum);
-  font-weight: 600;
-}
-.visit-details summary:hover {
-  text-decoration: underline;
-}
-.visit-details :is(ol, ul) {
-  display: grid;
-  gap: 6px;
-  padding: 4px 0 10px 18px;
-  list-style: disc;
 }
 .visit-review .service-workflow-form {
   display: grid;
@@ -148,7 +119,6 @@
   .visit-review .service-workflow-form :is(select, textarea) {
     font-size: 16px;
   }
-  .visit-details,
   .completed-visit .visit-review .service-workflow-form {
     padding: 14px;
   }

@@ -1,7 +1,6 @@
 "use client";
 import { PortalWorkspace, PortalMetrics } from "@/components/portal-workspace";
 import {
-  AppointmentServiceRecord,
   AppointmentReviewForm,
   ReviewSummary,
 } from "@/components/appointment-service-record";
@@ -24,7 +23,6 @@ import {
   ArrowRight,
   Clock,
   CheckCircle2,
-  ChevronDown,
   Star,
   UserRound,
   Tag,
@@ -88,13 +86,9 @@ function CompletedVisit({
   visit: AppointmentRow;
   onSubmitted: () => void;
 }) {
-  const [panel, setPanel] = useState<"details" | "review" | null>(null);
-  const { review, ...record } = visit;
+  const [showReview, setShowReview] = useState(false);
+  const { review } = visit;
   const id = `visit-${visit.id}`;
-  const hasDetails = Boolean(
-    visit.look || visit.completedAt || visit.tracking || visit.activity?.length ||
-    visit.products?.length || visit.inventoryConsumption?.length,
-  );
 
   return (
     <section className="completed-visit" aria-labelledby={id}>
@@ -122,25 +116,17 @@ function CompletedVisit({
           </strong>
         </div>
         <div className="visit-actions">
-          {hasDetails && (
-            <button
-              type="button"
-              className="portal-button"
-              aria-expanded={panel === "details"}
-              aria-controls={`${id}-details`}
-              onClick={() => setPanel(panel === "details" ? null : "details")}
-            >
-              Visit details
-              <ChevronDown size={15} aria-hidden="true" />
-            </button>
-          )}
+          <Link className="portal-button" href={`/client/appointments?visit=${encodeURIComponent(visit.id)}`}>
+            Visit details
+            <ArrowRight size={15} aria-hidden="true" />
+          </Link>
           {(visit.stylist || review) && (
             <button
               type="button"
               className={review ? "portal-button" : "portal-button portal-primary"}
-              aria-expanded={panel === "review"}
+              aria-expanded={showReview}
               aria-controls={`${id}-review`}
-              onClick={() => setPanel(panel === "review" ? null : "review")}
+              onClick={() => setShowReview(!showReview)}
             >
               <Star size={15} fill={review ? "currentColor" : "none"} aria-hidden="true" />
               {review ? `Your review · ${review.rating}/5` : "Rate visit"}
@@ -148,14 +134,8 @@ function CompletedVisit({
           )}
         </div>
       </div>
-      {hasDetails && (
-        <div id={`${id}-details`} hidden={panel !== "details"} className="visit-details">
-          <AppointmentLookPreview look={visit.look} />
-          <AppointmentServiceRecord record={record} />
-        </div>
-      )}
       {(visit.stylist || review) && (
-        <div id={`${id}-review`} hidden={panel !== "review"} className="visit-review">
+        <div id={`${id}-review`} hidden={!showReview} className="visit-review">
           {review ? (
             <ReviewSummary review={review} />
           ) : (

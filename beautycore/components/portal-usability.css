@@ -466,46 +466,307 @@
   background: #d1a85a22;
 }
 .work-availability-panel {
-  position: relative;
   overflow: hidden;
-  background: #4b1d52;
-  box-shadow: 0 12px 32px #0904102c;
+  border: 1px solid #d9c8d9;
+  border-radius: 18px;
+  background: var(--portal-ivory, #faf8f5);
+  box-shadow: 0 10px 28px #35113b0b;
+  color: var(--portal-ink, #39263d);
 }
-.work-availability-panel > div:first-child {
-  align-items: flex-start;
-}
-.work-availability-panel fieldset > details > summary {
+.availability-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
-  list-style: none;
+  gap: 24px;
+  padding: 27px 30px 25px;
 }
-.work-availability-panel fieldset > details > summary::-webkit-details-marker {
+.availability-intro {
+  max-width: 630px;
+}
+.availability-eyebrow {
+  margin-bottom: 7px;
+  color: #966534;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.7px;
+  text-transform: uppercase;
+}
+.availability-intro h2 {
+  color: var(--portal-plum, #4b1d52);
+  font-size: 27px;
+  line-height: 1.15;
+}
+.availability-description {
+  margin-top: 8px;
+  color: #67586b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.availability-status {
+  display: grid;
+  gap: 5px;
+  min-width: 240px;
+  padding: 13px 16px;
+  border: 1px solid #e1d5e2;
+  border-radius: 13px;
+  background: #f4edf5;
+}
+.availability-status-label {
+  color: #6b5b70;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+.work-availability-panel .availability-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  color: var(--portal-plum, #4b1d52);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.availability-switch-track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #a394a7;
+  transition: background 0.2s ease;
+}
+.availability-switch-track span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px #28172b33;
+  transition: transform 0.2s ease;
+}
+.availability-switch[aria-checked="true"] .availability-switch-track {
+  background: #5c8667;
+}
+.availability-switch[aria-checked="true"] .availability-switch-track span {
+  transform: translateX(16px);
+}
+.availability-switch:hover:not(:disabled) .availability-switch-text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.availability-status-note {
+  color: #67586b;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.availability-week {
+  margin: 0 30px;
+  padding: 20px 0 24px;
+  border-top: 1px solid #e6dce6;
+}
+.availability-week-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.availability-week-heading h3 {
+  color: var(--portal-plum, #4b1d52);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.availability-week-heading p,
+.availability-week-heading > span {
+  color: #6b5b70;
+  font-size: 11px;
+}
+.availability-week-heading p { margin-top: 4px; }
+.availability-week-heading > span { white-space: nowrap; }
+.availability-week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 9px;
+}
+.availability-day {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  min-height: 69px;
+  padding: 11px 13px;
+  border: 1px solid #e2d6e2;
+  border-radius: 10px;
+  background: #f6f0f7;
+}
+.availability-day.is-off { background: #faf8f5; }
+.availability-day-name {
+  color: var(--portal-plum, #4b1d52);
+  font-size: 12px;
+  font-weight: 700;
+}
+.availability-day-time {
+  color: #66586a;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.availability-day.is-off .availability-day-name,
+.availability-day.is-off .availability-day-time { color: #817484; }
+.availability-editor {
+  min-width: 0;
+  margin: 0 30px 28px;
+  padding: 0;
+  border: 0;
+}
+.availability-editor > details {
+  overflow: hidden;
+  border: 1px solid #decddd;
+  border-radius: 12px;
+  background: #f4edf5;
+}
+.availability-editor > details > summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 70px;
+  padding: 12px 18px;
+  list-style: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.availability-editor > details > summary:hover { background: #eee3f0; }
+.availability-editor > details > summary::-webkit-details-marker {
   display: none;
 }
-.work-availability-panel fieldset > details > summary::after {
-  content: "＋";
-  color: #e4c577;
-  font-size: 18px;
+.availability-editor-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1px solid #dcc8d9;
+  border-radius: 10px;
+  background: #faf8f5;
+  color: var(--portal-plum, #4b1d52);
 }
-.work-availability-panel fieldset > details[open] > summary::after {
-  content: "−";
+.availability-editor-label { display: grid; gap: 4px; min-width: 0; }
+.availability-editor-label strong {
+  color: var(--portal-plum, #4b1d52);
+  font-size: 13px;
+  font-weight: 700;
 }
-.work-availability-panel fieldset > details[open] {
-  border-color: #b8904e66;
-  background: #180d26;
+.availability-editor-label small { color: #67586b; font-size: 11px; line-height: 1.25; }
+.availability-editor-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--portal-plum, #4b1d52);
+  transition: transform 0.2s ease;
+}
+.availability-editor > details[open] .availability-editor-chevron {
+  transform: rotate(180deg);
+}
+.availability-editor-content {
+  padding: 17px 18px 19px;
+  border-top: 1px solid #decddd;
+  background: #faf8f5;
+}
+.availability-editor-help {
+  margin-bottom: 14px;
+  color: #66586a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.availability-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.availability-hours-row {
+  display: grid;
+  grid-template-columns: minmax(85px, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e2d6e2;
+  border-radius: 9px;
+  background: #fffdfb;
+}
+.availability-hours-row.is-off { background: #f8f5f7; }
+.availability-hours-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--portal-plum, #4b1d52);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.availability-hours-row.is-off .availability-hours-day { color: #716575; }
+.availability-hours-off {
+  grid-column: span 2;
+  color: #716575;
+  font-size: 12px;
+}
+.availability-hours-time {
+  min-width: 0;
+  color: #66586a;
+  font-size: 11px;
+  font-weight: 600;
 }
 .work-availability-panel input[type="checkbox"] {
-  accent-color: #eab308;
-  width: 18px;
-  height: 18px;
+  flex: none;
+  accent-color: #4b1d52;
+  width: 17px;
+  height: 17px;
 }
 .work-availability-panel input[type="time"] {
-  margin-top: 5px;
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 4px;
+  padding: 4px 6px;
+  border: 1px solid #d8c5d7;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--portal-plum, #4b1d52);
+  font-size: 12px;
 }
-.work-availability-panel button[role="switch"] {
-  box-shadow: 0 0 0 4px #ffffff05;
+.availability-save { margin-top: 16px; }
+.work-availability-panel :is(summary, button, input):focus-visible {
+  outline: 2px solid var(--portal-plum, #4b1d52);
+  outline-offset: 3px;
+}
+.work-availability-panel > :is(p[role="status"], p[role="alert"]) {
+  margin: -10px 30px 24px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .availability-header { align-items: flex-start; }
+  .availability-week-grid { grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); }
+  .availability-hours-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+  .availability-header { flex-direction: column; padding: 22px 18px; gap: 18px; }
+  .availability-status { width: 100%; }
+  .availability-week { margin: 0 18px; padding: 18px 0; }
+  .availability-week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .availability-editor { margin: 0 18px 20px; }
+  .availability-editor > details > summary { padding: 11px 12px; }
+  .availability-editor-content { padding: 14px 12px; }
+  .work-availability-panel > :is(p[role="status"], p[role="alert"]) { margin: -4px 18px 20px; }
+}
+@media (max-width: 420px) {
+  .availability-hours-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .availability-hours-day { grid-column: 1 / -1; }
+  .availability-hours-off { grid-column: 1 / -1; }
 }
 .stylist-dashboard-workspace > .portal-hero {
   position: relative;
@@ -528,15 +789,32 @@
     0 0 0 48px #d1a85a05;
   pointer-events: none;
 }
-.stylist-dashboard-workspace > .portal-metrics .portal-metric {
+.dashboard-theme .stylist-dashboard-workspace > .portal-metrics .portal-metric {
   min-height: 145px;
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease;
+  border-color: #704776;
+  background: linear-gradient(135deg, #4b1d52, #3b1742);
+  box-shadow: 0 8px 20px #35113b12;
 }
-.stylist-dashboard-workspace > .portal-metrics .portal-metric:hover {
-  transform: translateY(-2px);
-  border-color: #b8904e66;
+.stylist-dashboard-workspace > .portal-metrics .portal-metric::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 2px;
+  background: linear-gradient(90deg, #d4bc8b, #d4bc8b00);
+}
+.stylist-dashboard-workspace > .portal-metrics .portal-metric-icon {
+  border-color: #e6d1a544;
+  background: #ffffff0d;
+  color: #e6d1a5;
+}
+.stylist-dashboard-workspace > .portal-metrics .portal-metric p {
+  font-size: 12px;
+  font-weight: 600;
+}
+.stylist-dashboard-workspace > .portal-metrics .portal-metric strong {
+  font-size: 34px;
 }
 .stylist-dashboard-workspace .grid > .rounded-sm {
   border-radius: 12px;
@@ -598,15 +876,5 @@
   .appointment-detail-grid,
   .earning-detail-grid {
     grid-template-columns: 1fr;
-  }
-  .work-availability-panel {
-    padding: 18px !important;
-  }
-  .work-availability-panel > div:first-child {
-    align-items: stretch;
-  }
-  .work-availability-panel button[role="switch"] {
-    justify-content: center;
-    width: 100%;
   }
 }

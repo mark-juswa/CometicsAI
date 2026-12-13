@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { CalendarClock, ChevronDown } from "lucide-react";
 import { businessRequest } from "@/lib/business/client";
 type Hours = { day: number; start: string; end: string };
 const days = [
@@ -11,6 +12,11 @@ const days = [
   "Friday",
   "Saturday",
 ];
+function displayTime(value: string) {
+  const [hour, minute] = value.split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return value;
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
 export function WorkAvailability() {
   const [hours, setHours] = useState<Hours[]>([]),
     [available, setAvailable] = useState(false),
@@ -19,6 +25,7 @@ export function WorkAvailability() {
     [message, setMessage] = useState(""),
     [error, setError] = useState("");
   const locked = useRef(false);
+  const scheduledDays = hours.length;
   useEffect(() => {
     let active = true;
     businessRequest("/api/stylist/availability")
@@ -64,140 +71,186 @@ export function WorkAvailability() {
   }
   return (
     <section
-      className="work-availability-panel mb-6 rounded-2xl border border-purple-light/20 bg-card p-5 sm:p-6"
+      className="work-availability-panel mb-6"
       aria-labelledby="work-availability-title"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="mb-2 text-[10px] uppercase tracking-[2px] text-gold">
-            Booking preferences
-          </p>
-          <h2 id="work-availability-title" className="font-serif text-2xl">
+      <div className="availability-header">
+        <div className="availability-intro">
+          <p className="availability-eyebrow">Booking preferences</p>
+          <h2 id="work-availability-title" className="font-serif">
             Work availability
           </h2>
-          <p className="mt-2 max-w-xl text-sm text-muted">
-            Working hours use Philippine time. Your schedule and existing
-            bookings are checked before a new booking is confirmed.
+          <p className="availability-description">
+            Set when you can take appointments. Existing bookings are always
+            kept on your schedule.
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={available}
-          disabled={!ready || busy}
-          onClick={() => void save(!available)}
-          className={`inline-flex min-h-11 items-center gap-3 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${available ? "border-success/40 bg-success/10 text-success" : "border-warning/40 bg-warning/10 text-warning"}`}
-        >
-          <span
-            className={`h-3 w-3 rounded-full ${available ? "bg-success" : "bg-warning"}`}
-          />
-          {busy ? "Saving…" : available ? "Available to Work" : "Not Available"}
-        </button>
+        <div className="availability-status">
+          <span className="availability-status-label">Booking status</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={available}
+            disabled={!ready || busy}
+            onClick={() => void save(!available)}
+            className="availability-switch"
+          >
+            <span className="availability-switch-text">
+              {!ready
+                ? "Loading availability…"
+                : busy
+                  ? "Saving…"
+                  : available
+                    ? "Available to work"
+                    : "Not available"}
+            </span>
+            <span className="availability-switch-track" aria-hidden="true">
+              <span />
+            </span>
+          </button>
+          <span className="availability-status-note">
+            {!ready
+              ? "Checking your booking status."
+              : available
+                ? "New bookings can be assigned to you."
+                : "New bookings are paused."}
+          </span>
+        </div>
       </div>
       {ready && (
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-purple-light/15 pt-4">
-          <span className="mr-2 text-xs text-muted">Your working week</span>
-          {days.map((name, day) => (
-            <span
-              key={day}
-              className={`rounded-lg border px-3 py-2 text-xs ${hours.some((entry) => entry.day === day) ? "border-gold/20 bg-gold/5 text-gold" : "border-purple-light/10 text-muted"}`}
-            >
-              {name.slice(0, 3)}
-              <span className="sr-only">
-                {hours.some((entry) => entry.day === day)
-                  ? " working day"
-                  : " day off"}
-              </span>
+        <div className="availability-week">
+          <div className="availability-week-heading">
+            <div>
+              <h3>Your working week</h3>
+              <p>Times shown in Philippine time</p>
+            </div>
+            <span>
+              {scheduledDays} {scheduledDays === 1 ? "day" : "days"} scheduled
             </span>
-          ))}
-        </div>
-      )}
-      <fieldset disabled={!ready || busy}>
-        <details className="mt-4 rounded-xl border border-purple-light/15 bg-deep/25 p-4">
-          <summary className="cursor-pointer text-sm text-gold">
-            Weekly working hours
-          </summary>
-          <p className="my-3 text-xs text-muted">
-            Enable each working day and set its hours. Set a schedule before
-            turning availability on.
-          </p>
-          <div className="grid gap-4 lg:grid-cols-2">
+          </div>
+          <div className="availability-week-grid">
             {days.map((name, day) => {
               const entry = hours.find((row) => row.day === day);
               return (
                 <div
                   key={day}
-                  className="grid grid-cols-2 items-center gap-3 rounded-xl border border-purple-light/15 bg-card p-4 sm:grid-cols-[minmax(100px,1fr)_1fr_1fr]"
+                  className={`availability-day ${entry ? "is-scheduled" : "is-off"}`}
                 >
-                  <label className="col-span-2 flex items-center gap-2 text-sm sm:col-span-1">
-                    <input
-                      type="checkbox"
-                      checked={!!entry}
-                      onChange={(e) =>
-                        setHours(
-                          e.target.checked
-                            ? [...hours, { day, start: "09:00", end: "17:00" }]
-                            : hours.filter((row) => row.day !== day),
-                        )
-                      }
-                    />
-                    {name}
-                  </label>
-                  {entry ? (
-                    <>
-                      <label className="text-xs text-muted">
-                        From
-                        <input
-                          aria-label={`${name} start`}
-                          type="time"
-                          required
-                          value={entry.start}
-                          onChange={(e) =>
-                            setHours(
-                              hours.map((row) =>
-                                row.day === day
-                                  ? { ...row, start: e.target.value }
-                                  : row,
-                              ),
-                            )
-                          }
-                        />
-                      </label>
-                      <label className="text-xs text-muted">
-                        Until
-                        <input
-                          aria-label={`${name} end`}
-                          type="time"
-                          required
-                          value={entry.end}
-                          onChange={(e) =>
-                            setHours(
-                              hours.map((row) =>
-                                row.day === day
-                                  ? { ...row, end: e.target.value }
-                                  : row,
-                              ),
-                            )
-                          }
-                        />
-                      </label>
-                    </>
-                  ) : (
-                    <span className="col-span-2 text-xs text-muted">
-                      Day off
-                    </span>
-                  )}
+                  <span className="availability-day-name">
+                    <span aria-hidden="true">{name.slice(0, 3)}</span>
+                    <span className="sr-only">{name}</span>
+                  </span>
+                  <span className="availability-day-time">
+                    {entry
+                      ? `${displayTime(entry.start)} – ${displayTime(entry.end)}`
+                      : "Day off"}
+                  </span>
                 </div>
               );
             })}
           </div>
-          <button
-            type="button"
-            className="studio-primary-button mt-4"
-            onClick={() => void save()}
-          >
-            Save working hours
-          </button>
+        </div>
+      )}
+      <fieldset className="availability-editor" disabled={!ready || busy}>
+        <details>
+          <summary>
+            <span className="availability-editor-icon" aria-hidden="true">
+              <CalendarClock size={20} />
+            </span>
+            <span className="availability-editor-label">
+              <strong>Weekly working hours</strong>
+              <small>Choose your days and set the time for each shift</small>
+            </span>
+            <ChevronDown
+              className="availability-editor-chevron"
+              size={18}
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="availability-editor-content">
+            <p className="availability-editor-help">
+              Enable each working day and set its hours. Set a schedule before
+              turning availability on.
+            </p>
+            <div className="availability-hours-grid">
+              {days.map((name, day) => {
+                const entry = hours.find((row) => row.day === day);
+                return (
+                  <div
+                    key={day}
+                    className={`availability-hours-row ${entry ? "is-scheduled" : "is-off"}`}
+                  >
+                    <label className="availability-hours-day">
+                      <input
+                        type="checkbox"
+                        checked={!!entry}
+                        onChange={(e) =>
+                          setHours(
+                            e.target.checked
+                              ? [
+                                  ...hours,
+                                  { day, start: "09:00", end: "17:00" },
+                                ]
+                              : hours.filter((row) => row.day !== day),
+                          )
+                        }
+                      />
+                      {name}
+                    </label>
+                    {entry ? (
+                      <>
+                        <label className="availability-hours-time">
+                          From
+                          <input
+                            aria-label={`${name} start`}
+                            type="time"
+                            required
+                            value={entry.start}
+                            onChange={(e) =>
+                              setHours(
+                                hours.map((row) =>
+                                  row.day === day
+                                    ? { ...row, start: e.target.value }
+                                    : row,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                        <label className="availability-hours-time">
+                          Until
+                          <input
+                            aria-label={`${name} end`}
+                            type="time"
+                            required
+                            value={entry.end}
+                            onChange={(e) =>
+                              setHours(
+                                hours.map((row) =>
+                                  row.day === day
+                                    ? { ...row, end: e.target.value }
+                                    : row,
+                                ),
+                              )
+                            }
+                          />
+                        </label>
+                      </>
+                    ) : (
+                      <span className="availability-hours-off">Day off</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="studio-primary-button availability-save"
+              onClick={() => void save()}
+            >
+              Save working hours
+            </button>
+          </div>
         </details>
       </fieldset>
       {!ready && !error && (

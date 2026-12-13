@@ -9,6 +9,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'http://localhost:3000',
   pretendToBeVisual: true,
 });
+
 for (const name of [
   'window',
   'document',
@@ -90,6 +91,7 @@ const { default: AdminStylists } = await import('../app/admin/stylists/page.tsx'
 const { RevenueOverview } = await import('../components/revenue-report.tsx');
 const { default: PublicServices } = await import('../app/(public)/services/page.tsx');
 const { default: AdminFinance } = await import('../app/admin/finance/page.tsx');
+const { default: PricingPromotionsPage } = await import('../app/admin/pricing-promotions/page.tsx');
 const { default: StylistClients } = await import('../app/stylist/clients/page.tsx');
 const { WorkAvailability } = await import('../components/work-availability.tsx');
 const { ReferenceImagePicker } = await import('../components/reference-image-picker.tsx');
@@ -344,6 +346,56 @@ test.after(async () => {
   await db.close();
   dom.window.close();
 });
+
+test('promotion editor opens as a three-step dialog and preserves create and edit flows', async () => {
+ const previousFetch=globalThis.fetch;
+ let offers=[];
+ let saved;
+ globalThis.fetch=async (input,init={})=>{
+   if(String(input)==='/api/admin/promotions'){
+     if(init.method==='POST'){
+       saved=JSON.parse(init.body);
+       offers=[{...saved,id:'offer-1',status:'active',eligibleServices:[]}];
+       return Response.json({promotion:offers[0]}, {status:201});
+     }
+     return Response.json({promotions:offers});
+   }
+   return previousFetch(input,init);
+ };
+ try {
+   actor=A;
+   mount(PricingPromotionsPage);
+   await screen.findByText(/No saved offers yet/);
+   fireEvent.click(screen.getAllByRole('button',{name:'Create an offer'})[0]);
+   const dialog=screen.getByRole('dialog',{name:'Create an offer'});
+   assert.ok(dialog.hasAttribute('open'));
+   fireEvent.change(within(dialog).getByRole('textbox',{name:'Promo title'}),{target:{value:'Winter Glow'}});
+   fireEvent.change(within(dialog).getByRole('spinbutton',{name:'Discount amount'}),{target:{value:'15'}});
+   fireEvent.click(within(dialog).getByRole('button',{name:'Next'}));
+   assert.ok(within(dialog).getByRole('region',{name:'Where it applies'}));
+   assert.equal(document.activeElement,within(dialog).getByRole('checkbox',{name:/Storewide offer/}));
+   fireEvent.click(within(dialog).getByRole('button',{name:'Back'}));
+   assert.equal(within(dialog).getByRole('textbox',{name:'Promo title'}).value,'Winter Glow');
+   fireEvent.click(within(dialog).getByRole('button',{name:'Next'}));
+   fireEvent.click(within(dialog).getByRole('button',{name:'Next'}));
+   assert.ok(within(dialog).getByRole('alert').textContent.includes('Select at least one treatment'));
+   fireEvent.click(within(dialog).getByRole('checkbox',{name:/Storewide offer/}));
+   fireEvent.click(within(dialog).getByRole('button',{name:'Next'}));
+   assert.ok(within(dialog).getByRole('region',{name:'Schedule and status'}));
+   assert.equal(document.activeElement,within(dialog).getByLabelText('Starts on'));
+   fireEvent.click(within(dialog).getByRole('button',{name:'Create offer'}));
+   await screen.findByText('Winter Glow');
+   assert.equal(saved.title,'Winter Glow');
+   assert.equal(saved.storewide,true);
+   await waitFor(()=>assert.equal(dialog.hasAttribute('open'),false));
+   fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+   const editDialog=screen.getByRole('dialog',{name:'Edit an offer'});
+   assert.equal(within(editDialog).getByRole('textbox',{name:'Promo title'}).value,'Winter Glow');
+   fireEvent.click(within(editDialog).getByRole('button',{name:'Close offer editor'}));
+   await waitFor(()=>assert.equal(editDialog.hasAttribute('open'),false));
+ } finally { globalThis.fetch=previousFetch; }
+});
+
 test('login displays a useful service error when the server returns a 404 HTML page',async()=>{
  actor=null;
  globalThis.fetch=async(input,init)=>String(input)==='/api/auth/login'?new Response('<!DOCTYPE html><html>Not found</html>',{status:404,headers:{'Content-Type':'text/html'}}):transport(input,init);

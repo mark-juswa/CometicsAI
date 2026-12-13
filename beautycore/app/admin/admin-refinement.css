@@ -376,7 +376,7 @@
   border-radius: 12px;
   background: #eee4f1;
 }
-.dashboard-theme.management-portal .promo-admin-section-nav a {
+.dashboard-theme.management-portal .promo-admin-section-nav :is(a, button) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -392,7 +392,9 @@
   text-align: center;
   text-decoration: none;
 }
-.dashboard-theme.management-portal .promo-admin-section-nav a:hover {
+.dashboard-theme.management-portal
+  .promo-admin-section-nav
+  :is(a, button):hover {
   border-color: var(--portal-champagne);
   background: #f8f3f8;
 }
@@ -446,6 +448,181 @@
 }
 .dashboard-theme.management-portal .promo-admin-table tbody tr:hover {
   background: #f8f3f8;
+}
+
+/* Offer editor keeps one focused task on screen at a time. */
+.dashboard-theme.management-portal .promo-offer-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #d9c8d9;
+  border-radius: 18px;
+  background: var(--portal-ivory);
+  color: var(--portal-plum);
+  box-shadow: 0 24px 70px #250f2c45;
+}
+.dashboard-theme.management-portal .promo-offer-dialog::backdrop {
+  background: #210e29a8;
+  backdrop-filter: blur(3px);
+}
+.dashboard-theme.management-portal .promo-offer-dialog-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.dashboard-theme.management-portal .promo-offer-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 23px 25px 19px;
+  border-bottom: 1px solid #e5d9e6;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-header > div {
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-header h2 {
+  margin: 5px 0;
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(23px, 3vw, 29px);
+  line-height: 1.15;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-header p:last-child {
+  margin: 0;
+  color: #67586b;
+  font-size: 12px;
+}
+.dashboard-theme.management-portal .promo-offer-close {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #dfd1e0;
+  border-radius: 50%;
+  background: #fffdfb;
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal .promo-offer-close:hover {
+  background: #eee4f1;
+}
+.dashboard-theme.management-portal .promo-offer-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 16px 25px;
+  border-bottom: 1px solid #e5d9e6;
+  list-style: none;
+}
+.dashboard-theme.management-portal .promo-offer-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  color: #6c5b70;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.dashboard-theme.management-portal
+  .promo-offer-steps
+  li:not(:last-child)::after {
+  position: absolute;
+  top: 13px;
+  left: calc(50% + 18px);
+  width: calc(100% - 27px);
+  height: 2px;
+  background: #d8c5dd;
+  content: "";
+}
+.dashboard-theme.management-portal .promo-offer-steps li.complete::after {
+  background: var(--portal-plum);
+}
+.dashboard-theme.management-portal .promo-offer-step-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 1px solid #d8c5dd;
+  border-radius: 50%;
+  background: #f3ebf6;
+  color: var(--portal-plum);
+  font-size: 12px;
+}
+.dashboard-theme.management-portal .promo-offer-steps li.current {
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal
+  .promo-offer-steps
+  li.current
+  .promo-offer-step-number,
+.dashboard-theme.management-portal
+  .promo-offer-steps
+  li.complete
+  .promo-offer-step-number {
+  border-color: var(--portal-plum);
+  background: var(--portal-plum);
+  color: var(--portal-ivory);
+}
+.dashboard-theme.management-portal .promo-offer-dialog .promo-admin-form {
+  min-height: 0;
+  gap: 0;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-body {
+  display: grid;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 22px 25px 25px;
+}
+.dashboard-theme.management-portal
+  .promo-offer-dialog
+  .promo-admin-form-section {
+  border-top: 0;
+  padding-top: 0;
+}
+.dashboard-theme.management-portal
+  .promo-offer-dialog
+  .promo-admin-form-grid
+  input,
+.dashboard-theme.management-portal
+  .promo-offer-dialog
+  .promo-admin-form-grid
+  select,
+.dashboard-theme.management-portal
+  .promo-offer-dialog
+  .promo-admin-form-grid
+  textarea {
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 25px;
+  border-top: 1px solid #e5d9e6;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-footer > span {
+  color: #67586b;
+  font-size: 11px;
+  font-weight: 600;
+}
+.dashboard-theme.management-portal .promo-offer-dialog-footer button {
+  min-width: 86px;
+  min-height: 40px;
 }
 
 /* Team directory: filters first, then scannable people cards. */
@@ -636,8 +813,31 @@
   .dashboard-theme.management-portal .promo-admin-card .promo-admin-filters {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dashboard-theme.management-portal .promo-admin-section-nav a {
+  .dashboard-theme.management-portal .promo-admin-section-nav :is(a, button) {
     justify-content: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .dashboard-theme.management-portal .promo-offer-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .dashboard-theme.management-portal .promo-offer-dialog-card {
+    max-height: calc(100dvh - 16px);
+  }
+  .dashboard-theme.management-portal .promo-offer-dialog-header,
+  .dashboard-theme.management-portal .promo-offer-dialog-body,
+  .dashboard-theme.management-portal .promo-offer-dialog-footer {
+    padding-right: 17px;
+    padding-left: 17px;
+  }
+  .dashboard-theme.management-portal .promo-offer-steps {
+    gap: 5px;
+    padding: 12px 17px;
+  }
+  .dashboard-theme.management-portal .promo-offer-steps li {
+    gap: 5px;
+    font-size: 10px;
   }
 }
 @media (max-width: 520px) {

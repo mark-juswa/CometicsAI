@@ -33,7 +33,6 @@ import {
   formatPeso,
 } from "@/components/ui";
 import { salonDay } from "@/lib/business/dates";
-import { CommissionReport } from "@/components/commission-report";
 import type { AppointmentStatus } from "@/db/schema";
 
 interface Row extends ServiceRecord {
@@ -281,8 +280,6 @@ export default function StylistDashboard() {
           )}
         </Card>
       </div>
-
-      <div className="mt-6"><CommissionReport scope="stylist" /></div>
     </PortalWorkspace>
   );
 }

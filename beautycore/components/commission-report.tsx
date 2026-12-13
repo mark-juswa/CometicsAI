@@ -477,7 +477,9 @@ export function CommissionReport({
     >
       <div className="flex flex-wrap items-start justify-between gap-3 admin-ui-report-header">
         <div>
-          <p className="portal-eyebrow">Daily view</p>
+          <p className="portal-eyebrow">
+            {scope === "stylist" ? "Earnings overview" : "Daily view"}
+          </p>
           <h2 className="font-serif text-2xl">{title}</h2>
           <p className="portal-help">
             Aesthetician earnings are 30% of each completed service's final

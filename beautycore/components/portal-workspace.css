@@ -56,9 +56,9 @@
 }
 .visit-review .service-workflow-form {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 6px 16px;
+  gap: 10px;
 }
 .visit-review .service-workflow-form :is(h3, p) {
   grid-column: 1 / -1;
@@ -68,7 +68,7 @@
   color: var(--portal-plum);
 }
 .visit-review .service-workflow-form > label {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--portal-plum);
   font-size: 13px;
   font-weight: 600;
@@ -82,17 +82,10 @@
   font-weight: 400;
 }
 .visit-review .service-workflow-form textarea {
+  min-height: 100px;
   resize: vertical;
 }
-@container (min-width: 651px) {
-  .visit-review .service-workflow-form > label:last-of-type {
-    grid-column: 2;
-    grid-row: 3 / 5;
-  }
-  .visit-review .service-workflow-form textarea {
-    min-height: 94px;
-  }
-}
+.visit-review .service-workflow-form > button { justify-self: start; }
 .visit-review [role="alert"] {
   color: var(--color-error);
 }
@@ -112,10 +105,6 @@
   }
 }
 @container (max-width: 650px) {
-  .visit-review .service-workflow-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .visit-review .service-workflow-form button { margin-top: 8px; }
   .visit-review .service-workflow-form :is(select, textarea) {
     font-size: 16px;
   }

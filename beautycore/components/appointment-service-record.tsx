@@ -110,40 +110,43 @@ export function AppointmentReviewForm({
       </p>
       <fieldset className="review-rating" disabled={busy}>
         <legend>Rating</legend>
-        <div
-          className="review-rating-options"
-          onPointerDown={(event) => {
-            dragging.current = event.pointerId;
-            event.currentTarget.setPointerCapture?.(event.pointerId);
-            ratingAt(event);
-          }}
-          onPointerMove={(event) => {
-            if (dragging.current === event.pointerId) ratingAt(event);
-          }}
-          onPointerUp={(event) => {
-            if (dragging.current === event.pointerId) ratingAt(event);
-            dragging.current = null;
-          }}
-          onPointerCancel={() => { dragging.current = null; }}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="review-rating-star">
-              <input
-                type="radio"
-                name={`rating-${id}`}
-                value={n}
-                required
-                checked={rating === String(n)}
-                onChange={() => setRating(String(n))}
-                aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`}
-              />
-              <Star size={28} fill={n <= Number(rating) ? 'currentColor' : 'none'} aria-hidden="true" />
-            </label>
-          ))}
+        <div className="review-rating-control">
+          <div
+            className="review-rating-options"
+            onPointerDown={(event) => {
+              dragging.current = event.pointerId;
+              event.currentTarget.setPointerCapture?.(event.pointerId);
+              ratingAt(event);
+            }}
+            onPointerMove={(event) => {
+              if (dragging.current === event.pointerId) ratingAt(event);
+            }}
+            onPointerUp={(event) => {
+              if (dragging.current === event.pointerId) ratingAt(event);
+              dragging.current = null;
+            }}
+            onPointerCancel={() => { dragging.current = null; }}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className="review-rating-star">
+                <input
+                  type="radio"
+                  name={`rating-${id}`}
+                  value={n}
+                  required
+                  checked={rating === String(n)}
+                  onChange={() => setRating(String(n))}
+                  aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`}
+                />
+                <Star size={30} fill={n <= Number(rating) ? 'currentColor' : 'none'} aria-hidden="true" />
+              </label>
+            ))}
+          </div>
+          <span className="review-rating-value" aria-live="polite">
+            {rating ? `${rating} out of 5 stars` : 'Choose a rating'}
+          </span>
         </div>
-        <span className="review-rating-value" aria-live="polite">
-          {rating ? `${rating} out of 5 stars` : 'Choose a rating'}
-        </span>
+        <span className="review-rating-help">Tap a star or drag across to choose.</span>
       </fieldset>
       <label>
         Review (optional)

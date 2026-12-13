@@ -1,5 +1,7 @@
 # Current state
 
+13 December 2026 client review rating layout. DONE locally. The five-star control has a dedicated full-width panel, fixed-size star targets and a visible selected-rating label. Review text and submit action sit below it. VERIFIED BeautyCore typecheck and local Chrome previews at desktop width and in a 390px phone frame. Review submission logic is unchanged. Live Render display NEEDS VERIFICATION after manual deployment.
+
 13 December 2026 client appointment details. DONE locally. The dashboard Visit details link opens the matching full appointment dialog on the client appointments page. Client appointment responses omit staff activity actor IDs, internal explanations, completed-by data, inventory IDs and stock corrections. The dialog displays appointment activity without staff/account identifiers and presents timing and activity in separate cards. VERIFIED BeautyCore typecheck and the targeted dashboard-to-dialog and review flow test. Live Render display NEEDS VERIFICATION after manual deployment.
 
 13 December 2026 full service menu row fill. DONE locally. Treatment cards in each menu category now grow to fill incomplete rows while preserving four across on wide desktops. VERIFIED by a local Chrome preview at 1916px. Responsive sizing uses a 265px card minimum. Live Render display NEEDS VERIFICATION after manual deployment.

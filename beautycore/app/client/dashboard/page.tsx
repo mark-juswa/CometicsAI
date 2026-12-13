@@ -3,6 +3,7 @@ import { PortalWorkspace, PortalMetrics } from "@/components/portal-workspace";
 import {
   AppointmentServiceRecord,
   AppointmentReviewForm,
+  ReviewSummary,
 } from "@/components/appointment-service-record";
 import type { ServiceRecord } from "@/lib/business/workflow-types";
 import { businessRequest } from "@/lib/business/client";
@@ -23,6 +24,9 @@ import {
   ArrowRight,
   Clock,
   CheckCircle2,
+  ChevronDown,
+  Star,
+  UserRound,
   Tag,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -76,6 +80,92 @@ const quickActions = [
     body: "Your private conversations, reference photos, and results",
   },
 ];
+
+function CompletedVisit({
+  visit,
+  onSubmitted,
+}: {
+  visit: AppointmentRow;
+  onSubmitted: () => void;
+}) {
+  const [panel, setPanel] = useState<"details" | "review" | null>(null);
+  const { review, ...record } = visit;
+  const id = `visit-${visit.id}`;
+  const hasDetails = Boolean(
+    visit.look || visit.completedAt || visit.tracking || visit.activity?.length ||
+    visit.products?.length || visit.inventoryConsumption?.length,
+  );
+
+  return (
+    <section className="completed-visit" aria-labelledby={id}>
+      <div className="visit-summary">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h3 id={id} className="text-lg">{visit.serviceName}</h3>
+            <StatusBadge status={visit.status} />
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-secondary">
+            <span className="flex items-center gap-2">
+              <CalendarDays size={15} className="shrink-0 text-gold" aria-hidden="true" />
+              {formatDate(visit.appointmentDate)} at {formatTime(visit.appointmentDate)}
+            </span>
+            <span className="flex items-center gap-2">
+              <UserRound size={15} className="shrink-0 text-gold" aria-hidden="true" />
+              {visit.stylist?.name ?? "Unassigned aesthetician"}
+            </span>
+          </div>
+        </div>
+        <div className="visit-amount">
+          <span className="text-xs text-muted">Recorded amount</span>
+          <strong className="text-base font-semibold text-primary tabular-nums">
+            {visit.totalPrice === null ? "Price to be confirmed" : formatPeso(visit.totalPrice)}
+          </strong>
+        </div>
+        <div className="visit-actions">
+          {hasDetails && (
+            <button
+              type="button"
+              className="portal-button"
+              aria-expanded={panel === "details"}
+              aria-controls={`${id}-details`}
+              onClick={() => setPanel(panel === "details" ? null : "details")}
+            >
+              Visit details
+              <ChevronDown size={15} aria-hidden="true" />
+            </button>
+          )}
+          {(visit.stylist || review) && (
+            <button
+              type="button"
+              className={review ? "portal-button" : "portal-button portal-primary"}
+              aria-expanded={panel === "review"}
+              aria-controls={`${id}-review`}
+              onClick={() => setPanel(panel === "review" ? null : "review")}
+            >
+              <Star size={15} fill={review ? "currentColor" : "none"} aria-hidden="true" />
+              {review ? `Your review · ${review.rating}/5` : "Rate visit"}
+            </button>
+          )}
+        </div>
+      </div>
+      {hasDetails && (
+        <div id={`${id}-details`} hidden={panel !== "details"} className="visit-details">
+          <AppointmentLookPreview look={visit.look} />
+          <AppointmentServiceRecord record={record} />
+        </div>
+      )}
+      {(visit.stylist || review) && (
+        <div id={`${id}-review`} hidden={panel !== "review"} className="visit-review">
+          {review ? (
+            <ReviewSummary review={review} />
+          ) : (
+            <AppointmentReviewForm id={visit.id} onSubmitted={onSubmitted} />
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function ClientDashboard() {
   const { user } = useAuth();
@@ -231,38 +321,16 @@ export default function ClientDashboard() {
       </div>
 
       {!loading && completed.length > 0 && (
-        <Card className="mb-6">
-          <h2 className="mb-4 font-serif text-xl text-white">
-            Recently Completed
-          </h2>
-          <Link href="/client/appointments" className="text-gold">
-            All appointments and reviews
-          </Link>
-          {completed.map((a) => (
-            <section
-              key={a.id}
-              className="my-4 border-t border-purple-light/20 pt-3"
-            >
-              <h3>{a.serviceName}</h3>
-              <StatusBadge status={a.status} />
-              <p>
-                {formatDate(a.appointmentDate)} at{" "}
-                {formatTime(a.appointmentDate)} ·{" "}
-                {a.stylist?.name ?? "Unassigned aesthetician"} · Recorded amount:{" "}
-                {a.totalPrice === null
-                  ? "Price to be confirmed"
-                  : formatPeso(a.totalPrice)}
-              </p>
-              <AppointmentLookPreview look={a.look} />
-              <AppointmentServiceRecord record={a} />
-              {a.stylist && (
-                <AppointmentReviewForm
-                  id={a.id}
-                  review={a.review}
-                  onSubmitted={load}
-                />
-              )}
-            </section>
+        <Card className="recent-visits mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+            <h2 className="font-serif text-xl">Recently Completed</h2>
+            <Link href="/client/appointments" className="portal-button">
+              All appointments and reviews
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          {completed.map((visit) => (
+            <CompletedVisit key={visit.id} visit={visit} onSubmitted={load} />
           ))}
         </Card>
       )}

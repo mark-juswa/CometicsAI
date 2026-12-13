@@ -1,5 +1,7 @@
 # Current state
 
+12 December 2026 public treatment menu and client dashboard. DONE locally. The full menu at `/services` uses a responsive grid separate from the featured homepage categories. Recently Completed shows compact summaries with expandable visit records and reviews. VERIFIED in local Chrome previews with sample data. The menu showed 4, 3, 2 and 1 cards per row at 1916, 1024, 768 and 390px respectively. Dashboard actions and forms were checked at desktop and phone widths. TypeScript and three targeted business UI tests passed, covering service navigation, catalog entries and the review flow including draft retention.
+
 12 December 2026 homepage service cards. DONE locally. The four featured services use one row on desktop, two columns through 1000px and one through 559px. Each card links to its existing service category with one keyboard stop. VERIFIED BeautyCore typecheck. Browser rendering NEEDS VERIFICATION.
 
 12 December 2026 action controls. DONE locally. Finance, inventory, booking, promotions, studio and consultation actions now use bordered controls with hover and keyboard focus. The finance header wraps on narrow screens. The original labels, handlers and destinations are preserved. VERIFIED BeautyCore Webpack build before the final inventory, consultation and mobile CSS adjustments. The separate frontend lacked a local Next installation. Mobile CSS was reviewed in source. Browser rendering NEEDS VERIFICATION because Edge closed at startup.

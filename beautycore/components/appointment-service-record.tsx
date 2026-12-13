@@ -34,7 +34,7 @@ export function AppointmentServiceRecord({ record }: { record: ServiceRecord }) 
     </div>
   );
 }
-function ReviewSummary({ review }: { review: AppointmentReview }) {
+export function ReviewSummary({ review }: { review: AppointmentReview }) {
   return (
     <div aria-label="Submitted review" className="my-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-3 text-[#4B1D52]">
       <p className="font-medium">Client rating: {review.rating}/5</p>

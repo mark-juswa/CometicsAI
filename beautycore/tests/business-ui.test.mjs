@@ -702,7 +702,12 @@ test('consultation books selected look B while look A is displayed, with one sav
   assert.equal(calls.filter((c) => c.path === '/api/saved-looks' && c.method === 'POST').length, 1);
 });
 
-test('both home dashboards share the booked look; product completion enables a client review and accurate admin performance', async () => {
+test('both home dashboards share the booked look; product completion enables a client review and accurate admin performance', async (t) => {
+  lifecycleClock(t);
+  // The stylist dashboard also uses the Date constructor to group today's visits.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const scheduled = new Date(Date.now() + 60000).toISOString();
+  const serviceDay = scheduled.slice(0, 10);
   const saved = await transport('/api/saved-looks', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -721,7 +726,7 @@ test('both home dashboards share the booked look; product completion enables a c
     body: JSON.stringify({
       serviceName: 'Gel Manicure',
       serviceType: 'nail',
-      appointmentDate: '2030-10-17T02:00:00Z',
+      appointmentDate: scheduled,
       stylistId: S,
       lookId,
     }),
@@ -732,11 +737,13 @@ test('both home dashboards share the booked look; product completion enables a c
   cleanup();
   actor = S;
   mount(StylistDashboard, {}, '', true);
-  assert.ok(await screen.findByAltText('Requested Nude Pink Gloss'));
+  assert.ok((await screen.findAllByAltText('Requested Nude Pink Gloss')).length > 0);
   assert.match(document.body.textContent, /Client One/);
   cleanup();
   mount(StylistPage);
   fireEvent.click(await screen.findByLabelText('View visit: Gel Manicure, Client One'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Start Service' }));
+  await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Mark as Completed' }).disabled, false));
   fireEvent.click(await screen.findByRole('button', { name: 'Mark as Completed' }));
   await waitFor(()=>assert.equal(screen.getByRole('button', {name:'Add product used'}).disabled,false));
   fireEvent.click(screen.getByRole('button', { name: 'Add product used' }));
@@ -755,14 +762,25 @@ test('both home dashboards share the booked look; product completion enables a c
   actor = C;
   mount(ClientDashboard, {}, '', true);
   await screen.findByRole('heading', { name: 'Recently Completed' });
+  const details = screen.getByRole('button', { name: 'Visit details', expanded: false });
+  const rate = screen.getByRole('button', { name: 'Rate visit', expanded: false });
+  assert.equal(screen.queryByRole('button', { name: 'Submit review' }), null);
+  fireEvent.click(details);
   assert.ok(await screen.findByText(/Top coat.*Brand Demo/));
   assert.equal(screen.queryByText(/PHP 1.5 per ml/), null);
+  fireEvent.click(rate);
+  assert.equal(details.getAttribute('aria-expanded'), 'false');
   fireEvent.change(screen.getByLabelText('Rating'), { target: { value: '5' } });
   fireEvent.change(screen.getByLabelText('Review (optional)'), {
     target: { value: 'Loved the booked look' },
   });
+  fireEvent.click(details);
+  assert.equal(rate.getAttribute('aria-expanded'), 'false');
+  fireEvent.click(rate);
+  assert.equal(screen.getByLabelText('Review (optional)').value, 'Loved the booked look');
   fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
   await screen.findByText('Client rating: 5/5');
+  assert.ok(screen.getByRole('button', { name: 'Your review · 5/5', expanded: true }));
   assert.equal(screen.queryByRole('button', { name: 'Submit review' }), null);
   cleanup();
   mount(ClientAppointments);
@@ -773,10 +791,11 @@ test('both home dashboards share the booked look; product completion enables a c
   cleanup();
   actor = A;
   mount(StylistPerformance);
-  fireEvent.change(screen.getByLabelText('Performance from'), { target: { value: '2030-10-17' } });
+  fireEvent.change(screen.getByLabelText('Performance from'), { target: { value: serviceDay } });
   fireEvent.change(screen.getByLabelText('Performance through'), {
-    target: { value: '2030-10-17' },
+    target: { value: serviceDay },
   });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
   const row = (await screen.findByText('Stylist One', { selector: 'td' })).closest('tr');
   await waitFor(() => assert.match(row.textContent, /5.00 \/ 5/));
   assert.match(row.textContent, /₱350/);

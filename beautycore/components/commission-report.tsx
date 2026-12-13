@@ -199,6 +199,26 @@ export function CommissionReport({
       setError(e instanceof Error ? e.message : "Choose a valid date range.");
     }
   }
+  function resetStylistFilters() {
+    const currentDay = salonDay();
+    setPeriod("month");
+    setReference(currentDay);
+    setCustomFrom(currentDay);
+    setCustomTo(currentDay);
+    setServiceType("");
+    setPaymentStatus("");
+    setApplied({
+      from: revenueWindow("month", currentDay).from,
+      to: currentDay,
+      stylistId: "",
+      serviceType: "",
+      paymentStatus: "",
+    });
+    setError("");
+    setLoading(true);
+    setReport(null);
+    setRevision((value) => value + 1);
+  }
   const s = report?.summary;
   const keys = financial
     ? Object.keys(metricNames)
@@ -642,13 +662,24 @@ export function CommissionReport({
             </select>
           </label>
         )}
-        <button
-          className="studio-primary-button"
-          type="button"
-          onClick={generate}
-        >
-          Generate report
-        </button>
+        {scope === "stylist" ? (
+          <div className="earnings-filter-actions">
+            <button type="button" onClick={generate}>
+              Apply filters
+            </button>
+            <button type="button" onClick={resetStylistFilters}>
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <button
+            className="studio-primary-button"
+            type="button"
+            onClick={generate}
+          >
+            Generate report
+          </button>
+        )}
         <p
           className="portal-help basis-full admin-ui-date-coverage"
           aria-live="polite"
@@ -656,7 +687,7 @@ export function CommissionReport({
           {scope === "stylist" ? (
             <>
               Selected period: {selectedCoverage || "Choose a valid date range"}
-              . Generate report to apply your filters.
+              . Apply filters to update the report.
             </>
           ) : (
             <>

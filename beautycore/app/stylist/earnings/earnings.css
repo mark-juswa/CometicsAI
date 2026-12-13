@@ -111,6 +111,30 @@
   align-self: end;
   white-space: nowrap;
 }
+.stylist-earnings-workspace .earnings-filter-actions {
+  display: flex;
+  align-self: end;
+  gap: 8px;
+}
+.stylist-earnings-workspace .earnings-filter-actions button {
+  min-height: 43px;
+  padding: 8px 14px;
+  border: 1px solid var(--portal-champagne);
+  border-radius: 8px;
+  background: var(--portal-ivory);
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.stylist-earnings-workspace .earnings-filter-actions button:hover {
+  border-color: var(--portal-plum);
+  background: #eee4f1;
+}
 .stylist-earnings-workspace .earnings-current-report {
   display: flex;
   flex-wrap: wrap;
@@ -274,6 +298,9 @@
   .stylist-earnings-workspace .admin-ui-filters > button {
     justify-self: start;
   }
+  .stylist-earnings-workspace .earnings-filter-actions {
+    justify-self: start;
+  }
 }
 @media (max-width: 760px) {
   .stylist-earnings-workspace .earnings-history-row {
@@ -326,6 +353,12 @@
   }
   .stylist-earnings-workspace .admin-ui-filters > button {
     width: 100%;
+  }
+  .stylist-earnings-workspace .earnings-filter-actions {
+    width: 100%;
+  }
+  .stylist-earnings-workspace .earnings-filter-actions button {
+    flex: 1 1 0;
   }
   .stylist-earnings-workspace .earnings-current-period {
     flex-basis: 100%;

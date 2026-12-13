@@ -1382,6 +1382,16 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  assert.equal(within(stylistDaily).queryByRole('columnheader',{name:'Paid eligible sales (₱)'}),null);
  assert.ok(within(stylistDaily).getByText('₱1,499.00'));
  assert.ok(within(stylistDaily).getByText('₱449.70'));
+ fireEvent.change(screen.getByLabelText('Service category'),{target:{value:'nail'}});
+ fireEvent.change(screen.getByLabelText('Payment status'),{target:{value:'Unpaid'}});
+ fireEvent.click(screen.getByRole('button',{name:'Apply filters'}));
+ await waitFor(()=>assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱150\.00/));
+ assert.match(screen.getByRole('group',{name:'Current report filters'}).textContent,/Category: nail.*Payment: Unpaid/);
+ fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));
+ assert.equal(screen.getByLabelText('Report period').value,'month');
+ assert.equal(screen.getByLabelText('Service category').value,'');
+ assert.equal(screen.getByLabelText('Payment status').value,'');
+ await waitFor(()=>assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱449\.70/),{timeout:7000,interval:30});
 });
 
 

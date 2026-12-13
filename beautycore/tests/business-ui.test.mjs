@@ -1372,6 +1372,12 @@ test('financial preview defaults to daily, reflects staff totals, filters dates 
  await waitFor(()=>assert.match(screen.getByText('Total completed service sales',{exact:true}).parentElement.textContent,/₱500/));
  assert.match(screen.getByText('Staff commissions (30%)',{exact:true}).parentElement.textContent,/₱150/);
  cleanup();actor=S;mount(CommissionReport,{scope:'stylist'});await screen.findByRole('heading',{name:'Daily totals'});assert.equal(screen.queryByLabelText('Stylist'),null);assert.equal(screen.queryByText('Company service share (70%)'),null);assert.match(screen.getByText('My commission (30%)').parentElement.textContent,/₱449.70/);
+ const earnedService=screen.getByText('Paid haircut').closest('button');
+ assert.match(earnedService.textContent,/₱299\.70/);
+ assert.match(earnedService.textContent,/Service total ₱999\.00/);
+ fireEvent.click(earnedService);
+ assert.ok(await screen.findByRole('dialog',{name:'Paid haircut'}));
+ fireEvent.click(screen.getByRole('button',{name:'Close details'}));
  const stylistDaily=screen.getByRole('heading',{name:'Daily totals'}).closest('section');
  assert.equal(within(stylistDaily).queryByRole('columnheader',{name:'Paid eligible sales (₱)'}),null);
  assert.ok(within(stylistDaily).getByText('₱1,499.00'));

@@ -40,6 +40,12 @@ function date(value: string | null | undefined) {
       }).format(new Date(value))
     : "Not recorded";
 }
+function displayDay(value: string) {
+  return new Intl.DateTimeFormat("en-PH", {
+    timeZone: "Asia/Manila",
+    dateStyle: "medium",
+  }).format(new Date(`${value}T12:00:00+08:00`));
+}
 const metricNames: Record<string, string> = {
   completedServices: "Completed services",
   totalSales: "Total completed service sales",
@@ -357,7 +363,7 @@ export function CommissionReport({
     rows.map(([label, value]) => (
       <div
         key={String(label)}
-        className="rounded border border-purple-light/15 p-3"
+        className="report-metric-card rounded border border-purple-light/15 p-3"
       >
         <p className="text-xs text-muted">{String(label)}</p>
         <p className="mt-1 text-lg text-white">
@@ -472,18 +478,21 @@ export function CommissionReport({
     );
   return (
     <section
-      className="portal-panel space-y-5 p-5 admin-ui-report"
+      className={`portal-panel space-y-5 p-5 admin-ui-report ${scope === "stylist" ? "stylist-earnings-report" : ""}`}
       aria-label={title}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 admin-ui-report-header">
         <div>
           <p className="portal-eyebrow">
-            {scope === "stylist" ? "Earnings overview" : "Daily view"}
+            {scope === "stylist" ? "Commission report" : "Daily view"}
           </p>
-          <h2 className="font-serif text-2xl">{title}</h2>
+          <h2 className="font-serif text-2xl">
+            {scope === "stylist" ? "Earnings overview" : title}
+          </h2>
           <p className="portal-help">
-            Aesthetician earnings are 30% of each completed service's final
-            amount, counted on the completion date regardless of payment status.
+            {scope === "stylist"
+              ? "Your commission is 30% of each completed service's final amount."
+              : "Aesthetician earnings are 30% of each completed service's final amount, counted on the completion date regardless of payment status."}
           </p>
         </div>
         <div
@@ -524,6 +533,12 @@ export function CommissionReport({
         role="group"
         aria-label="Report filters"
       >
+        {scope === "stylist" && (
+          <div className="earnings-filter-heading">
+            <strong>Filter your report</strong>
+            <span>Choose a period, service category, or payment status.</span>
+          </div>
+        )}
         <label>
           Report period
           <select
@@ -638,10 +653,19 @@ export function CommissionReport({
           className="portal-help basis-full admin-ui-date-coverage"
           aria-live="polite"
         >
-          Selected date coverage:{" "}
-          {selectedCoverage || "Choose a valid date range"}. Both end dates are
-          included. Generate the report to refresh the service history and
-          totals.
+          {scope === "stylist" ? (
+            <>
+              Selected period: {selectedCoverage || "Choose a valid date range"}
+              . Generate report to apply your filters.
+            </>
+          ) : (
+            <>
+              Selected date coverage:{" "}
+              {selectedCoverage || "Choose a valid date range"}. Both end dates
+              are included. Generate the report to refresh the service history
+              and totals.
+            </>
+          )}
         </p>
       </div>
       {error && (
@@ -657,7 +681,25 @@ export function CommissionReport({
       ) : (
         report && (
           <>
-            <p className="text-xs text-muted">{metadata.join(" · ")}</p>
+            {scope === "stylist" ? (
+              <div
+                className="earnings-current-report"
+                role="group"
+                aria-label="Current report filters"
+              >
+                <div className="earnings-current-period">
+                  <span>Current report</span>
+                  <strong>
+                    {displayDay(applied.from)} – {displayDay(applied.to)}
+                  </strong>
+                </div>
+                <span>Category: {applied.serviceType || "All"}</span>
+                <span>Payment: {applied.paymentStatus || "All"}</span>
+                <span>Updated {date(report.generatedAt)}</span>
+              </div>
+            ) : (
+              <p className="text-xs text-muted">{metadata.join(" · ")}</p>
+            )}
             {report.undatedLegacyServices > 0 && (
               <p role="status" className="text-sm text-warning">
                 {report.undatedLegacyServices} older completed service(s) have
@@ -740,7 +782,15 @@ export function CommissionReport({
                 {metricCards(summaryRows)}
               </div>
             )}
-            <p className="portal-help">Report preview · {report.dateBasis}</p>
+            {scope === "stylist" ? (
+              <details className="earnings-method">
+                <summary>How earnings are calculated</summary>
+                <p>{report.dateBasis}</p>
+                <p>{report.dailyBasis}</p>
+              </details>
+            ) : (
+              <p className="portal-help">Report preview · {report.dateBasis}</p>
+            )}
             {showSelectedServiceHistory && (
               <section
                 className="earnings-history-panel"
@@ -751,13 +801,13 @@ export function CommissionReport({
                     <p className="portal-eyebrow">Completed work</p>
                     <h3 id="earnings-history-title">
                       {scope === "stylist"
-                        ? "My service and earnings history"
+                        ? "Earnings by service"
                         : `Service and earnings history · ${selectedStaff}`}
                     </h3>
                     <p>
-                      Choose a service to review its date, client, sales, and
-                      commission details. This list follows the selected date,
-                      aesthetician, category, and payment filters.
+                      {scope === "stylist"
+                        ? "Select a service to see its full earnings details."
+                        : "Choose a service to review its date, client, sales, and commission details. This list follows the selected date, aesthetician, category, and payment filters."}
                     </p>
                   </div>
                   <span className="portal-pill">
@@ -783,21 +833,30 @@ export function CommissionReport({
                               {r.clientName}
                               {scope === "admin" && ` · ${r.stylistName}`}
                               {` · ${r.paymentStatus}`}
-                              {r.hasCommission
-                                ? ` · Commission earned ${date(r.earnedAt)}`
-                                : " · Commission awaiting a final price or assignment"}
+                              {scope === "admin" &&
+                                (r.hasCommission
+                                  ? ` · Commission earned ${date(r.earnedAt)}`
+                                  : " · Commission awaiting a final price or assignment")}
                             </small>
                           </span>
                           <span className="earnings-history-amount">
                             <strong>
-                              {r.finalAmount === null
-                                ? "Price unconfirmed"
-                                : formatPeso(r.finalAmount)}
+                              {scope === "stylist"
+                                ? r.hasCommission
+                                  ? formatPeso(r.commissionAmount)
+                                  : "Commission pending"
+                                : r.finalAmount === null
+                                  ? "Price unconfirmed"
+                                  : formatPeso(r.finalAmount)}
                             </strong>
                             <small>
-                              {r.hasCommission
-                                ? `Commission ${formatPeso(r.commissionAmount)}`
-                                : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
+                              {scope === "stylist"
+                                ? r.finalAmount === null
+                                  ? "Final price unconfirmed"
+                                  : `Service total ${formatPeso(r.finalAmount)}`
+                                : r.hasCommission
+                                  ? `Commission ${formatPeso(r.commissionAmount)}`
+                                  : `Paid ${formatPeso(r.paidAmount)} · Due ${formatPeso(r.outstandingAmount)}`}
                             </small>
                           </span>
                           <span aria-hidden="true" className="text-gold">

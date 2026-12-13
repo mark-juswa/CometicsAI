@@ -1,0 +1,339 @@
+.stylist-earnings-workspace .earnings-page-intro {
+  margin-bottom: 24px;
+  padding: 4px 0 23px;
+  border-bottom: 1px solid #e1d3e2;
+}
+.stylist-earnings-workspace .earnings-page-intro h1 {
+  margin-top: 5px;
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(30px, 3vw, 38px);
+  line-height: 1.2;
+}
+.stylist-earnings-workspace .earnings-page-intro > p:last-child {
+  margin-top: 7px;
+  color: #67586b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dashboard-theme .stylist-earnings-workspace .stylist-earnings-report {
+  padding: 28px;
+  border-color: #e1d3e2;
+  border-radius: 16px;
+  background: var(--portal-ivory);
+  box-shadow: 0 10px 28px #35113b0a;
+}
+.stylist-earnings-workspace .stylist-earnings-report > * + * {
+  margin-top: 22px;
+}
+.stylist-earnings-workspace .admin-ui-report-header {
+  align-items: center;
+  gap: 18px;
+}
+.stylist-earnings-workspace .admin-ui-report-header > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.stylist-earnings-workspace .admin-ui-report-header h2 {
+  margin-top: 4px;
+  color: var(--portal-plum);
+  font-size: 25px;
+}
+.stylist-earnings-workspace .admin-ui-report-header .portal-help {
+  max-width: 68ch;
+  margin-top: 5px;
+  color: #67586b;
+  line-height: 1.5;
+}
+.stylist-earnings-workspace .admin-ui-actions {
+  align-items: center;
+  gap: 8px;
+}
+.stylist-earnings-workspace .admin-ui-actions button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.stylist-earnings-workspace .stylist-earnings-report > .admin-ui-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(145px, auto);
+  align-items: end;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #e5d9e6;
+  border-radius: 13px;
+  background: #f6f0f7;
+}
+.stylist-earnings-workspace .earnings-filter-heading,
+.stylist-earnings-workspace .admin-ui-date-coverage {
+  grid-column: 1 / -1;
+}
+.stylist-earnings-workspace .earnings-filter-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+}
+.stylist-earnings-workspace .earnings-filter-heading strong {
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 18px;
+}
+.stylist-earnings-workspace .earnings-filter-heading span,
+.stylist-earnings-workspace .admin-ui-date-coverage {
+  color: #67586b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.stylist-earnings-workspace .admin-ui-date-coverage {
+  margin: 0;
+}
+.stylist-earnings-workspace .admin-ui-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 600;
+}
+.stylist-earnings-workspace .admin-ui-filters :is(input, select) {
+  width: 100%;
+  min-height: 43px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #dbc9d9;
+  border-radius: 8px;
+  background: #fffdfb;
+  color: var(--portal-plum);
+  font-size: 13px;
+}
+.stylist-earnings-workspace .admin-ui-filters > button {
+  min-height: 43px;
+  align-self: end;
+  white-space: nowrap;
+}
+.stylist-earnings-workspace .earnings-current-report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 13px 16px;
+  border: 1px solid #e5d9e6;
+  border-radius: 10px;
+  background: #fbf8fb;
+  color: #67586b;
+  font-size: 11px;
+}
+.stylist-earnings-workspace .earnings-current-period {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+}
+.stylist-earnings-workspace .earnings-current-period span {
+  color: #8a6a45;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.stylist-earnings-workspace .earnings-current-period strong {
+  color: var(--portal-plum);
+  font-size: 14px;
+  font-weight: 700;
+}
+.stylist-earnings-workspace .stylist-earnings-report .admin-ui-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.stylist-earnings-workspace .report-metric-card {
+  min-width: 0;
+  min-height: 110px;
+  padding: 18px;
+  border: 1px solid #e4d7e5;
+  border-radius: 11px;
+  background: #fffdfb;
+}
+.stylist-earnings-workspace .report-metric-card:nth-child(3) {
+  border-color: #d7bfd9;
+  background: #f3eaf4;
+}
+.stylist-earnings-workspace .report-metric-card > p:first-child {
+  color: #66576a;
+  font-size: 12px;
+}
+.dashboard-theme
+  .stylist-earnings-workspace
+  .report-metric-card
+  > p:last-child {
+  margin-top: 12px;
+  color: var(--portal-plum) !important;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(22px, 2vw, 29px);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.stylist-earnings-workspace .earnings-method {
+  border: 1px solid #e5d9e6;
+  border-radius: 9px;
+  background: #fbf8fb;
+}
+.stylist-earnings-workspace .earnings-method summary {
+  padding: 12px 15px;
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stylist-earnings-workspace .earnings-method summary:hover {
+  background: #f3eaf4;
+}
+.stylist-earnings-workspace .earnings-method p {
+  padding: 0 15px 12px;
+  color: #67586b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.dashboard-theme .stylist-earnings-workspace .earnings-history-heading {
+  padding: 20px 22px;
+  border-bottom-color: #e1d3e2;
+  background: #f3eaf4 !important;
+  color: var(--portal-plum);
+}
+.dashboard-theme .stylist-earnings-workspace .earnings-history-heading h3 {
+  color: var(--portal-plum);
+  font-size: 22px;
+}
+.dashboard-theme
+  .stylist-earnings-workspace
+  .earnings-history-heading
+  p:not(.portal-eyebrow) {
+  color: #67586b !important;
+  line-height: 1.5;
+}
+.dashboard-theme
+  .stylist-earnings-workspace
+  .earnings-history-heading
+  .portal-eyebrow {
+  color: #8a6a45 !important;
+}
+.stylist-earnings-workspace .earnings-history-heading .portal-pill {
+  flex: none;
+  border-color: #d8c5d9;
+  background: #fffdfb;
+  color: var(--portal-plum);
+}
+.stylist-earnings-workspace .earnings-history-row {
+  min-height: 82px;
+  padding: 15px 22px;
+  border-bottom-color: #e9dee9;
+  transition: background 0.18s ease;
+}
+.dashboard-theme .stylist-earnings-workspace .earnings-history-row:hover {
+  background: #f7f0f8;
+}
+.stylist-earnings-workspace .earnings-history-service strong,
+.stylist-earnings-workspace .earnings-history-amount strong {
+  font-size: 14px;
+}
+.stylist-earnings-workspace .earnings-history-amount strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.stylist-earnings-workspace .earnings-history-amount small {
+  font-size: 11px;
+}
+.stylist-earnings-workspace .earnings-history-row > span:last-child {
+  justify-self: end;
+  padding: 8px 10px;
+  border: 1px solid #dfccdf;
+  border-radius: 7px;
+  background: #fffdfb;
+  color: var(--portal-plum);
+  font-size: 11px;
+  font-weight: 700;
+}
+.stylist-earnings-workspace .earnings-history-row:focus-visible,
+.stylist-earnings-workspace :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--portal-plum);
+  outline-offset: 2px;
+}
+.stylist-earnings-workspace .admin-ui-report-table {
+  padding: 20px;
+  border: 1px solid #e5d9e6;
+  border-radius: 12px;
+  background: #fffdfb;
+}
+.stylist-earnings-workspace .admin-ui-report-table h3 {
+  color: var(--portal-plum);
+  font-size: 21px;
+}
+@media (max-width: 1200px) {
+  .stylist-earnings-workspace .stylist-earnings-report > .admin-ui-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stylist-earnings-workspace .admin-ui-filters > button {
+    justify-self: start;
+  }
+}
+@media (max-width: 760px) {
+  .stylist-earnings-workspace .earnings-history-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 15px;
+  }
+  .stylist-earnings-workspace .earnings-history-date {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .stylist-earnings-workspace .earnings-history-service {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .stylist-earnings-workspace .earnings-history-amount {
+    grid-column: 1;
+    grid-row: 3;
+    text-align: left;
+  }
+  .stylist-earnings-workspace .earnings-history-row > span:last-child {
+    grid-column: 2;
+    grid-row: 3;
+  }
+}
+@media (max-width: 700px) {
+  .dashboard-theme .stylist-earnings-workspace .stylist-earnings-report {
+    padding: 18px;
+  }
+  .stylist-earnings-workspace .admin-ui-actions {
+    width: 100%;
+  }
+  .stylist-earnings-workspace .admin-ui-actions button {
+    flex: 1 1 auto;
+  }
+  .stylist-earnings-workspace .stylist-earnings-report .admin-ui-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stylist-earnings-workspace .report-metric-card {
+    min-height: 92px;
+  }
+  .stylist-earnings-workspace .earnings-history-heading {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .stylist-earnings-workspace .stylist-earnings-report > .admin-ui-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 15px;
+  }
+  .stylist-earnings-workspace .admin-ui-filters > button {
+    width: 100%;
+  }
+  .stylist-earnings-workspace .earnings-current-period {
+    flex-basis: 100%;
+  }
+  .stylist-earnings-workspace .earnings-history-heading {
+    flex-wrap: wrap;
+  }
+  .stylist-earnings-workspace .admin-ui-report-table {
+    padding: 15px;
+  }
+}

@@ -166,7 +166,7 @@ export default function AdminStylistsPage() {
     },
   ];
   return (
-    <>
+    <div className="admin-stylists-workspace">
       <PageHeader
         title="Aestheticians"
         subtitle="Manage your team, review completed services, and find commissions and client feedback."
@@ -220,7 +220,7 @@ export default function AdminStylistsPage() {
       )}
       {view === "commissions" && <CommissionReport scope="admin" />}
       <section hidden={view !== "team"} aria-label="Team directory workspace">
-        <Card className="mb-5 mt-6">
+        <Card className="mb-5 mt-6 admin-team-period">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-[2px] text-gold">
@@ -255,7 +255,7 @@ export default function AdminStylistsPage() {
             </button>
           </p>
         )}
-        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-stylist-metrics">
           {loading
             ? Array.from({ length: 4 }, (_, index) => (
                 <Skeleton key={index} className="h-32 w-full" />
@@ -277,7 +277,7 @@ export default function AdminStylistsPage() {
                 </Card>
               ))}
         </div>
-        <Card>
+        <Card className="admin-team-directory">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="font-serif text-xl">Your team</h2>
@@ -295,7 +295,11 @@ export default function AdminStylistsPage() {
               Refresh
             </button>
           </div>
-          <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mb-6 grid gap-3 rounded-xl border border-[#B89B5E] bg-[#FAF8F5] p-4 sm:grid-cols-2 xl:grid-cols-3 admin-stylist-filters">
+            <div className="admin-stylist-filter-heading">
+              <strong>Find an aesthetician</strong>
+              <span>Search the team or narrow the directory by status and registration date.</span>
+            </div>
             <label className="relative text-xs font-medium text-[#3B2342]">
               <span className="mb-2 block">Search aestheticians</span>
               <Search
@@ -552,6 +556,6 @@ export default function AdminStylistsPage() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

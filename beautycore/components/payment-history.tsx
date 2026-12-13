@@ -65,8 +65,8 @@ export function PaymentHistory() {
     };
   }, [query, method, from, to, page]);
   return (
-    <Card className="mb-6">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <Card className="mb-6 finance-receipts-panel">
+      <div className="finance-payment-heading mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-serif text-xl">Payments received</h2>
           <p className="mt-2 text-xs text-muted">
@@ -74,18 +74,20 @@ export function PaymentHistory() {
             to record a verified payment.
           </p>
         </div>
-        <p className="font-serif text-2xl text-gold">{formatPeso(amount)}</p>
+        <div className="finance-balance-total">
+          <span>Matching receipts</span>
+          <strong>{loading ? "—" : formatPeso(amount)}</strong>
+        </div>
       </div>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-ui-filters" role="group" aria-label="Receipt filters" onKeyDown={searchFilters.onKeyDown}>
-        <label className="text-xs text-muted">
-          Search
+      <div className="finance-payment-filters finance-receipt-filters mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 admin-ui-filters" role="group" aria-label="Receipt filters" onKeyDown={searchFilters.onKeyDown}>
+        <label className="finance-payment-search text-xs text-muted">
+          Search payments
           <input
             type="search"
             placeholder="Client, service, or receipt"
             value={searchFilters.draft.query}
             onChange={(e) => {
               setQuery(e.target.value);
-
             }}
           />
         </label>
@@ -95,7 +97,6 @@ export function PaymentHistory() {
             value={searchFilters.draft.method}
             onChange={(e) => {
               setMethod(e.target.value);
-
             }}
           >
             {["all", "cash", "card", "bank", "other"].map((m) => (
@@ -112,7 +113,6 @@ export function PaymentHistory() {
             value={searchFilters.draft.from}
             onChange={(e) => {
               setFrom(e.target.value);
-
             }}
           />
         </label>
@@ -123,12 +123,11 @@ export function PaymentHistory() {
             value={searchFilters.draft.to}
             onChange={(e) => {
               setTo(e.target.value);
-
             }}
           />
         </label>
-      <FilterActions filters={searchFilters} />
-</div>
+        <FilterActions filters={searchFilters} />
+      </div>
       {error && (
         <p role="alert" className="mb-4 text-sm text-error">
           {error}
@@ -142,8 +141,8 @@ export function PaymentHistory() {
           body="Previous service prices remain in service reports. They are not counted as receipts unless a payment was recorded."
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+        <div className="overflow-x-auto finance-table-scroll">
+          <table className="w-full min-w-[720px] text-left text-sm finance-receipts-table">
             <thead>
               <tr>
                 <th>Client / service</th>

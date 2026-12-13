@@ -135,34 +135,41 @@ export function PaymentsBalances() {
       {view === "received" ? (
         <PaymentHistory />
       ) : (
-        <section className="portal-panel p-4 sm:p-6">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <section className="portal-panel finance-balances-panel p-4 sm:p-6">
+          <div className="finance-payment-heading mb-5 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h3 className="font-serif text-xl">Services awaiting payment</h3>
               <p className="portal-help mt-2">
                 Completed services with unpaid or partial balances, across all dates. Verify the
                 money was received before recording it.
               </p>
+              {!loading && <span className="finance-result-count">{total} matching services</span>}
             </div>
-            <div className="text-right">
+            <div className="finance-balance-total text-right">
               <p className="portal-help">
                 Outstanding balance · matching services
               </p>
               <strong className="font-serif text-2xl">
                 {loading ? "—" : formatPeso(outstanding)}
               </strong>
+              <button
+                type="button"
+                className="portal-button"
+                onClick={() => setRevision((n) => n + 1)}
+              >
+                Refresh balances
+              </button>
             </div>
           </div>
-          <div className="mb-5 flex flex-wrap items-end gap-3 admin-ui-filters" role="group" aria-label="Balance filters" onKeyDown={searchFilters.onKeyDown}>
-            <label>
-              Search services
+          <div className="finance-payment-filters mb-5 flex flex-wrap items-end gap-3 admin-ui-filters" role="group" aria-label="Balance filters" onKeyDown={searchFilters.onKeyDown}>
+            <label className="finance-payment-search">
+              Search payments and balances
               <input
                 type="search"
                 value={searchFilters.draft.q}
                 maxLength={160}
                 onChange={(e) => {
                   setQuery(e.target.value);
-
                 }}
                 placeholder="Client, service, aesthetician or booking ID"
               />
@@ -173,7 +180,6 @@ export function PaymentsBalances() {
                 value={searchFilters.draft.status}
                 onChange={(e) => {
                   setStatus(e.target.value);
-
                 }}
               >
                 <option value="all">All outstanding</option>
@@ -182,15 +188,8 @@ export function PaymentsBalances() {
               </select>
             </label>
 
-            <button
-              type="button"
-              className="portal-button"
-              onClick={() => setRevision((n) => n + 1)}
-            >
-              Refresh balances
-            </button>
-          <FilterActions filters={searchFilters} />
-</div>
+            <FilterActions filters={searchFilters} />
+          </div>
           {error ? (
             <p role="alert" className="portal-alert">
               {error}
@@ -203,8 +202,8 @@ export function PaymentsBalances() {
               body="No completed, priced services have an outstanding balance for these filters."
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
+            <div className="overflow-x-auto finance-table-scroll">
+              <table className="w-full finance-balances-table">
                 <thead>
                   <tr>
                     <th>Client / service</th>

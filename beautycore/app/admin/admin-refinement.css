@@ -1,0 +1,653 @@
+/* Admin workspaces share one quiet surface and clear action hierarchy. */
+.dashboard-theme.management-portal
+  :is(
+    .finance-workspace,
+    .inventory-workspace-admin,
+    .admin-stylists-workspace,
+    .promo-admin-page
+  ) {
+  max-width: 1440px;
+  min-width: 0;
+  margin-inline: auto;
+}
+.dashboard-theme.management-portal
+  :is(
+    .finance-workspace,
+    .inventory-workspace-admin,
+    .admin-stylists-workspace,
+    .promo-admin-page
+  )
+  :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--portal-plum);
+  outline-offset: 3px;
+}
+
+/* Finance navigation and payment records. */
+.dashboard-theme.management-portal .finance-workspace > .portal-hero {
+  padding: 24px 26px;
+  border: 1px solid #dfd1e0;
+  border-radius: 15px;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-navigation {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  padding: 8px;
+  border-color: #dfd1e0;
+  border-radius: 13px;
+  background: #eee4f1;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-navigation
+  button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 11px 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #67586b;
+  text-align: left;
+  white-space: normal;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-navigation
+  button:hover {
+  border-color: #d6bfd9;
+  background: #f8f4f8;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-navigation
+  button[aria-pressed="true"] {
+  border-color: var(--portal-plum);
+  background: var(--portal-plum);
+  color: var(--portal-ivory);
+  box-shadow: 0 4px 12px #35113b1c;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .admin-ui-report
+  > .admin-ui-filters {
+  padding: 18px;
+  border: 1px solid #e5d9e6;
+  border-radius: 12px;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .finance-workspace .admin-ui-report-table {
+  padding: 20px;
+  border: 1px solid #e5d9e6;
+  border-radius: 12px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .admin-ui-report-table
+  > h3 {
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal .finance-workspace .finance-balances-panel,
+.dashboard-theme.management-portal .finance-workspace .finance-receipts-panel {
+  border: 1px solid #dfd1e0;
+  border-radius: 15px;
+  background: var(--portal-ivory);
+  box-shadow: 0 8px 22px #35113b0a;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-payment-heading {
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e8dfe8;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-heading
+  h2,
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-heading
+  h3 {
+  color: var(--portal-plum);
+  font-size: 23px;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-heading
+  > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-heading
+  .portal-help {
+  max-width: 70ch;
+  line-height: 1.5;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-result-count {
+  display: inline-block;
+  margin-top: 11px;
+  padding: 5px 9px;
+  border: 1px solid #e0d2e0;
+  border-radius: 999px;
+  background: #f6eef7;
+  color: var(--portal-plum);
+  font-size: 11px;
+  font-weight: 600;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-balance-total {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  min-width: 230px;
+  padding: 13px 15px;
+  border: 1px solid #e0d2e0;
+  border-radius: 10px;
+  background: #f6eef7;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-balance-total
+  > :is(p, span) {
+  color: #67586b;
+  font-size: 11px;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-balance-total
+  strong {
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 25px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-balance-total
+  button {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-payment-filters {
+  display: grid;
+  grid-template-columns: minmax(270px, 2fr) minmax(180px, 1fr);
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid #e5d9e6;
+  border-radius: 12px;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-receipt-filters {
+  grid-template-columns: minmax(250px, 1.5fr) repeat(3, minmax(145px, 1fr));
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-filters
+  > label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-filters
+  :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 11px;
+  border: 1px solid #d9c8d9;
+  border-radius: 8px;
+  background: #fffdfb;
+  color: var(--portal-plum);
+  font-size: 13px;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-filters
+  > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-filters
+  > div:last-child
+  button {
+  min-height: 40px;
+  border-color: var(--portal-champagne);
+  background: #fffdfb;
+  font-weight: 600;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-payment-filters
+  > div:last-child
+  button:hover {
+  border-color: var(--portal-plum);
+  background: #eee4f1;
+}
+.dashboard-theme.management-portal .finance-workspace .finance-table-scroll {
+  border: 1px solid #e5d9e6;
+  border-radius: 11px;
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-table-scroll
+  table
+  th {
+  background: #f3eaf4;
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal
+  .finance-workspace
+  .finance-table-scroll
+  table
+  td {
+  line-height: 1.45;
+}
+
+/* Inventory overview and product register. */
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview {
+  display: grid;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid #e1d3e2;
+  border-radius: 15px;
+  background: var(--portal-ivory);
+  box-shadow: 0 8px 22px #35113b0a;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e8dfe8;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview-heading
+  h2 {
+  margin-top: 4px;
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 23px;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview-heading
+  > span {
+  color: #67586b;
+  font-size: 12px;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview-group
+  h3 {
+  margin-bottom: 11px;
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 700;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-summary-grid {
+  gap: 11px;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-summary-card {
+  min-height: 105px;
+  margin: 0;
+  border-color: #e5d9e6;
+  border-radius: 10px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-overview-group:nth-of-type(3)
+  .inventory-summary-card {
+  background: #f8f3f8;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-summary-value {
+  color: var(--portal-plum) !important;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .admin-ui-stock-note {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #e8dfe8;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .inventory-product-filters {
+  padding: 18px;
+  border: 1px solid #e5d9e6;
+  border-radius: 11px;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal
+  .inventory-workspace-admin
+  .admin-ui-products
+  thead
+  th {
+  background: #f3eaf4;
+  color: var(--portal-plum);
+}
+
+/* Pricing and promotions: fast section access and calmer cards. */
+.dashboard-theme.management-portal .promo-admin-section-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid #e1d3e2;
+  border-radius: 12px;
+  background: #eee4f1;
+}
+.dashboard-theme.management-portal .promo-admin-section-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 9px 12px;
+  border: 1px solid #e1d3e2;
+  border-radius: 8px;
+  background: #fffdfb;
+  color: var(--portal-plum);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.dashboard-theme.management-portal .promo-admin-section-nav a:hover {
+  border-color: var(--portal-champagne);
+  background: #f8f3f8;
+}
+.dashboard-theme.management-portal .promo-admin-page .promo-admin-stat,
+.dashboard-theme.management-portal .promo-admin-page .promo-admin-card,
+.dashboard-theme.management-portal .promo-admin-promo {
+  border-radius: 13px;
+  box-shadow: 0 7px 18px #35113b08;
+}
+.dashboard-theme.management-portal .promo-admin-page .promo-admin-stat {
+  min-height: 100px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal .promo-admin-filters {
+  padding: 16px;
+  border: 1px solid #e5d9e6;
+  border-radius: 11px;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal .promo-admin-offer-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.dashboard-theme.management-portal .promo-admin-card .promo-admin-filters {
+  display: grid;
+  grid-template-columns: minmax(250px, 2fr) minmax(180px, 1fr);
+  gap: 12px;
+}
+.dashboard-theme.management-portal .promo-admin-filters > label,
+.dashboard-theme.management-portal .promo-admin-filters .promo-admin-search {
+  min-width: 0;
+}
+.dashboard-theme.management-portal .promo-admin-filters :is(input, select) {
+  width: 100%;
+  min-height: 42px;
+  border-color: #d9c8d9;
+  border-radius: 8px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal
+  .promo-admin-offer-filters
+  .promo-admin-search {
+  min-width: 0;
+}
+.dashboard-theme.management-portal .promo-admin-promo {
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal .promo-admin-promo-actions {
+  margin-top: auto;
+}
+.dashboard-theme.management-portal .promo-admin-table tbody tr:hover {
+  background: #f8f3f8;
+}
+
+/* Team directory: filters first, then scannable people cards. */
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  > .management-page-heading {
+  padding-bottom: 21px;
+  border-bottom: 1px solid #e1d3e2;
+}
+.dashboard-theme.management-portal .admin-stylists-workspace .admin-team-period,
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-directory {
+  border-color: #e1d3e2;
+  border-radius: 14px;
+  background: var(--portal-ivory);
+  box-shadow: 0 8px 22px #35113b0a;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-period
+  h2,
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-directory
+  h2 {
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-metrics
+  > div {
+  min-height: 130px;
+  border: 1px solid #e1d3e2;
+  border-radius: 12px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-metrics
+  > div
+  p:nth-child(2) {
+  color: var(--portal-plum) !important;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filters {
+  gap: 14px;
+  padding: 18px;
+  border-color: #e1d3e2;
+  background: #f7f1f8;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filter-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px 12px;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filter-heading
+  strong {
+  color: var(--portal-plum);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 19px;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filter-heading
+  span {
+  color: #67586b;
+  font-size: 11px;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filters
+  :is(input, select) {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #d9c8d9;
+  border-radius: 8px;
+  background: #fffdfb;
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-stylist-filters
+  > button {
+  min-height: 41px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal .admin-stylists-workspace .admin-team-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
+}
+.dashboard-theme.management-portal .admin-stylists-workspace .admin-team-card {
+  padding: 20px;
+  border-color: #e1d3e2;
+  background: #fffdfb;
+  box-shadow: 0 5px 14px #35113b08;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-identity
+  h3 {
+  color: var(--portal-plum);
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-values {
+  gap: 8px;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-values
+  > div {
+  min-width: 0;
+  padding: 10px 8px;
+  border-color: #eee4ef;
+  background: #faf7fa;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-values
+  > div[data-selected="true"] {
+  border-color: #d9bdd9;
+  background: #f1e8f2;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-actions
+  .portal-button {
+  min-height: 39px;
+  border-color: #dac8da;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal
+  .admin-stylists-workspace
+  .admin-team-actions
+  .portal-button:hover {
+  border-color: var(--portal-champagne);
+  background: #f3eaf4;
+}
+
+@media (max-width: 1150px) {
+  .dashboard-theme.management-portal .finance-workspace .finance-navigation {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .dashboard-theme.management-portal
+    .finance-workspace
+    .finance-navigation
+    button {
+    flex: 0 0 auto;
+    min-height: 48px;
+    white-space: nowrap;
+  }
+  .dashboard-theme.management-portal
+    .finance-workspace
+    .finance-receipt-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-theme.management-portal .promo-admin-offer-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .dashboard-theme.management-portal
+    .finance-workspace
+    .finance-payment-filters,
+  .dashboard-theme.management-portal
+    .finance-workspace
+    .finance-receipt-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme.management-portal .finance-workspace .finance-balance-total {
+    justify-items: start;
+    width: 100%;
+  }
+  .dashboard-theme.management-portal .promo-admin-section-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme.management-portal .promo-admin-offer-filters,
+  .dashboard-theme.management-portal .promo-admin-card .promo-admin-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme.management-portal .promo-admin-section-nav a {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 520px) {
+  .dashboard-theme.management-portal
+    .inventory-workspace-admin
+    .inventory-overview {
+    padding: 17px;
+  }
+  .dashboard-theme.management-portal
+    .inventory-workspace-admin
+    .inventory-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme.management-portal
+    .admin-stylists-workspace
+    .admin-stylist-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

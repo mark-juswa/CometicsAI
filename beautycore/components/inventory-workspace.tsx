@@ -478,38 +478,51 @@ export function InventoryWorkspace({
       )}
       {!readOnly && stats && (
         <>
-          <div
-            className="grid grid-cols-2 gap-3 lg:grid-cols-4 admin-ui-metrics"
-            role="group"
-            aria-label="Inventory summary"
-          >
+          <section className="inventory-overview" aria-label="Inventory summary">
+            <div className="inventory-overview-heading">
+              <div>
+                <p className="portal-eyebrow">Stock overview</p>
+                <h2>Inventory at a glance</h2>
+              </div>
+              <span>{stats.total} products tracked</span>
+            </div>
             {[
-              ["Inventory products", stats.total],
-              ["Consumable products", stats.consumables],
-              ["Reusable equipment", stats.equipment],
-              ["Inventory value", money(stats.value)],
-              ["Low stock", stats.low],
-              ["Out of stock", stats.out],
-              ["Expired", stats.expired],
-              ["Expiring soon", stats.expiring],
-            ].map(([name, value]) => (
-              <div
-                key={String(name)}
-                className="portal-panel inventory-summary-card p-4"
-              >
-                <p className="text-xs text-muted inventory-summary-label">
-                  {name}
-                </p>
-                <p className="mt-2 text-2xl text-white inventory-summary-value">
-                  {value}
-                </p>
+              {
+                title: "Products and value",
+                values: [
+                  ["Inventory products", stats.total],
+                  ["Consumable products", stats.consumables],
+                  ["Reusable equipment", stats.equipment],
+                  ["Inventory value", money(stats.value)],
+                ],
+              },
+              {
+                title: "Stock to review",
+                values: [
+                  ["Low stock", stats.low],
+                  ["Out of stock", stats.out],
+                  ["Expired", stats.expired],
+                  ["Expiring soon", stats.expiring],
+                ],
+              },
+            ].map((group) => (
+              <div className="inventory-overview-group" key={group.title}>
+                <h3>{group.title}</h3>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 admin-ui-metrics inventory-summary-grid" role="group" aria-label={group.title}>
+                  {group.values.map(([name, value]) => (
+                    <div key={String(name)} className="portal-panel inventory-summary-card p-4">
+                      <p className="text-xs text-muted inventory-summary-label">{name}</p>
+                      <p className="mt-2 text-2xl text-white inventory-summary-value">{value}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
-          </div>
-          <p className="text-xs text-muted admin-ui-stock-note">
-            Value uses recorded purchase costs. {stats.unpriced} products have
-            no purchase cost recorded.
-          </p>
+            <p className="text-xs text-muted admin-ui-stock-note">
+              Value uses recorded purchase costs. {stats.unpriced} products have
+              no purchase cost recorded.
+            </p>
+          </section>
           {(stats.low + stats.out + stats.expired + stats.expiring > 0 ||
             summary.servicesAtRisk?.length > 0) && (
             <div className="portal-panel border-warning/30 p-4">
@@ -602,7 +615,7 @@ export function InventoryWorkspace({
             )}
           </div>
           <div
-            className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters"
+            className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 admin-ui-filters inventory-product-filters"
             role="group"
             aria-label="Product filters"
            onKeyDown={searchFilters.onKeyDown}>

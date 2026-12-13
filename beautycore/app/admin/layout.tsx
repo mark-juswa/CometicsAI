@@ -3,6 +3,7 @@
 import {InventoryAlerts} from '@/components/inventory-alerts';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AdminSidebar from '@/components/AdminSidebar';
+import './admin-refinement.css';
 
 export default function AdminLayout({
   children,

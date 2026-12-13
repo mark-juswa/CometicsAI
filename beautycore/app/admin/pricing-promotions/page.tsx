@@ -235,7 +235,6 @@ export default function PricingPromotionsPage() {
       <header className="promo-admin-page-header">
         <div><p className="promo-admin-eyebrow">SALON MENU & CLIENT OFFERS</p><h1>Pricing & promotions</h1><p>Update treatment prices or prepare a limited-time offer. Your changes appear across the booking experience.</p></div>
         <div className="promo-admin-header-actions">
-          <a className="promo-admin-secondary promo-admin-header-action" href="#service-prices">Service prices</a>
           <a className="promo-admin-primary promo-admin-header-action" href="#promo-editor"><Plus size={15} /> Create an offer</a>
         </div>
       </header>
@@ -247,6 +246,11 @@ export default function PricingPromotionsPage() {
         <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Tag size={17} /></span><div><small>Active offers</small><strong>{promosLoading ? '…' : promoLoadError ? 'Unavailable' : activePromotions}</strong><span>visible to clients now</span></div></Card>
         <Card className="promo-admin-stat"><span className="promo-admin-stat-icon"><Clock3 size={17} /></span><div><small>Coming soon</small><strong>{promosLoading ? '…' : promoLoadError ? 'Unavailable' : upcomingPromotions}</strong><span>scheduled to begin</span></div></Card>
       </div>
+      <nav className="promo-admin-section-nav" aria-label="Pricing and promotion sections">
+        <a href="#saved-offers"><Tag size={16} aria-hidden="true" /> Saved offers</a>
+        <a href="#service-prices"><Scissors size={16} aria-hidden="true" /> Service prices</a>
+        <a href="#promo-editor"><Plus size={16} aria-hidden="true" /> Create or edit an offer</a>
+      </nav>
 
       <section id="saved-offers" className="promo-admin-list-section" aria-labelledby="promo-list-title" aria-busy={promosLoading}>
         <div className="promo-admin-heading">

@@ -96,7 +96,7 @@
 .visit-review .service-workflow-form h3 {
   color: var(--portal-plum);
 }
-.visit-review .service-workflow-form label {
+.visit-review .service-workflow-form > label {
   margin: 8px 0 0;
   color: var(--portal-plum);
   font-size: 13px;
@@ -114,7 +114,7 @@
   resize: vertical;
 }
 @container (min-width: 651px) {
-  .visit-review .service-workflow-form label:last-of-type {
+  .visit-review .service-workflow-form > label:last-of-type {
     grid-column: 2;
     grid-row: 3 / 5;
   }

@@ -60,6 +60,21 @@ export function AppointmentReviewForm({
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const lock = useRef(false);
+  const dragging = useRef<number | null>(null);
+  function ratingAt(event: React.PointerEvent<HTMLDivElement>) {
+    const stars = event.currentTarget.querySelectorAll<HTMLElement>('.review-rating-star');
+    let closest = 1;
+    let distance = Infinity;
+    stars.forEach((star, index) => {
+      const bounds = star.getBoundingClientRect();
+      const nextDistance = Math.abs(event.clientX - (bounds.left + bounds.width / 2));
+      if (nextDistance < distance) {
+        closest = index + 1;
+        distance = nextDistance;
+      }
+    });
+    setRating(String(closest));
+  }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (lock.current) return;
@@ -93,17 +108,43 @@ export function AppointmentReviewForm({
       <p className="text-sm text-secondary">
         One review per completed appointment. Check your review before submitting.
       </p>
-      <label>
-        Rating
-        <select required value={rating} disabled={busy} onChange={(e) => setRating(e.target.value)}>
-          <option value="">Choose 1–5</option>
-          {[5, 4, 3, 2, 1].map((n) => (
-            <option key={n} value={n}>
-              {n} / 5
-            </option>
+      <fieldset className="review-rating" disabled={busy}>
+        <legend>Rating</legend>
+        <div
+          className="review-rating-options"
+          onPointerDown={(event) => {
+            dragging.current = event.pointerId;
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            ratingAt(event);
+          }}
+          onPointerMove={(event) => {
+            if (dragging.current === event.pointerId) ratingAt(event);
+          }}
+          onPointerUp={(event) => {
+            if (dragging.current === event.pointerId) ratingAt(event);
+            dragging.current = null;
+          }}
+          onPointerCancel={() => { dragging.current = null; }}
+        >
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n} className="review-rating-star">
+              <input
+                type="radio"
+                name={`rating-${id}`}
+                value={n}
+                required
+                checked={rating === String(n)}
+                onChange={() => setRating(String(n))}
+                aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`}
+              />
+              <Star size={28} fill={n <= Number(rating) ? 'currentColor' : 'none'} aria-hidden="true" />
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+        <span className="review-rating-value" aria-live="polite">
+          {rating ? `${rating} out of 5 stars` : 'Choose a rating'}
+        </span>
+      </fieldset>
       <label>
         Review (optional)
         <textarea

@@ -770,7 +770,18 @@ test('both home dashboards share the booked look; product completion enables a c
   assert.equal(screen.queryByText(/PHP 1.5 per ml/), null);
   fireEvent.click(rate);
   assert.equal(details.getAttribute('aria-expanded'), 'false');
-  fireEvent.change(screen.getByLabelText('Rating'), { target: { value: '5' } });
+  const stars = screen.getByRole('group', { name: 'Rating' });
+  const starRow = stars.querySelector('.review-rating-options');
+  starRow.querySelectorAll('.review-rating-star').forEach((star, index) => {
+    Object.defineProperty(star, 'getBoundingClientRect', {
+      value: () => ({ left: index * 44, width: 44 }),
+    });
+  });
+  fireEvent.pointerDown(starRow, { pointerId: 1, clientX: 20 });
+  fireEvent.pointerMove(starRow, { pointerId: 1, clientX: 196 });
+  fireEvent.pointerUp(starRow, { pointerId: 1, clientX: 196 });
+  assert.equal(screen.getByRole('radio', { name: '5 stars' }).checked, true);
+  assert.equal(screen.getByText('5 out of 5 stars').textContent, '5 out of 5 stars');
   fireEvent.change(screen.getByLabelText('Review (optional)'), {
     target: { value: 'Loved the booked look' },
   });
@@ -778,6 +789,7 @@ test('both home dashboards share the booked look; product completion enables a c
   assert.equal(rate.getAttribute('aria-expanded'), 'false');
   fireEvent.click(rate);
   assert.equal(screen.getByLabelText('Review (optional)').value, 'Loved the booked look');
+  assert.equal(screen.getByRole('radio', { name: '5 stars' }).checked, true);
   fireEvent.click(screen.getByRole('button', { name: 'Submit review' }));
   await screen.findByText('Client rating: 5/5');
   assert.ok(screen.getByRole('button', { name: 'Your review · 5/5', expanded: true }));

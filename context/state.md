@@ -1,5 +1,7 @@
 # Current state
 
+13 December 2026 client review stars. DONE locally. The shared appointment review form now uses five radio stars with pointer dragging, touch dragging and keyboard selection. The submitted rating payload and one-review rule are unchanged. VERIFIED BeautyCore typecheck and the targeted completed-visit review test, including drag selection and draft retention. Live Render display NEEDS VERIFICATION after manual deployment.
+
 12 December 2026 public treatment menu and client dashboard. DONE locally. The full menu at `/services` uses a responsive grid separate from the featured homepage categories. Recently Completed shows compact summaries with expandable visit records and reviews. VERIFIED in local Chrome previews with sample data. The menu showed 4, 3, 2 and 1 cards per row at 1916, 1024, 768 and 390px respectively. Dashboard actions and forms were checked at desktop and phone widths. TypeScript and three targeted business UI tests passed, covering service navigation, catalog entries and the review flow including draft retention.
 
 12 December 2026 homepage service cards. DONE locally. The four featured services use one row on desktop, two columns through 1000px and one through 559px. Each card links to its existing service category with one keyboard stop. VERIFIED BeautyCore typecheck. Browser rendering NEEDS VERIFICATION.

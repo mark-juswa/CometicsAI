@@ -351,9 +351,15 @@ test('promotion editor opens as a three-step dialog and preserves create and edi
  const previousFetch=globalThis.fetch;
  let offers=[];
  let saved;
+ let saveRequests=0;
  globalThis.fetch=async (input,init={})=>{
+   if(String(input).startsWith('/api/admin/promotions/') && init.method==='PATCH'){
+     saveRequests++;
+     return Response.json({promotion:offers[0]});
+   }
    if(String(input)==='/api/admin/promotions'){
      if(init.method==='POST'){
+       saveRequests++;
        saved=JSON.parse(init.body);
        offers=[{...saved,id:'offer-1',status:'active',eligibleServices:[]}];
        return Response.json({promotion:offers[0]}, {status:201});
@@ -383,16 +389,27 @@ test('promotion editor opens as a three-step dialog and preserves create and edi
    fireEvent.click(within(dialog).getByRole('button',{name:'Next'}));
    assert.ok(within(dialog).getByRole('region',{name:'Schedule and status'}));
    assert.equal(document.activeElement,within(dialog).getByLabelText('Starts on'));
-   fireEvent.click(within(dialog).getByRole('button',{name:'Create offer'}));
+   fireEvent.submit(dialog.querySelector('form'));
+   await new Promise(resolve=>setTimeout(resolve,30));
+   assert.equal(saveRequests,0);
+   assert.equal(dialog.hasAttribute('open'),true);
+   assert.ok(within(dialog).getByRole('button',{name:'Cancel'}));
+   fireEvent.click(within(dialog).getByRole('button',{name:'Save offer'}));
    await screen.findByText('Winter Glow');
+   assert.equal(saveRequests,1);
    assert.equal(saved.title,'Winter Glow');
    assert.equal(saved.storewide,true);
    await waitFor(()=>assert.equal(dialog.hasAttribute('open'),false));
    fireEvent.click(screen.getByRole('button',{name:'Edit'}));
    const editDialog=screen.getByRole('dialog',{name:'Edit an offer'});
    assert.equal(within(editDialog).getByRole('textbox',{name:'Promo title'}).value,'Winter Glow');
-   fireEvent.click(within(editDialog).getByRole('button',{name:'Close offer editor'}));
+   fireEvent.click(within(editDialog).getByRole('button',{name:'Next'}));
+   fireEvent.click(within(editDialog).getByRole('button',{name:'Next'}));
+   assert.ok(within(editDialog).getByRole('region',{name:'Schedule and status'}));
+   assert.equal(saveRequests,1);
+   fireEvent.click(within(editDialog).getByRole('button',{name:'Cancel'}));
    await waitFor(()=>assert.equal(editDialog.hasAttribute('open'),false));
+   assert.equal(saveRequests,1);
  } finally { globalThis.fetch=previousFetch; }
 });
 

@@ -220,8 +220,9 @@ export default function PricingPromotionsPage() {
       setError(cause instanceof Error ? cause.message : 'Price could not be saved.');
     } finally { setSaving(false); }
   }
-  async function savePromotion(event: React.FormEvent) {
-    event.preventDefault(); setSaving(true); setEditorError(''); setNotice('');
+  async function savePromotion() {
+    if (!editorOpen || editorStep !== 3 || saving || !editorForm.current?.reportValidity()) return;
+    setSaving(true); setEditorError(''); setNotice('');
     try {
       const startsAt = Date.parse(form.startsAt);
       const expiresAt = Date.parse(form.expiresAt);
@@ -434,7 +435,7 @@ export default function PricingPromotionsPage() {
               </li>;
             })}
           </ol>
-          <form ref={editorForm} onSubmit={(event) => { if (editorStep < 3) { event.preventDefault(); nextOfferStep(); } else { void savePromotion(event); } }} className="promo-admin-form">
+          <form ref={editorForm} onSubmit={(event) => event.preventDefault()} className="promo-admin-form">
             <div className="promo-offer-dialog-body">
               {editorStep === 1 && <section className="promo-admin-form-section" aria-label="Offer details">
                 <div className="promo-admin-subheading"><span>1</span><div><strong>Offer details</strong><small>Give the offer a clear name and discount.</small></div></div>
@@ -470,7 +471,10 @@ export default function PricingPromotionsPage() {
               <span>Step {editorStep} of 3</span>
               <div className="promo-admin-form-actions">
                 {editorStep > 1 && <button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => { setEditorStep((step) => (step - 1) as 1 | 2 | 3); setEditorError(''); }}>Back</button>}
-                {editorStep < 3 ? <button type="button" className="promo-admin-primary" onClick={nextOfferStep}>Next</button> : <button type="submit" className="promo-admin-primary" disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save offer' : 'Create offer'}</button>}
+                {editorStep < 3 ? <button type="button" className="promo-admin-primary" onClick={nextOfferStep}>Next</button> : <>
+                  <button type="button" className="promo-admin-secondary" disabled={saving} onClick={closeOfferEditor}>Cancel</button>
+                  <button type="button" className="promo-admin-primary" disabled={saving} onClick={() => void savePromotion()}>{saving ? 'Saving…' : 'Save offer'}</button>
+                </>}
               </div>
             </footer>
           </form>

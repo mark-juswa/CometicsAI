@@ -504,16 +504,17 @@
 .salon-page .salon-menu-heading > p { max-width: 520px; color: #64586a; font-size: 12px; line-height: 1.8; }
 .salon-page .salon-treatment-category { margin-top: 30px; }
 .salon-page .salon-treatment-category > h3 { margin: 0 0 12px; color: #806737; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
-/* Full service menu. Keep filtered results the same width as the full grid. */
+/* Fill each row of the full service menu, including filtered results. */
 .salon-page .salon-treatment-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 265px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 14px;
 }
 .salon-page .salon-treatment-card {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  flex: 1 1 max(265px, calc((100% - 42px) / 4));
+  min-width: min(100%, 265px);
   padding: 16px;
   border: 1px solid #e4cfe0;
   border-radius: 12px;

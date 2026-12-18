@@ -1,4 +1,5 @@
 /** Same-origin browser contract. Upstream consultation IDs are deliberately discarded. */
+import { aiProvider, jobProvider, rememberJobProvider, selectedAiProvider } from './provider-selection';
 export type FeatureId = 'hairstyle' | 'makeup' | 'nails';
 export type AiStyle = { id: string; name: string; description: string; status: string };
 export type Choice = {
@@ -121,6 +122,7 @@ export function createBrowserClient(base: '/api/ai/' | '/api/ai-trial/' = '/api/
   async function request(path: string, init: RequestInit = {}, handle?: string): Promise<unknown> {
     const headers = new Headers(init.headers);
     if (handle) headers.set('x-ai-consultation-handle', handle);
+    if (base === '/api/ai/') headers.set('x-ai-provider', jobProvider(path) ?? selectedAiProvider());
     let response: Response;
     try {
       response = await fetch(base + path, { ...init, headers, cache: 'no-store' });
@@ -139,7 +141,13 @@ export function createBrowserClient(base: '/api/ai/' | '/api/ai-trial/' = '/api/
       } catch { /* Never show upstream HTML or internal errors. */ }
       throw new AiClientError(message, response.status, response.status >= 500 || response.status === 429 && !rejectedBeforeAdmission);
     }
-    try { return await response.json(); }
+    try {
+      const value: unknown = await response.json();
+      const provider = base === '/api/ai/' ? aiProvider(response.headers.get('x-ai-provider')) : null;
+      if (provider && object(value) && typeof value.job_id === 'string' &&
+          /^[0-9a-f-]{36}$/i.test(value.job_id)) rememberJobProvider(value.job_id, provider);
+      return value;
+    }
     catch { throw new AiClientError('The AI response could not be read.', 502, true); }
   }
   function jsonBody(value: unknown): RequestInit {

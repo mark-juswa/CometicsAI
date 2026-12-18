@@ -51,6 +51,27 @@ function harness() {
   return { store, seen, deps, call: (m: RuntimeMessage) => handleRuntimeRegistration(request(m), deps) };
 }
 test.beforeEach(() => { now = 1791540000000; });
+test('named Kaggle and RunPod registrations use independent leases and preserve the legacy slot', async () => {
+  const h = harness();
+  const kaggle = new MemoryStore();
+  const runpod = new MemoryStore();
+  const deps = { ...h.deps, storeForProvider: (provider: 'kaggle' | 'runpod') =>
+    provider === 'kaggle' ? kaggle : runpod };
+  const first = message({ provider: 'kaggle' });
+  const second = message({ provider: 'runpod', session_id: B, endpoint: 'https://fixture-b.trycloudflare.com' });
+  assert.equal((await handleRuntimeRegistration(request(first), deps)).status, 200);
+  assert.equal((await handleRuntimeRegistration(request(second), deps)).status, 200);
+  assert.equal(await activeRuntimeEndpoint(kaggle, now), first.endpoint);
+  assert.equal(await activeRuntimeEndpoint(runpod, now), second.endpoint);
+  assert.equal(await h.store.get(), null);
+  assert.equal((await handleRuntimeRegistration(request(message()), deps)).status, 200);
+  assert.equal(await activeRuntimeEndpoint(h.store, now), message().endpoint);
+  const forged = { ...first, provider: 'runpod' as const };
+  assert.equal((await handleRuntimeRegistration(request(forged, signRuntime(first, KEY)), deps)).status, 401);
+  const wrongRenew = message({ ...first, provider: 'runpod', operation: 'renew', issued_at: first.issued_at + 1 });
+  assert.equal((await handleRuntimeRegistration(request(wrongRenew), deps)).status, 409);
+  assert.equal(runpod.row?.sessionId, B);
+});
 test('register checks facade/authenticated readiness and stores one lease', async () => {
   const h = harness();
   assert.equal((await h.call(message())).status, 200);

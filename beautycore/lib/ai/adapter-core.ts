@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isConsultationId, signConsultationHandle, verifyConsultationHandle } from './consultation-handle';
+import type { AiProvider } from './provider-selection';
 
 export type AiUser = { id: string; role: string } | null;
 export type AiDependencies = {
@@ -12,6 +13,9 @@ export type AiDependencies = {
   backendKey?: string;
   publicOrigin?: string;
   now?: () => number;
+  provider?: AiProvider;
+  offlineMessage?: string;
+  trustedProviderOrigin?: string;
 };
 
 type Operation = {
@@ -59,6 +63,8 @@ async function knownUpstreamFailure(upstream: Response, op: Operation): Promise<
     const value: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const detail = (value as Record<string, unknown>).detail;
+    if (upstream.status === 429 && detail === 'Free GPU quota is exhausted. Please try again when it resets.')
+      return { message: detail, category: 'zerogpu_quota' };
     // Match only inspected public validation messages, never relay arbitrary text.
     if (op.body === 'image' || op.body === 'manual') {
       const imageErrors: Record<string, [number, string]> = {
@@ -245,9 +251,11 @@ export async function forwardAiRequest(request: Request, parts: string[], deps: 
   if (deps.resolveBaseUrl) {
     try { baseUrl = await deps.resolveBaseUrl() ?? ''; }
     catch { return json(503, 'AI connection is temporarily unavailable.'); }
-    if (!baseUrl) return json(503, 'AI is offline. Start the Kaggle demo notebook and wait for connection.');
+    if (!baseUrl) return json(503, deps.offlineMessage ?? 'AI is offline. Start the Kaggle demo notebook and wait for connection.');
   }
-  const base = validBaseUrl(baseUrl, deps.remoteBackend);
+  const base = deps.trustedProviderOrigin && baseUrl === deps.trustedProviderOrigin &&
+    /^https:\/\/beautycore-zerogpu-facade\.onrender\.com\/?$/.test(baseUrl)
+    ? new URL(baseUrl) : validBaseUrl(baseUrl, deps.remoteBackend);
   if (!base || deps.handleSecret.length < 32 || deps.remoteBackend && (deps.backendKey?.length ?? 0) < 32) return json(503, 'AI service is not configured.');
 
   let upstreamPath = op.path;
@@ -309,7 +317,7 @@ export async function forwardAiRequest(request: Request, parts: string[], deps: 
     if (!isConsultationId(data.id) || typeof data.expires_at !== 'string')
       return json(502, 'AI service returned an invalid response.');
     try {
-      const handle = await signConsultationHandle(ownerId, data.id, data.expires_at, deps.handleSecret, deps.now?.(), audience);
+      const handle = await signConsultationHandle(ownerId, data.id, data.expires_at, deps.handleSecret, deps.now?.(), audience, deps.provider);
       const { id: _upstreamId, ...browserState } = data;
       return new Response(JSON.stringify({ ...browserState, handle }), { status: upstream.status, headers: PRIVATE_HEADERS });
     } catch { return json(502, 'AI service returned an invalid consultation state.'); }

@@ -5,9 +5,11 @@ import { compatibleStyleCapabilities } from './style-release';
 export const RUNTIME_SCHEMA = 'beautycore-runtime-v1';
 export const LEASE_SECONDS = 180;
 export const CLOCK_SKEW_SECONDS = 90;
+export type RegisteredProvider = 'kaggle' | 'runpod';
 export type RuntimeMessage = {
   schema: typeof RUNTIME_SCHEMA; operation: 'register' | 'renew';
   session_id: string; endpoint: string; started_at: number; issued_at: number;
+  provider?: RegisteredProvider;
 };
 export type RuntimeLease = {
   sessionId: string; endpoint: string; startedAt: number; lastIssuedAt: number; expiresAt: number;
@@ -22,7 +24,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 export function canonicalRuntime(message: RuntimeMessage): string {
   return JSON.stringify({ endpoint: message.endpoint, issued_at: message.issued_at,
-    operation: message.operation, schema: message.schema, session_id: message.session_id,
+    operation: message.operation, ...(message.provider ? { provider: message.provider } : {}),
+    schema: message.schema, session_id: message.session_id,
     started_at: message.started_at });
 }
 export function signRuntime(message: RuntimeMessage, key: string): string {
@@ -49,7 +52,10 @@ export async function boundedJson(response: Response, max = 8192): Promise<unkno
 function parseMessage(value: unknown, now: number): RuntimeMessage | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const m = value as RuntimeMessage;
-  if (Object.keys(m).sort().join(',') !== 'endpoint,issued_at,operation,schema,session_id,started_at' ||
+  const fields = Object.keys(m).sort().join(',');
+  if (!['endpoint,issued_at,operation,schema,session_id,started_at',
+    'endpoint,issued_at,operation,provider,schema,session_id,started_at'].includes(fields) ||
+      ('provider' in m && !['kaggle', 'runpod'].includes(String(m.provider))) ||
       m.schema !== RUNTIME_SCHEMA || !['register', 'renew'].includes(m.operation) ||
       typeof m.session_id !== 'string' || !UUID.test(m.session_id) ||
       typeof m.endpoint !== 'string' || m.endpoint.length > 256 ||
@@ -83,6 +89,7 @@ export async function verifyFacade(endpoint: string, key: string, upstreamFetch:
 }
 export async function handleRuntimeRegistration(request: Request, deps: {
   enabled: boolean; key: string; store: RuntimeStore; upstreamFetch: typeof fetch; now?: () => number;
+  storeForProvider?: (provider: RegisteredProvider) => RuntimeStore;
 }): Promise<Response> {
   const reply = (status: number, error: string) => Response.json({ error }, { status, headers: PRIVATE });
   if (!deps.enabled || deps.key.length < 32) return reply(503, 'Automatic connection is not configured.');
@@ -99,8 +106,10 @@ export async function handleRuntimeRegistration(request: Request, deps: {
   if (!message) return reply(400, 'Invalid or expired registration.');
   if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(signRuntime(message, deps.key), 'hex')))
     return reply(401, 'Runtime authentication failed.');
+  if (message.provider && !deps.storeForProvider) return reply(503, 'Provider registration is not configured.');
+  const store = message.provider ? deps.storeForProvider!(message.provider) : deps.store;
   try {
-    const current = await deps.store.get();
+    const current = await store.get();
     const same = current?.sessionId === message.session_id && current.endpoint === message.endpoint &&
       current.startedAt === message.started_at;
     // Replayed acknowledgement is idempotent and never extends the lease.
@@ -115,7 +124,7 @@ export async function handleRuntimeRegistration(request: Request, deps: {
       if (!await verifyFacade(message.endpoint, deps.key, deps.upstreamFetch))
         return reply(503, 'AI service is running but protected readiness could not be verified.');
     }
-    const lease = message.operation === 'renew' ? await deps.store.renew(message) : await deps.store.claim(message);
+    const lease = message.operation === 'renew' ? await store.renew(message) : await store.claim(message);
     // Atomic SQL may reject a concurrent claim that occurred after the initial read.
     if (!lease) return reply(409, 'Session changed during registration. No address was overwritten.');
     return Response.json({ connected: true, session_id: lease.sessionId, expires_at: lease.expiresAt }, { headers: PRIVATE });

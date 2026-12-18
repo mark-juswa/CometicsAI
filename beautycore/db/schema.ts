@@ -371,6 +371,22 @@ export const aiRuntimeEndpoints = pgTable('ai_runtime_endpoints', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+/** Separate signed registration leases for named GPU providers. */
+export const aiProviderRuntimeEndpoints = pgTable('ai_provider_runtime_endpoints', {
+  provider: text('provider', { enum: ['kaggle', 'runpod'] }).primaryKey(),
+  sessionId: uuid('session_id').notNull(),
+  endpoint: varchar('endpoint', { length: 256 }).notNull(),
+  startedAt: bigint('started_at', { mode: 'number' }).notNull(),
+  lastIssuedAt: bigint('last_issued_at', { mode: 'number' }).notNull(),
+  leaseExpiresAt: timestamp('lease_expires_at', { withTimezone: true }).notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, t => [
+  check('ai_provider_runtime_endpoints_provider_check', sql`${t.provider} IN ('kaggle', 'runpod')`),
+  check('ai_provider_runtime_endpoints_endpoint_check', sql`${t.endpoint} ~ '^https://([a-z0-9-]+[.]trycloudflare[.]com|[a-z0-9]{5,64}-8800[.]proxy[.]runpod[.]net)$'`),
+  check('ai_provider_runtime_endpoints_started_at_check', sql`${t.startedAt} > 0`),
+  check('ai_provider_runtime_endpoints_check', sql`${t.lastIssuedAt} >= ${t.startedAt}`),
+]);
+
 /** Guest allowance metadata only. Explicit migration 0006 also installs atomic admission. */
 export const aiGuestTrials = pgTable('ai_guest_trials', {
   tokenHash: text('token_hash').primaryKey(),

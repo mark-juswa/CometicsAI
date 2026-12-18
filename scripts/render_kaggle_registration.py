@@ -42,6 +42,13 @@ def send(website, record, key, operation, *, opener=None, now=time.time):
         raise RegistrationError()
     message = {"schema": SCHEMA, "operation": operation, "session_id": record["session_id"],
                "endpoint": record["url"], "started_at": record["started_at"], "issued_at": int(now())}
+    # Existing records have the original schema. RunPod records explicitly
+    # identify themselves, while the Kaggle bootstrap identifies its own host.
+    provider = record.get("provider")
+    if provider is not None:
+        if provider not in ("kaggle", "runpod"):
+            raise RegistrationError()
+        message["provider"] = provider
     request = Request(website_root(website) + "/api/internal/ai-runtime/register", data=canonical(message),
                       headers={"Content-Type": "application/json", "x-ai-runtime-signature": sign(message, key)})
     try:

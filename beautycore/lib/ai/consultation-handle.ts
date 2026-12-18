@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from 'jose';
+import { aiProvider, type AiProvider } from './provider-selection';
 
 const ISSUER = 'beautycore-ai-adapter';
 const AUDIENCE = 'beautycore-client-consultation';
@@ -21,6 +22,7 @@ export async function signConsultationHandle(
   secret: string,
   now = Date.now(),
   audience = AUDIENCE,
+  provider?: AiProvider,
 ): Promise<string> {
   if (!userId || !isConsultationId(consultationId)) throw new Error('Invalid consultation state');
   const nowSeconds = Math.floor(now / 1000);
@@ -28,7 +30,7 @@ export async function signConsultationHandle(
   const expires = Math.min(nowSeconds + MAX_SECONDS, upstreamSeconds);
   if (!Number.isFinite(expires) || expires <= nowSeconds) throw new Error('Expired consultation state');
 
-  return new SignJWT({ cid: consultationId })
+  return new SignJWT({ cid: consultationId, ...(provider && provider !== 'legacy' ? { provider } : {}) })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuer(ISSUER)
     .setAudience(audience)
@@ -57,4 +59,14 @@ export async function verifyConsultationHandle(
   } catch {
     return null;
   }
+}
+
+/** Old handles are pinned to the original connection. New handles carry a signed provider. */
+export async function consultationProvider(token: string, userId: string, secret: string): Promise<AiProvider | null> {
+  try {
+    const { payload } = await jwtVerify(token, key(secret), { algorithms: ['HS256'],
+      issuer: ISSUER, audience: AUDIENCE });
+    if (payload.sub !== userId || !isConsultationId(payload.cid)) return null;
+    return payload.provider === undefined ? 'legacy' : aiProvider(payload.provider);
+  } catch { return null; }
 }

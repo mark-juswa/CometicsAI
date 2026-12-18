@@ -1,5 +1,6 @@
 """Independent CPU API with the existing BeautyCore consultation and job contracts."""
 import base64
+import asyncio
 import hashlib
 import json
 import os
@@ -164,7 +165,7 @@ async def generate_space(photo, feature, style):
     adapter = expected_adapter(feature, style)
     endpoint = "/gradio_api/call/" + ("generate_style" if adapter else "render_nail_style")
     try:
-        async with httpx.AsyncClient(
+        async with asyncio.timeout(480), httpx.AsyncClient(
             headers={"Authorization": "Bearer " + token}, follow_redirects=False,
             timeout=httpx.Timeout(480, connect=30, write=60, pool=30),
         ) as client:
@@ -202,7 +203,7 @@ async def generate_space(photo, feature, style):
             return png, report
     except HTTPException:
         raise
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError, OSError):
+    except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError, AttributeError, OSError):
         raise HTTPException(502, FAILURE_MESSAGE) from None
 
 

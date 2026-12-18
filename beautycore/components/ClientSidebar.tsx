@@ -18,7 +18,6 @@ const links: SidebarLink[] = [
   { href: '/client/nail-studio', label: 'Nail Studio', group: 'AI Studios', icon: Hand },
   { href: '/client/hair-studio', label: 'Hair Studio', group: 'AI Studios', icon: Scissors },
   { href: '/client/makeup-studio', label: 'Makeup Studio', group: 'AI Studios', icon: WandSparkles },
-  { href: '/client/zerogpu', label: 'ZeroGPU Studio', group: 'AI Studios', icon: Sparkles },
   { href: '/client/saved-looks', label: 'My Saved Looks', group: 'My Looks', icon: Sparkles },
   { href: '/client/consultation-history', label: 'Consultation History', group: 'My Looks', icon: Sparkles },
   { href: '/client/profile', label: 'Profile', group: 'Settings', icon: UserCircle },

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import socket
 
-from render_kaggle_registration import heartbeat, register
+from named_runtime_registration import heartbeat, register
 
 
 def alive(record):

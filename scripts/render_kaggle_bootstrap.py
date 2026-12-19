@@ -169,8 +169,7 @@ assert report['status'] == 'READY_FOR_LIVE_ACCEPTANCE', 'GPU bootstrap failed'
         spec = importlib.util.spec_from_file_location("demo_registrar", registrar_path)
         registrar = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(registrar)
-        record.update(session_id=session_id, started_at=started_at, provider="kaggle",
-                      status="AI_READY_CONNECTION_PENDING")
+        record.update(session_id=session_id, started_at=started_at, status="AI_READY_CONNECTION_PENDING")
         (WORK / "demo-session.json").write_text(json.dumps(record, indent=2))
         try:
             ack = registrar.register(website, record, backend_key)

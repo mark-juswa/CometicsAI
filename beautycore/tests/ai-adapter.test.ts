@@ -465,3 +465,16 @@ test('wrong subject messages survive manual and consultation forwarding without 
     assert.ok((await response.json()).error.startsWith(message));
   }
 });
+
+test('only a confirmed ZeroGPU job quota response carries the terminal quota code', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const message = 'Free GPU quota is exhausted. Please try again when it resets.';
+  const config = deps(undefined, () => Response.json({ detail: message }, { status: 429 }));
+  const path = ['jobs', ID, 'result'];
+  const zero = await handleAiRequest(request('GET', path.join('/')), path, { ...config, provider: 'zerogpu' });
+  assert.equal(zero.status, 429);
+  assert.equal((await zero.json()).code, 'ZEROGPU_QUOTA');
+  const legacy = await handleAiRequest(request('GET', path.join('/')), path, config);
+  assert.equal(legacy.status, 429);
+  assert.equal((await legacy.json()).code, undefined);
+});

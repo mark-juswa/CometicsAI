@@ -32,20 +32,21 @@ const MAX_MULTIPART_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 const MAX_JSON_BYTES = 32 * 1024;
 const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/json' };
 
-function json(status: number, message: string, code?: 'AI_BUSY'): Response {
+function json(status: number, message: string, code?: 'AI_BUSY' | 'ZEROGPU_QUOTA'): Response {
   return new Response(JSON.stringify({ error: message, ...(code ? { code } : {}) }), { status, headers: PRIVATE_HEADERS });
 }
 
 // Diagnostics contain only a random reference, a fixed route template and status.
 // Never log portraits, bodies, handles, user IDs, credentials or tunnel addresses.
-function diagnosticFailure(status: number, message: string, method: string, op: Operation, category: string, upstreamStatus?: number): Response {
+function diagnosticFailure(status: number, message: string, method: string, op: Operation, category: string, upstreamStatus?: number,
+  code?: 'ZEROGPU_QUOTA'): Response {
   const reference = randomUUID();
   const template = op.path.replace(/\/jobs\/[^/]+/, '/jobs/{id}')
     .replace(/\/recommendations\/[^/]+(?=\/)/, '/recommendations/{id}');
   console.warn(JSON.stringify({ event: 'ai_request_failure', reference,
     operation: method + ' ' + template, status, category,
     ...(upstreamStatus === undefined ? {} : { upstream_status: upstreamStatus }) }));
-  return json(status, message + ' Reference: ' + reference);
+  return json(status, message + ' Reference: ' + reference, code);
 }
 
 async function knownUpstreamFailure(upstream: Response, op: Operation): Promise<{ message: string; category: string } | null> {
@@ -304,7 +305,9 @@ export async function forwardAiRequest(request: Request, parts: string[], deps: 
     const known = upstream.status === 429 && generationSubmission && deps.remoteBackend
       ? null : await knownUpstreamFailure(upstream, op);
     return diagnosticFailure(status, known?.message ?? (status < 500 ? 'AI request could not be completed.' : 'AI service could not complete the request.'),
-      request.method, op, known?.category ?? 'upstream_rejection', upstream.status);
+      request.method, op, known?.category ?? 'upstream_rejection', upstream.status,
+      deps.provider === 'zerogpu' && known?.category === 'zerogpu_quota' && op.path.endsWith('/result')
+        ? 'ZEROGPU_QUOTA' : undefined);
   }
   if (!upstream.headers.get('content-type')?.toLowerCase().includes('application/json'))
     return json(502, 'AI service returned an invalid response.');

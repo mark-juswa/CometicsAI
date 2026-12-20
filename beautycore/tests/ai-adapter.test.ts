@@ -478,3 +478,53 @@ test('only a confirmed ZeroGPU job quota response carries the terminal quota cod
   assert.equal(legacy.status, 429);
   assert.equal((await legacy.json()).code, undefined);
 });
+
+test('ZeroGPU metadata automatically wakes the same free facade after a startup response', async () => {
+  const origin = 'https://beautycore-zerogpu-facade.onrender.com';
+  const backendKey = 'test-only-zero-gpu-backend-key-123456789';
+  for (const initial of [() => new Response('starting', { status: 502 }),
+    () => new Response('<html>starting</html>', { headers: { 'Content-Type': 'text/html' } })]) {
+    const calls: { path: string; headers: Headers }[] = [];
+    const config: AiDependencies = {
+      ...deps(), baseUrl: origin, trustedProviderOrigin: origin, provider: 'zerogpu',
+      remoteBackend: true, backendKey,
+      upstreamFetch: async (url, init) => {
+        const target = new URL(String(url));
+        assert.equal(target.origin, origin);
+        calls.push({ path: target.pathname, headers: new Headers(init?.headers) });
+        if (calls.length === 1) return initial();
+        if (target.pathname === '/healthz') return Response.json({ status: 'ok', provider: 'zerogpu', configured: true });
+        return Response.json([{ id: 'french_tip', name: 'French Tip', status: 'available' }]);
+      },
+    };
+    const path = ['features', 'nails', 'styles'];
+    const response = await handleAiRequest(request('GET', path.join('/')), path, config);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json())[0].id, 'french_tip');
+    assert.deepEqual(calls.map(call => call.path), ['/features/nails/styles', '/healthz', '/features/nails/styles']);
+    assert.equal(calls[1].headers.has('x-ai-backend-key'), false);
+    assert.equal(calls[1].headers.has('x-ai-user-id'), false);
+    assert.equal(calls[2].headers.get('x-ai-backend-key'), backendKey);
+  }
+});
+
+test('startup recovery never retries legacy, other providers, or ZeroGPU generation', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const origin = 'https://beautycore-zerogpu-facade.onrender.com';
+  const key = 'test-only-zero-gpu-backend-key-123456789';
+  for (const provider of ['legacy', 'kaggle', 'runpod', 'zerogpu'] as const) {
+    let calls = 0;
+    const config: AiDependencies = {
+      ...deps(), baseUrl: origin, trustedProviderOrigin: origin, provider,
+      remoteBackend: true, backendKey: key,
+      upstreamFetch: async () => { calls++; return new Response('starting', { status: 502 }); },
+    };
+    const generation = provider === 'zerogpu';
+    const parts = ['features', 'nails', generation ? 'generate' : 'styles'];
+    const body = generation ? image('image/png') : undefined;
+    body?.append('style_id', 'french_tip');
+    const response = await handleAiRequest(request(generation ? 'POST' : 'GET', parts.join('/'), body), parts, config);
+    assert.equal(response.status, 502);
+    assert.equal(calls, 1);
+  }
+});

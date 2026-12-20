@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { isConsultationId, signConsultationHandle, verifyConsultationHandle } from './consultation-handle';
 import type { AiProvider } from './provider-selection';
 
@@ -31,6 +32,31 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_MULTIPART_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 const MAX_JSON_BYTES = 32 * 1024;
 const PRIVATE_HEADERS = { 'Cache-Control': 'private, no-store', 'Content-Type': 'application/json' };
+
+function zeroGpuStartupResponse(response: Response): boolean {
+  return [502, 503, 504].includes(response.status) ||
+    response.ok && !response.headers.get('content-type')?.toLowerCase().includes('application/json');
+}
+
+async function wakeZeroGpuFacade(fetcher: typeof fetch, base: URL, signal: AbortSignal): Promise<void> {
+  // Only a client-requested metadata load can wake the free facade. Health
+  // checks carry neither the gateway credential nor the client's identity.
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (attempt) await delay(5_000, undefined, { signal });
+    try {
+      const health = await fetcher(new URL('/healthz', base), {
+        method: 'GET', cache: 'no-store', redirect: 'error', signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (health.ok && health.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+        const status = await health.json();
+        if (status?.status === 'ok' && status?.provider === 'zerogpu') return;
+      } else await health.body?.cancel();
+    } catch (error) {
+      if (signal.aborted) throw error;
+    }
+  }
+}
 
 function json(status: number, message: string, code?: 'AI_BUSY' | 'ZEROGPU_QUOTA'): Response {
   return new Response(JSON.stringify({ error: message, ...(code ? { code } : {}) }), { status, headers: PRIVATE_HEADERS });
@@ -278,16 +304,25 @@ export async function forwardAiRequest(request: Request, parts: string[], deps: 
     headers.set('x-ai-user-id', ownerId);
   }
   if (op.body === 'json') headers.set('Content-Type', 'application/json');
+  const signal = deps.remoteBackend ? AbortSignal.timeout(90_000) : undefined;
+  const canWakeZeroGpu = deps.provider === 'zerogpu' && base.origin === deps.trustedProviderOrigin &&
+    request.method === 'GET' && (op.path === '/consultations/mode' || /^\/features\/(hairstyle|makeup|nails)\/styles$/.test(op.path));
+  const fetchUpstream = () => deps.upstreamFetch(new URL(upstreamPath, base), {
+    method: request.method,
+    headers,
+    body,
+    cache: 'no-store',
+    redirect: 'error',
+    ...(signal ? { signal } : {}),
+  });
   let upstream: Response;
   try {
-    upstream = await deps.upstreamFetch(new URL(upstreamPath, base), {
-      method: request.method,
-      headers,
-      body,
-      cache: 'no-store',
-      redirect: 'error',
-      ...(deps.remoteBackend ? { signal: AbortSignal.timeout(90_000) } : {}),
-    });
+    upstream = await fetchUpstream();
+    if (canWakeZeroGpu && signal && zeroGpuStartupResponse(upstream)) {
+      await upstream.body?.cancel();
+      await wakeZeroGpuFacade(deps.upstreamFetch, base, signal);
+      upstream = await fetchUpstream();
+    }
   } catch (error) {
     if (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
       return diagnosticFailure(504, 'AI service timed out. Check generation status before retrying.', request.method, op, 'transport_timeout');

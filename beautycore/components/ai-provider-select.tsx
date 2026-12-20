@@ -36,7 +36,7 @@ export default function AiProviderSelect() {
         {PROVIDER_LABELS[provider]}{availability[provider] === false ? ' (offline)' : ''}
       </option>)}
     </select>
-    {selected === 'zerogpu' && <span className="text-xs">Free GPU quota is shared. Photos are processed by the private Hugging Face Space.</span>}
+    {selected === 'zerogpu' && <span className="text-xs">Free GPU quota is shared. The first request after inactivity may take about a minute. Photos are processed by the private Hugging Face Space.</span>}
     {pathname === '/client/ai-consultation' && <span className="text-xs">Start a new consultation to use a different provider.</span>}
     {storageError && <span role="alert">Provider selection requires browser session storage.</span>}
   </div>;

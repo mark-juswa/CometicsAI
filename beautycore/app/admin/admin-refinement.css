@@ -450,13 +450,22 @@
   background: #f8f3f8;
 }
 .dashboard-theme.management-portal .promo-admin-service-manager {
-  display: grid;
-  gap: 14px;
-  margin: 20px 0;
-  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 12px 16px;
   border: 1px solid #e2d2e4;
   border-radius: 13px;
   background: linear-gradient(135deg, #f9f4fa, #f4ebf6);
+}
+.dashboard-theme.management-portal .promo-admin-service-manager > button {
+  width: auto;
+  min-height: 36px;
+  padding: 7px 16px;
+  flex: 0 0 auto;
 }
 .dashboard-theme.management-portal .promo-admin-service-manager .promo-admin-subheading {
   margin: 0;

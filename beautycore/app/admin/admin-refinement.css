@@ -449,6 +449,54 @@
 .dashboard-theme.management-portal .promo-admin-table tbody tr:hover {
   background: #f8f3f8;
 }
+.dashboard-theme.management-portal .promo-admin-service-manager {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid #e2d2e4;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #f9f4fa, #f4ebf6);
+}
+.dashboard-theme.management-portal .promo-admin-service-manager .promo-admin-subheading {
+  margin: 0;
+}
+.dashboard-theme.management-portal .promo-admin-add-service {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.5fr) minmax(170px, 1fr) minmax(150px, .8fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+.dashboard-theme.management-portal .promo-admin-add-service label {
+  display: grid;
+  gap: 6px;
+  color: var(--portal-plum);
+  font-size: 11px;
+  font-weight: 700;
+}
+.dashboard-theme.management-portal .promo-admin-add-service :is(input, select) {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #d9c8d9;
+  border-radius: 8px;
+  background: #fffdfb;
+}
+.dashboard-theme.management-portal .promo-admin-add-service button {
+  min-height: 42px;
+  white-space: nowrap;
+}
+.dashboard-theme.management-portal .promo-admin-service-manager .promo-admin-field-hint {
+  margin: -4px 0 0;
+  color: #67586b;
+}
+.dashboard-theme.management-portal .promo-admin-table .promo-admin-delete {
+  gap: 5px;
+  color: #8a304d;
+}
+.dashboard-theme.management-portal .promo-admin-table .promo-admin-delete:hover {
+  border-color: #c97a92;
+  background: #fff1f4;
+}
 
 /* Offer editor keeps one focused task on screen at a time. */
 .dashboard-theme.management-portal .promo-offer-dialog {
@@ -811,6 +859,9 @@
   }
   .dashboard-theme.management-portal .promo-admin-offer-filters,
   .dashboard-theme.management-portal .promo-admin-card .promo-admin-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-theme.management-portal .promo-admin-add-service {
     grid-template-columns: minmax(0, 1fr);
   }
   .dashboard-theme.management-portal .promo-admin-section-nav :is(a, button) {

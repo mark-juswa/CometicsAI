@@ -1,7 +1,7 @@
 'use client';
 import { useAppliedFilters, FilterActions } from "@/components/applied-filters";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BadgePercent, CalendarDays, Check, Clock3, Pencil, Plus, Search, Scissors, Tag, Trash2, X } from 'lucide-react';
 import { Card } from '@/components/ui';
 import { businessRequest, PortalRequestError } from '@/lib/business/client';
@@ -12,6 +12,8 @@ type Service = PromotionService & { durationMinutes?: number };
 type Category = 'All services' | 'Hair Design' | 'Nail Studio' | 'Face & Skin' | 'Spa & Wellness';
 type OfferStatus = NonNullable<SalonPromotion['status']>;
 type OfferScope = 'all' | 'storewide' | 'selected';
+type ServiceCategory = Exclude<Category, 'All services'>;
+type NewServiceForm = { name: string; category: ServiceCategory; price: string };
 const offerStatuses: Record<OfferStatus, string> = {
   active: 'Active', upcoming: 'Upcoming', inactive: 'Paused', expired: 'Expired',
 };
@@ -28,6 +30,8 @@ type PromoForm = {
   active: boolean;
 };
 const categories: Category[] = ['All services', 'Hair Design', 'Nail Studio', 'Face & Skin', 'Spa & Wellness'];
+const serviceCategories: ServiceCategory[] = ['Hair Design', 'Nail Studio', 'Face & Skin', 'Spa & Wellness'];
+const emptyNewService = (): NewServiceForm => ({ name: '', category: 'Hair Design', price: '' });
 function serviceCategory(service: Service): Exclude<Category, 'All services'> {
   if (service.groupId === 'hair-design') return 'Hair Design';
   if (service.groupId === 'nail-studio') return 'Nail Studio';
@@ -65,6 +69,7 @@ export default function PricingPromotionsPage() {
   const [expiresFrom, setExpiresFrom] = offerFilters.field("expiresFrom");
   const [expiresTo, setExpiresTo] = offerFilters.field("expiresTo");
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [newService, setNewService] = useState<NewServiceForm>(emptyNewService);
   const [form, setForm] = useState<PromoForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [promosLoading, setPromosLoading] = useState(true);
@@ -218,6 +223,32 @@ export default function PricingPromotionsPage() {
       await Promise.all([loadServices(), loadPromotions()]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Price could not be saved.');
+    } finally { setSaving(false); }
+  }
+  async function addService(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await businessRequest('/api/admin/services', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newService),
+      });
+      setNewService(emptyNewService());
+      setNotice('Service added to the booking menu.');
+      await loadServices();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The service could not be added.');
+    } finally { setSaving(false); }
+  }
+  async function deleteService(service: Service) {
+    if (!window.confirm(`Remove “${service.name}” from the service menu? Existing bookings and history will stay intact.`)) return;
+    setSaving(true); setError(''); setNotice('');
+    try {
+      await businessRequest(`/api/admin/services/${encodeURIComponent(service.id)}`, { method: 'DELETE' });
+      setNotice('Service removed from the booking menu.');
+      await Promise.all([loadServices(), loadPromotions()]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The service could not be removed.');
     } finally { setSaving(false); }
   }
   async function savePromotion() {
@@ -389,7 +420,17 @@ export default function PricingPromotionsPage() {
 
       <section id="service-prices" aria-labelledby="service-prices-title">
       <Card className="promo-admin-card">
-        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="service-prices-title">Update treatment prices</h2><p>Saved prices update the booking catalogue and public service menu.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} total</span></div>
+        <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="service-prices-title">Service menu and pricing</h2><p>Add new treatments, update prices, or remove retired services from the booking catalogue.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} active</span></div>
+        <div className="promo-admin-service-manager">
+          <div className="promo-admin-subheading"><span><Plus size={15} aria-hidden="true" /></span><div><strong>Add a service</strong><small>New services become available in booking and offers as soon as you add them.</small></div></div>
+          <form className="promo-admin-add-service" onSubmit={(event) => void addService(event)}>
+            <label>Service name<input required maxLength={120} value={newService.name} onChange={(event) => setNewService((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Signature facial" /></label>
+            <label>Category<select value={newService.category} onChange={(event) => setNewService((current) => ({ ...current, category: event.target.value as ServiceCategory }))}>{serviceCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label>Price<input required maxLength={60} value={newService.price} onChange={(event) => setNewService((current) => ({ ...current, price: event.target.value }))} placeholder="₱850 or Mula ₱..." /></label>
+            <button type="submit" className="promo-admin-primary" disabled={saving}><Plus size={15} aria-hidden="true" /> Add service</button>
+          </form>
+          <small className="promo-admin-field-hint">Use a peso amount, “Mula ₱…” starting price, Libre, or Konsultasyon.</small>
+        </div>
         <div className="promo-admin-filters" onKeyDown={serviceFilters.onKeyDown}>
           <label className="promo-admin-search"><Search size={16} /><input value={serviceFilters.draft.search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
           <label className="promo-admin-filter-label" htmlFor="service-category">Category
@@ -399,10 +440,10 @@ export default function PricingPromotionsPage() {
         <FilterActions filters={serviceFilters} />
 </div>
         <div className="promo-admin-table-scroll">
-          <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th></tr></thead>
-            <tbody>{loading ? <tr><td colSpan={4}>Loading the service catalogue…</td></tr> : filteredServices.length ? filteredServices.map((service) => (
-              <tr key={service.id}><td><strong>{service.name}</strong></td><td>{service.groupLabel}</td><td><input aria-label={`Price for ${service.name}`} value={prices[service.id] ?? service.price} onChange={(event) => setPrices((current) => ({ ...current, [service.id]: event.target.value }))} maxLength={60} /></td><td><button type="button" className="promo-admin-small-button" disabled={saving || prices[service.id] === service.price} onClick={() => void savePrice(service.id)}>Save price</button></td></tr>
-            )) : <tr><td colSpan={4}>No treatments match this search.</td></tr>}</tbody>
+          <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th><th>Manage</th></tr></thead>
+            <tbody>{loading ? <tr><td colSpan={5}>Loading the service catalogue…</td></tr> : filteredServices.length ? filteredServices.map((service) => (
+              <tr key={service.id}><td><strong>{service.name}</strong></td><td>{service.groupLabel}</td><td><input aria-label={`Price for ${service.name}`} value={prices[service.id] ?? service.price} onChange={(event) => setPrices((current) => ({ ...current, [service.id]: event.target.value }))} maxLength={60} /></td><td><button type="button" className="promo-admin-small-button" disabled={saving || prices[service.id] === service.price} onClick={() => void savePrice(service.id)}>Save price</button></td><td><button type="button" className="promo-admin-delete promo-admin-small-button" disabled={saving} onClick={() => void deleteService(service)}><Trash2 size={13} aria-hidden="true" /> Remove</button></td></tr>
+            )) : <tr><td colSpan={5}>No treatments match this search.</td></tr>}</tbody>
           </table>
         </div>
         <p className="promo-admin-footnote">Prices support a peso amount, “Mula ₱…” starting price, Libre, or Konsultasyon.</p>

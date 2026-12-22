@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { featureFromType, resolveLookInformation, type LookDetails } from './look-information';
 import type { Actor } from './core';
 import { loadRevenueReport } from './revenue-store';
@@ -168,6 +169,13 @@ export function createBusinessStore(query: Query) {
     },
     serviceCatalog: async () => query('SELECT id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price,90 AS "durationMinutes" FROM salon_services WHERE active ORDER BY group_id,id'),
     updateServicePrice: async (identity: string, price: string) => (await query('UPDATE salon_services SET price=$2 WHERE id=$1 AND active RETURNING id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price',[identity,price]))[0],
+    createService: async (input: { name: string; serviceType: string; groupId: string; groupLabel: string; price: string }) => (await query(`INSERT INTO salon_services(id,name,service_type,group_id,group_label,price,active)
+      VALUES($1,$2,$3,$4,$5,$6,true)
+      ON CONFLICT(name,service_type) DO UPDATE SET group_id=EXCLUDED.group_id,group_label=EXCLUDED.group_label,price=EXCLUDED.price,active=true
+      RETURNING id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price,90 AS "durationMinutes"`, [
+      `svc_${randomUUID().replaceAll('-', '')}`, input.name, input.serviceType, input.groupId, input.groupLabel, input.price,
+    ]))[0],
+    deactivateService: async (identity: string) => (await query('UPDATE salon_services SET active=false WHERE id=$1 AND active RETURNING id,name,service_type AS "serviceType",group_id AS "groupId",group_label AS "groupLabel",price',[identity]))[0],
     promotions: async (activeOnly = false) => query(`SELECT ${promotionFields} FROM salon_promotions p LEFT JOIN salon_promotion_services ps ON ps.promotion_id=p.id LEFT JOIN salon_services s ON s.active=true AND (p.storewide OR s.id=ps.service_id) WHERE (NOT $1::boolean OR (p.active AND p.starts_at<=now() AND p.expires_at>now())) GROUP BY p.id HAVING (NOT $1::boolean OR p.storewide OR count(s.id)>0) ORDER BY p.starts_at DESC,p.created_at DESC`, [activeOnly]),
     activePromotionForService: async (promotionId: string, serviceId: string) => (await query(`SELECT p.id,p.title,p.discount_type AS "discountType",p.discount_value::float8 AS "discountValue",p.storewide FROM salon_promotions p WHERE p.id=$1 AND p.active AND p.starts_at<=now() AND p.expires_at>now() AND (p.storewide OR EXISTS(SELECT 1 FROM salon_promotion_services ps WHERE ps.promotion_id=p.id AND ps.service_id=$2))`, [promotionId,serviceId]))[0],
     bookingService: async (feature: string, styleId: string) => (await query('SELECT s.id,s.name,s.service_type AS "serviceType",s.group_id AS "groupId",s.price FROM salon_services s JOIN preset_services p ON p.service_id=s.id WHERE p.feature=$1 AND p.style_id=$2 AND s.active',[feature,styleId]))[0],

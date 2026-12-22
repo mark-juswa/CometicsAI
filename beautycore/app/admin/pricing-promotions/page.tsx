@@ -70,6 +70,9 @@ export default function PricingPromotionsPage() {
   const [expiresTo, setExpiresTo] = offerFilters.field("expiresTo");
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [newService, setNewService] = useState<NewServiceForm>(emptyNewService);
+  const serviceDialog = useRef<HTMLDialogElement>(null);
+  const serviceTrigger = useRef<HTMLButtonElement>(null);
+  const [serviceError, setServiceError] = useState('');
   const [form, setForm] = useState<PromoForm>(emptyForm);
   const [loading, setLoading] = useState(true);
   const [promosLoading, setPromosLoading] = useState(true);
@@ -234,10 +237,11 @@ export default function PricingPromotionsPage() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newService),
       });
       setNewService(emptyNewService());
+      serviceDialog.current?.close();
       setNotice('Service added to the booking menu.');
       await loadServices();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The service could not be added.');
+      setServiceError(cause instanceof Error ? cause.message : 'The service could not be added.');
     } finally { setSaving(false); }
   }
   async function deleteService(service: Service) {
@@ -422,14 +426,8 @@ export default function PricingPromotionsPage() {
       <Card className="promo-admin-card">
         <div className="promo-admin-heading"><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="service-prices-title">Service menu and pricing</h2><p>Add new treatments, update prices, or remove retired services from the booking catalogue.</p></div><span className="promo-admin-count">{filteredServices.length} shown <span>·</span> {services.length} active</span></div>
         <div className="promo-admin-service-manager">
-          <div className="promo-admin-subheading"><span><Plus size={15} aria-hidden="true" /></span><div><strong>Add a service</strong><small>New services become available in booking and offers as soon as you add them.</small></div></div>
-          <form className="promo-admin-add-service" onSubmit={(event) => void addService(event)}>
-            <label>Service name<input required maxLength={120} value={newService.name} onChange={(event) => setNewService((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Signature facial" /></label>
-            <label>Category<select value={newService.category} onChange={(event) => setNewService((current) => ({ ...current, category: event.target.value as ServiceCategory }))}>{serviceCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label>Price<input required maxLength={60} value={newService.price} onChange={(event) => setNewService((current) => ({ ...current, price: event.target.value }))} placeholder="₱850 or Mula ₱..." /></label>
-            <button type="submit" className="promo-admin-primary" disabled={saving}><Plus size={15} aria-hidden="true" /> Add service</button>
-          </form>
-          <small className="promo-admin-field-hint">Use a peso amount, “Mula ₱…” starting price, Libre, or Konsultasyon.</small>
+          <div className="promo-admin-subheading"><span><Plus size={15} aria-hidden="true" /></span><div><strong>Manage services</strong><small>Add a treatment and set its price for the booking menu.</small></div></div>
+          <button ref={serviceTrigger} type="button" className="promo-admin-primary" onClick={() => { setNewService(emptyNewService()); setServiceError(''); serviceDialog.current?.showModal(); }}><Plus size={15} aria-hidden="true" /> Add service</button>
         </div>
         <div className="promo-admin-filters" onKeyDown={serviceFilters.onKeyDown}>
           <label className="promo-admin-search"><Search size={16} /><input value={serviceFilters.draft.search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by treatment name" aria-label="Search services" /></label>
@@ -442,7 +440,7 @@ export default function PricingPromotionsPage() {
         <div className="promo-admin-table-scroll">
           <table className="promo-admin-table"><thead><tr><th>Treatment</th><th>Category</th><th>Current price</th><th>Save</th><th>Manage</th></tr></thead>
             <tbody>{loading ? <tr><td colSpan={5}>Loading the service catalogue…</td></tr> : filteredServices.length ? filteredServices.map((service) => (
-              <tr key={service.id}><td><strong>{service.name}</strong></td><td>{service.groupLabel}</td><td><input aria-label={`Price for ${service.name}`} value={prices[service.id] ?? service.price} onChange={(event) => setPrices((current) => ({ ...current, [service.id]: event.target.value }))} maxLength={60} /></td><td><button type="button" className="promo-admin-small-button" disabled={saving || prices[service.id] === service.price} onClick={() => void savePrice(service.id)}>Save price</button></td><td><button type="button" className="promo-admin-delete promo-admin-small-button" disabled={saving} onClick={() => void deleteService(service)}><Trash2 size={13} aria-hidden="true" /> Remove</button></td></tr>
+              <tr key={service.id}><td><strong>{service.name}</strong></td><td>{service.groupLabel}</td><td><input aria-label={`Price for ${service.name}`} value={(prices[service.id] ?? service.price).replace(/^Mula\s+/i, '')} onChange={(event) => setPrices((current) => ({ ...current, [service.id]: event.target.value }))} maxLength={60} /></td><td><button type="button" className="promo-admin-small-button" disabled={saving || prices[service.id] === service.price} onClick={() => void savePrice(service.id)}>Save price</button></td><td><button type="button" className="promo-admin-delete promo-admin-small-button" disabled={saving} onClick={() => void deleteService(service)}><Trash2 size={13} aria-hidden="true" /> Remove</button></td></tr>
             )) : <tr><td colSpan={5}>No treatments match this search.</td></tr>}</tbody>
           </table>
         </div>
@@ -450,6 +448,19 @@ export default function PricingPromotionsPage() {
       </Card>
       </section>
 
+      <dialog ref={serviceDialog} className="promo-offer-dialog" aria-labelledby="add-service-title" onClose={() => serviceTrigger.current?.focus()} onCancel={(event) => { if (saving) event.preventDefault(); }}>
+        <div className="promo-offer-dialog-card">
+          <header className="promo-offer-dialog-header"><span className="promo-admin-heading-icon"><Scissors size={21} /></span><div><p className="promo-admin-eyebrow">SERVICE MENU</p><h2 id="add-service-title">Add a service</h2><p>Set the treatment details and price.</p></div><button type="button" className="promo-offer-close" aria-label="Close" disabled={saving} onClick={() => serviceDialog.current?.close()}><X size={19} /></button></header>
+          <form className="promo-admin-form" onSubmit={(event) => void addService(event)}>
+            <div className="promo-offer-dialog-body"><div className="promo-admin-form-grid">
+              <label className="promo-admin-wide">Service name<input autoFocus required maxLength={120} value={newService.name} onChange={(event) => setNewService((current) => ({ ...current, name: event.target.value }))} placeholder="e.g. Signature facial" /></label>
+              <label>Category<select value={newService.category} onChange={(event) => setNewService((current) => ({ ...current, category: event.target.value as ServiceCategory }))}>{serviceCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
+              <label>Price<input required maxLength={60} value={newService.price} onChange={(event) => setNewService((current) => ({ ...current, price: event.target.value }))} placeholder="₱850" /></label>
+            </div>{serviceError && <p role="alert" className="promo-admin-alert">{serviceError}</p>}</div>
+            <footer className="promo-offer-dialog-footer"><button type="button" className="promo-admin-secondary" disabled={saving} onClick={() => serviceDialog.current?.close()}>Cancel</button><button type="submit" className="promo-admin-primary" disabled={saving}>Save service</button></footer>
+          </form>
+        </div>
+      </dialog>
       <dialog
         ref={editorDialog}
         className="promo-offer-dialog"
